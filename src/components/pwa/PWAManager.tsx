@@ -185,7 +185,7 @@ export default function PWAManager() {
 
       {/* Android / Desktop Install Prompt */}
       {showAndroidInstall && (
-        <div className="fixed bottom-4 left-4 z-[80] max-w-xs bg-white/95 backdrop-blur-xl text-neutral-900 rounded-2xl p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] border border-neutral-200/80 flex items-center gap-3">
+        <div className="fixed bottom-[76px] md:bottom-4 left-4 right-4 md:right-auto z-[60] max-w-sm bg-white/95 backdrop-blur-xl text-neutral-900 rounded-2xl p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] border border-neutral-200/80 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center flex-shrink-0">
             <Download size={16} />
           </div>
@@ -213,7 +213,7 @@ export default function PWAManager() {
 
       {/* iOS Safari Install Prompt Trigger */}
       {showIosInstall && !iosModalOpen && (
-        <div className="fixed bottom-4 left-4 z-[80] max-w-xs bg-white/95 backdrop-blur-xl text-neutral-900 rounded-2xl p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] border border-neutral-200/80 flex items-center gap-3">
+        <div className="fixed bottom-[76px] md:bottom-4 left-4 right-4 md:right-auto z-[60] max-w-sm bg-white/95 backdrop-blur-xl text-neutral-900 rounded-2xl p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] border border-neutral-200/80 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center flex-shrink-0">
             <Share size={15} />
           </div>

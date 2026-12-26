@@ -4,6 +4,7 @@ import "../styles/globals.css";
 import { AppProvider } from "@/lib/context";
 import { AuthProvider } from "@/lib/auth-context";
 import PWAManager from "@/components/pwa/PWAManager";
+import MobileBottomNav from "@/components/MobileBottomNav";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -49,6 +50,7 @@ export default function RootLayout({
         <AuthProvider>
           <AppProvider>
             {children}
+            <MobileBottomNav />
             <PWAManager />
           </AppProvider>
         </AuthProvider>

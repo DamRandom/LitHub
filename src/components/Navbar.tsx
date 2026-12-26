@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
-import { FiUser, FiPlus, FiLogOut, FiLogIn } from 'react-icons/fi'
+import { Plus, User, LogOut, LogIn } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import AddBookModal from './AddBookModal'
 import { useAuth } from '@/lib/auth-context'
@@ -17,13 +17,13 @@ const navLinks = [
 ]
 
 export default function Navbar() {
-  const [menuOpen, setMenuOpen] = useState(false)
   const [userDropdownOpen, setUserDropdownOpen] = useState(false)
   const [visible, setVisible] = useState(true)
   const [isMini, setIsMini] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const lastScroll = useRef(0)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const mobileDropdownRef = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
   const router = useRouter()
 
@@ -31,7 +31,12 @@ export default function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (menuOpen) return
+      // Only collapse into mini bar on desktop (>= 768px) where hover expansion works
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setVisible(true)
+        setIsMini(false)
+        return
+      }
       const currentScroll = window.scrollY
       if (currentScroll <= 0) {
         setVisible(true)
@@ -50,14 +55,17 @@ export default function Navbar() {
       }
       lastScroll.current = currentScroll
     }
-    window.addEventListener('scroll', handleScroll)
+    window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [menuOpen])
+  }, [])
 
   // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      const inDesktop = dropdownRef.current?.contains(target)
+      const inMobile = mobileDropdownRef.current?.contains(target)
+      if (!inDesktop && !inMobile) {
         setUserDropdownOpen(false)
       }
     }
@@ -68,16 +76,147 @@ export default function Navbar() {
   const handleLogout = async () => {
     await logout()
     setUserDropdownOpen(false)
-    setMenuOpen(false)
     router.push('/')
   }
 
   return (
     <>
+      {/* MOBILE COMPACT HEADER (< md) */}
+      <header
+        className="md:hidden fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-b border-neutral-200/80"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      >
+        <div className="flex items-center justify-between h-14 px-4">
+          <Link
+            href={isAuthenticated || isGuest ? '/dashboard' : '/'}
+            className="relative w-28 h-8 flex-shrink-0 flex items-center"
+            aria-label="LitHub Home"
+          >
+            <Image
+              src="/logo/lithub.png"
+              alt="LitHub"
+              fill
+              style={{ objectFit: 'contain', objectPosition: 'left center' }}
+              priority
+            />
+          </Link>
+
+          <div className="flex items-center gap-2">
+            {(isAuthenticated || isGuest) && (
+              <button
+                type="button"
+                onClick={() => setAddOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-neutral-900 active:bg-neutral-800 text-white text-[13px] font-semibold shadow-2xs transition cursor-pointer"
+                aria-label="Añadir libro"
+              >
+                <Plus size={16} className="stroke-[2.25]" />
+                <span>Añadir</span>
+              </button>
+            )}
+
+            <div className="relative" ref={mobileDropdownRef}>
+              {isAuthenticated && currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => setUserDropdownOpen((o) => !o)}
+                  className="w-11 h-11 rounded-full bg-neutral-900 text-white font-bold text-sm flex items-center justify-center shadow-2xs cursor-pointer"
+                  aria-label="Perfil de usuario"
+                >
+                  {currentUser.nombre.charAt(0)}
+                  {currentUser.apellido.charAt(0)}
+                </button>
+              ) : isGuest ? (
+                <button
+                  type="button"
+                  onClick={() => setUserDropdownOpen((o) => !o)}
+                  className="min-w-[44px] h-11 px-3 rounded-full bg-amber-50 border border-amber-200/80 text-amber-900 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  aria-label="Cuenta invitado"
+                >
+                  <span aria-hidden="true">✦</span>
+                  <span>Guest</span>
+                </button>
+              ) : (
+                <Link
+                  href="/"
+                  className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-neutral-900 text-white text-xs font-semibold"
+                >
+                  Sign In
+                </Link>
+              )}
+
+              <AnimatePresence>
+                {userDropdownOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.96, y: 6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96, y: 6 }}
+                    transition={{ duration: 0.14 }}
+                    className="absolute right-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-xl border border-neutral-200/90 py-2 text-neutral-700 z-50 overflow-hidden"
+                  >
+                    {currentUser ? (
+                      <>
+                        <div className="px-4 py-3 border-b border-neutral-100 bg-neutral-50/70">
+                          <p className="text-sm font-bold text-neutral-900 truncate">
+                            {currentUser.nombre} {currentUser.apellido}
+                          </p>
+                          <p className="text-xs font-mono text-neutral-500 truncate mt-0.5">
+                            @{currentUser.usuario}
+                          </p>
+                        </div>
+                        <div className="py-1">
+                          <Link
+                            href="/profile"
+                            onClick={() => setUserDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-medium text-neutral-700 active:bg-neutral-50"
+                          >
+                            <User size={16} className="text-neutral-500" />
+                            <span>My Profile</span>
+                          </Link>
+                        </div>
+                        <div className="border-t border-neutral-100 pt-1">
+                          <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="w-full flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-medium text-red-600 active:bg-red-50 text-left"
+                          >
+                            <LogOut size={16} className="text-red-500" />
+                            <span>Sign Out</span>
+                          </button>
+                        </div>
+                      </>
+                    ) : isGuest ? (
+                      <>
+                        <div className="px-4 py-3 border-b border-neutral-100 bg-amber-50/60">
+                          <p className="text-sm font-bold text-amber-900">Guest mode</p>
+                          <p className="text-xs text-amber-800/80 mt-0.5 leading-relaxed">
+                            Sign in to sync your library across devices.
+                          </p>
+                        </div>
+                        <div className="py-1">
+                          <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="w-full flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-semibold text-neutral-900 active:bg-neutral-50 text-left"
+                          >
+                            <LogIn size={16} className="text-neutral-500" />
+                            <span>Sign In / Register</span>
+                          </button>
+                        </div>
+                      </>
+                    ) : null}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* DESKTOP FLOATING NAVBAR (>= md) — Preserved */}
       <motion.nav
         animate={{
           y: visible ? 0 : -60,
-          height: isMini ? 8 : (menuOpen ? 'auto' : 64),
+          height: isMini ? 8 : 64,
           opacity: 1,
           borderBottomLeftRadius: isMini ? '8px' : '1.25rem',
           borderBottomRightRadius: isMini ? '8px' : '1.25rem',
@@ -85,10 +224,13 @@ export default function Navbar() {
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
         onMouseEnter={() => isMini && setVisible(true)}
         onMouseLeave={() => isMini && setVisible(false)}
-        className="fixed top-0 left-1/2 -translate-x-1/2 z-50 backdrop-blur-2xl bg-white/95 shadow-[0_10px_36px_rgba(0,0,0,0.08)] rounded-b-2xl sm:rounded-b-3xl px-3.5 sm:px-6 max-w-5xl w-[calc(100%-1.25rem)] sm:w-[min(92vw,1080px)] flex flex-col text-neutral-800 select-none overflow-hidden sm:overflow-visible border-b border-neutral-200/70 ring-1 ring-black/[0.04]"
+        className="hidden md:flex fixed top-0 left-1/2 -translate-x-1/2 z-50 backdrop-blur-2xl bg-white/95 shadow-[0_10px_36px_rgba(0,0,0,0.08)] rounded-b-3xl px-6 max-w-5xl w-[min(92vw,1080px)] flex-col text-neutral-800 select-none overflow-visible border-b border-neutral-200/70 ring-1 ring-black/[0.04]"
       >
-        <div className="w-full flex justify-between items-center py-2 sm:py-2.5 h-16 shrink-0">
-          <Link href={isAuthenticated || isGuest ? '/dashboard' : '/'} className="w-22 sm:w-24 h-7 sm:h-8 relative mr-3 sm:mr-6 flex-shrink-0 transition-transform hover:scale-[1.02] active:scale-[0.98]">
+        <div className="w-full flex justify-between items-center py-2.5 h-16 shrink-0">
+          <Link
+            href={isAuthenticated || isGuest ? '/dashboard' : '/'}
+            className="w-24 h-8 relative mr-6 flex-shrink-0 transition-transform hover:scale-[1.02] active:scale-[0.98]"
+          >
             <Image
               src="/logo/lithub.png"
               alt="LitHub Logo"
@@ -98,7 +240,7 @@ export default function Navbar() {
             />
           </Link>
 
-          <div className="hidden md:flex space-x-1 items-center">
+          <div className="flex space-x-1 items-center">
             {navLinks.map((link) => {
               const isActive = pathname === link.href
               return (
@@ -117,17 +259,18 @@ export default function Navbar() {
             })}
 
             <button
+              type="button"
               onClick={() => setAddOpen(true)}
               className="ml-2 flex items-center gap-1.5 bg-gradient-to-r from-neutral-900 via-neutral-900 to-neutral-800 hover:from-neutral-800 hover:to-neutral-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
             >
-              <FiPlus size={15} />
+              <Plus size={15} />
               <span>Add</span>
             </button>
 
-            {/* User Profile & Menu */}
             <div className="relative ml-2" ref={dropdownRef}>
               {isAuthenticated && currentUser ? (
                 <button
+                  type="button"
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-full bg-white/80 hover:bg-white border border-neutral-200/80 hover:border-neutral-300 shadow-2xs transition-all text-neutral-800 cursor-pointer"
                   aria-label="User profile"
@@ -142,6 +285,7 @@ export default function Navbar() {
                 </button>
               ) : isGuest ? (
                 <button
+                  type="button"
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-full bg-amber-50 hover:bg-amber-100/70 border border-amber-200/70 shadow-2xs transition-all text-amber-900 cursor-pointer"
                   aria-label="Guest user"
@@ -156,12 +300,11 @@ export default function Navbar() {
                   href="/"
                   className="flex items-center gap-1.5 bg-neutral-900 hover:bg-neutral-800 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-xs hover:scale-[1.02] active:scale-[0.98]"
                 >
-                  <FiLogIn size={14} />
+                  <LogIn size={14} />
                   <span>Sign In</span>
                 </Link>
               )}
 
-              {/* User Dropdown */}
               <AnimatePresence>
                 {userDropdownOpen && (
                   <motion.div
@@ -173,7 +316,6 @@ export default function Navbar() {
                   >
                     {currentUser ? (
                       <>
-                        {/* User summary */}
                         <div className="px-4 py-2.5 border-b border-neutral-100 bg-neutral-50/70">
                           <p className="text-xs font-bold text-neutral-900 truncate">
                             {currentUser.nombre} {currentUser.apellido}
@@ -191,23 +333,23 @@ export default function Navbar() {
                             onClick={() => setUserDropdownOpen(false)}
                             className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition"
                           >
-                            <FiUser className="w-4 h-4 text-gray-400" />
+                            <User className="w-4 h-4 text-gray-400" />
                             <span>My Profile</span>
                           </Link>
                         </div>
                         <div className="border-t border-gray-100 pt-1">
                           <button
+                            type="button"
                             onClick={handleLogout}
                             className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 transition text-left"
                           >
-                            <FiLogOut className="w-4 h-4 text-red-400" />
+                            <LogOut className="w-4 h-4 text-red-400" />
                             <span>Sign Out</span>
                           </button>
                         </div>
                       </>
                     ) : isGuest ? (
                       <>
-                        {/* Guest summary */}
                         <div className="px-4 py-2.5 border-b border-neutral-100 bg-amber-50/60">
                           <p className="text-xs font-bold text-amber-900">Browsing as Guest</p>
                           <p className="text-[10.5px] text-amber-700 mt-0.5 leading-relaxed">
@@ -220,16 +362,17 @@ export default function Navbar() {
                             onClick={handleLogout}
                             className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-gray-50 hover:text-gray-900 transition text-left"
                           >
-                            <FiLogIn className="w-4 h-4 text-gray-400" />
+                            <LogIn className="w-4 h-4 text-gray-400" />
                             <span>Sign In</span>
                           </button>
                         </div>
                         <div className="border-t border-gray-100 pt-1">
                           <button
+                            type="button"
                             onClick={handleLogout}
                             className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 transition text-left"
                           >
-                            <FiLogOut className="w-4 h-4 text-red-400" />
+                            <LogOut className="w-4 h-4 text-red-400" />
                             <span>Exit guest mode</span>
                           </button>
                         </div>
@@ -240,117 +383,7 @@ export default function Navbar() {
               </AnimatePresence>
             </div>
           </div>
-
-          <button
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden text-gray-700 hover:text-gray-900 transition focus:outline-none"
-            aria-label="Toggle menu"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              {menuOpen ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              )}
-            </svg>
-          </button>
         </div>
-
-        {/* Mobile menu */}
-        <AnimatePresence>
-          {menuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="md:hidden w-full flex flex-col space-y-2 text-gray-700 px-1 pb-4 pt-2 border-t border-neutral-100"
-            >
-              {currentUser ? (
-                <div className="p-3 bg-gray-50 rounded-xl mb-2 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-bold text-gray-900">
-                      {currentUser.nombre} {currentUser.apellido}
-                    </p>
-                    <p className="text-[10px] font-mono text-gray-500">@{currentUser.usuario}</p>
-                  </div>
-                  <button
-                    onClick={handleLogout}
-                    className="text-xs text-red-600 font-medium hover:underline"
-                  >
-                    Sign Out
-                  </button>
-                </div>
-              ) : isGuest ? (
-                <div className="p-3 bg-amber-50 rounded-xl mb-2 border border-amber-100">
-                  <p className="text-xs font-bold text-amber-900">Browsing as Guest</p>
-                  <p className="text-[10px] text-amber-700 mt-0.5">Data won&apos;t be saved.</p>
-                  <div className="flex gap-2 mt-2">
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="flex-1 py-1.5 text-center bg-gray-900 text-white rounded-lg text-[10px] font-medium"
-                    >
-                      Sign In
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex gap-2 my-2">
-                  <Link
-                    href="/login"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex-1 py-2 text-center bg-gray-900 text-white rounded-xl text-xs font-medium"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    href="/register"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex-1 py-2 text-center bg-gray-100 text-gray-800 rounded-xl text-xs font-medium"
-                  >
-                    Register
-                  </Link>
-                </div>
-              )}
-
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMenuOpen(false)}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                    pathname === link.href
-                      ? 'bg-gray-900 text-white'
-                      : 'hover:bg-gray-100 hover:text-gray-900'
-                  }`}
-                >
-                  {link.name}
-                </Link>
-              ))}
-
-              {currentUser && (
-                <Link
-                  href="/profile"
-                  onClick={() => setMenuOpen(false)}
-                  className="px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-100 text-gray-800"
-                >
-                  My Profile
-                </Link>
-              )}
-
-              <button
-                onClick={() => {
-                  setAddOpen(true)
-                  setMenuOpen(false)
-                }}
-                className="flex items-center justify-center gap-1.5 bg-gray-800 text-white px-3 py-2 rounded-lg text-sm font-medium mt-2"
-              >
-                <FiPlus size={16} />
-                Add book
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </motion.nav>
 
       <AddBookModal open={addOpen} onClose={() => setAddOpen(false)} />

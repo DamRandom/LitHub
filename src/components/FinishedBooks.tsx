@@ -82,23 +82,23 @@ export default function FinishedBooks() {
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <span className="text-[10px] font-bold bg-emerald-500/15 text-emerald-800 border border-emerald-500/25 px-2.5 py-0.5 rounded-full inline-block mb-1">
+                  <span className="text-xs font-semibold bg-emerald-500/15 text-emerald-800 border border-emerald-500/25 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
                     Completado
                   </span>
                   <h4
                     onClick={() => setSelectedBook(book)}
-                    className="text-xs font-bold text-neutral-900 truncate hover:text-black cursor-pointer leading-tight tracking-tight"
+                    className="text-sm font-bold text-neutral-900 truncate hover:text-black cursor-pointer leading-snug tracking-tight"
                   >
                     {book.title}
                   </h4>
-                  <p className="text-[11px] text-neutral-500 truncate mb-1.5 font-medium">{book.author}</p>
+                  <p className="text-[13px] text-neutral-500 truncate mb-1.5 font-medium">{book.author}</p>
 
                   {/* Rating */}
                   <div className="flex items-center gap-0.5 text-amber-400 mb-1">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <Star
                         key={star}
-                        size={12}
+                        size={13}
                         fill={(book.rating || 0) >= star ? 'currentColor' : 'none'}
                         className={(book.rating || 0) >= star ? 'text-amber-400' : 'text-neutral-200'}
                       />
@@ -106,26 +106,28 @@ export default function FinishedBooks() {
                   </div>
 
                   {book.dateFinished && (
-                    <p className="text-[10px] text-neutral-400 font-medium">
+                    <p className="text-xs text-neutral-400 font-medium">
                       {new Date(book.dateFinished).toLocaleDateString()}
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-3 mt-3 border-t border-neutral-100">
+              <div className="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-neutral-100">
                 <button
+                  type="button"
                   onClick={() => setSelectedBook(book)}
-                  className="text-xs text-neutral-600 hover:text-neutral-900 font-semibold cursor-pointer transition-colors"
+                  className="min-h-[44px] px-3 text-[13px] text-neutral-700 hover:text-neutral-950 font-semibold cursor-pointer transition-colors"
                 >
                   Detalles
                 </button>
                 <button
+                  type="button"
                   onClick={() => handleReread(book)}
-                  className="inline-flex items-center gap-1.5 text-xs bg-neutral-900 hover:bg-neutral-800 text-white px-3 py-1.5 rounded-xl font-semibold transition-all shadow-2xs hover:scale-[1.02] active:scale-[0.98] cursor-pointer group/btn"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 text-[13px] bg-neutral-900 hover:bg-neutral-800 text-white px-4 py-2 rounded-xl font-semibold transition-all shadow-2xs active:scale-[0.98] cursor-pointer group/btn"
                   title="Releer este libro"
                 >
-                  <RotateCcw size={11} className="group-hover/btn:-rotate-45 transition-transform" />
+                  <RotateCcw size={13} className="group-hover/btn:-rotate-45 transition-transform" />
                   <span>Releer</span>
                 </button>
               </div>

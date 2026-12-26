@@ -2,7 +2,7 @@
 
 export default function Footer() {
   return (
-    <footer className="w-full max-w-5xl mx-auto px-6 pt-10 pb-8 mt-6 select-none relative">
+    <footer className="hidden md:block w-full max-w-5xl mx-auto px-6 pt-10 pb-8 mt-6 select-none relative">
       {/* Gradient top separator */}
       <div className="h-px w-full bg-gradient-to-r from-transparent via-neutral-200/80 to-transparent mb-8" />
 

@@ -129,10 +129,12 @@ export default function SessionLogger({ bookId }: Props) {
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => deleteSession(session.id)}
-                  className="opacity-0 group-hover:opacity-100 p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition"
+                  aria-label="Delete session"
+                  className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 min-w-[38px] min-h-[38px] flex items-center justify-center text-gray-500 hover:text-red-500 rounded-lg hover:bg-red-50 transition"
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={15} />
                 </button>
               </div>
             ))}

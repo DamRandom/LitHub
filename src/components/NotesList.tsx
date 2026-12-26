@@ -102,12 +102,12 @@ export default function NotesList({ bookId }: Props) {
                         {new Date(note.updatedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
-                      <button onClick={() => startEdit(note.id, note.text)} className="p-1 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition">
-                        <Pencil size={13} />
+                    <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                      <button type="button" onClick={() => startEdit(note.id, note.text)} aria-label="Edit note" className="min-w-[38px] min-h-[38px] flex items-center justify-center text-gray-500 hover:text-gray-800 rounded-lg hover:bg-gray-100 transition">
+                        <Pencil size={15} />
                       </button>
-                      <button onClick={() => deleteNote(note.id)} className="p-1 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition">
-                        <Trash2 size={13} />
+                      <button type="button" onClick={() => deleteNote(note.id)} aria-label="Delete note" className="min-w-[38px] min-h-[38px] flex items-center justify-center text-gray-500 hover:text-red-500 rounded-lg hover:bg-red-50 transition">
+                        <Trash2 size={15} />
                       </button>
                     </div>
                   </div>

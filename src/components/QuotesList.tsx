@@ -105,12 +105,12 @@ export default function QuotesList({ bookId }: Props) {
                       </button>
                       {quote.page && <span className="text-xs text-gray-400 font-medium">p. {quote.page}</span>}
                     </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
-                      <button onClick={() => startEdit(quote.id, quote.text)} className="p-1 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition">
-                        <Pencil size={13} />
+                    <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                      <button type="button" onClick={() => startEdit(quote.id, quote.text)} aria-label="Edit quote" className="min-w-[38px] min-h-[38px] flex items-center justify-center text-gray-500 hover:text-gray-800 rounded-lg hover:bg-gray-100 transition">
+                        <Pencil size={15} />
                       </button>
-                      <button onClick={() => deleteQuote(quote.id)} className="p-1 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition">
-                        <Trash2 size={13} />
+                      <button type="button" onClick={() => deleteQuote(quote.id)} aria-label="Delete quote" className="min-w-[38px] min-h-[38px] flex items-center justify-center text-gray-500 hover:text-red-500 rounded-lg hover:bg-red-50 transition">
+                        <Trash2 size={15} />
                       </button>
                     </div>
                   </div>

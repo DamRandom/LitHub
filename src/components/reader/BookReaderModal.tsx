@@ -1722,7 +1722,8 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           {/* Streamlined, Minimal Header */}
           {!isImmersive && (
             <header
-              className={`px-3 sm:px-6 py-2 sm:py-2.5 border-b flex items-center justify-between gap-2 sm:gap-3 z-30 transition-colors shrink-0 ${
+              style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))' }}
+              className={`px-3 sm:px-6 pb-2 sm:py-2.5 border-b flex items-center justify-between gap-2 sm:gap-3 z-30 transition-colors shrink-0 ${
                 theme === 'dark'
                   ? 'bg-zinc-950/80 border-zinc-800'
                   : theme === 'sepia'
@@ -1731,19 +1732,20 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               } backdrop-blur-md`}
             >
               {/* Left: Book info */}
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
                 <button
                   onClick={handleModalClose}
-                  className="p-1 sm:p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer text-neutral-500 hover:text-neutral-900 shrink-0"
+                  aria-label="Cerrar visor"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer text-neutral-600 hover:text-neutral-900 shrink-0 -ml-1"
                   title="Cerrar visor (Esc)"
                 >
-                  <X size={18} />
+                  <X size={20} />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-xs sm:text-sm font-bold truncate leading-tight">
+                  <h3 className="text-sm font-bold truncate leading-tight">
                     {currentBook.title}
                   </h3>
-                  <p className="text-[10px] sm:text-[11px] opacity-60 truncate">
+                  <p className="text-xs opacity-65 truncate">
                     {currentBook.author}
                   </p>
                 </div>
@@ -2394,7 +2396,8 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           {/* Streamlined Bottom Bar: Clean Navigation & Progress */}
           {!isImmersive && (
             <footer
-              className={`px-2.5 sm:px-6 py-2 sm:py-2.5 border-t flex items-center justify-between gap-1.5 sm:gap-4 z-30 transition-colors shrink-0 ${
+              style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))' }}
+              className={`px-3 sm:px-6 pt-2 sm:py-2.5 border-t flex items-center justify-between gap-2 sm:gap-4 z-30 transition-colors shrink-0 ${
                 theme === 'dark'
                   ? 'bg-zinc-950/80 border-zinc-800'
                   : theme === 'sepia'
@@ -2406,10 +2409,11 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               <button
                 onClick={() => triggerPageTurn('prev')}
                 disabled={currentPage <= 1}
-                className="flex items-center gap-1 sm:gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-semibold transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
+                aria-label="Página anterior"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-semibold transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
                 title="Página anterior (←)"
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={18} />
                 <span className="hidden sm:inline">Anterior</span>
               </button>
 
