@@ -45,12 +45,12 @@ export default function TabsSection() {
         transition={{ duration: 0.4, ease: 'easeOut' }}
         className="lithub-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 w-full flex flex-col gap-5 ring-1 ring-black/[0.03]"
       >
-        {/* Scrollable on tiny phones, segmented pill bar on >= sm — always >= 44px touch height and >= 12px legible text */}
+        {/* Warm editorial tabs on mobile, preserved neutral pill bar on md+ */}
         <div className="w-full overflow-x-auto no-scrollbar -mx-1 px-1">
           <div
             role="tablist"
             aria-label="Secciones de biblioteca"
-            className="bg-neutral-100/90 p-1.5 rounded-2xl flex items-center gap-1 min-w-max sm:min-w-0 sm:max-w-2xl sm:mx-auto border border-neutral-200/70"
+            className="bg-[#F6F2EE] md:bg-neutral-100/90 p-1.5 rounded-2xl flex items-center gap-1 min-w-max sm:min-w-0 sm:max-w-2xl sm:mx-auto border border-[#EAE4DE] md:border-neutral-200/70"
           >
             {tabs.map((tab) => {
               const isActive = activeTab === tab.name
@@ -62,29 +62,35 @@ export default function TabsSection() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveTab(tab.name)}
-                  className={`flex-1 min-h-[44px] flex items-center justify-center py-2 px-3.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-semibold transition-all relative select-none cursor-pointer whitespace-nowrap ${
+                  className={`flex-1 min-h-[44px] flex items-center justify-center py-2 px-3.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-medium md:font-semibold transition-all relative select-none cursor-pointer whitespace-nowrap ${
                     isActive
-                      ? 'text-neutral-950'
-                      : 'text-neutral-500 hover:text-neutral-800'
+                      ? 'text-[#38312B] md:text-neutral-950 font-semibold'
+                      : 'text-[#81766D] md:text-neutral-500 hover:text-[#38312B] md:hover:text-neutral-800'
                   }`}
                 >
                   {isActive && (
                     <motion.div
                       layoutId="activeTabPill"
-                      className="absolute inset-0 bg-white rounded-xl shadow-xs border border-black/5"
+                      className="absolute inset-0 bg-white rounded-xl shadow-[0_1px_4px_rgba(56,49,43,0.06)] md:shadow-xs border border-[#EAE4DE]/80 md:border-black/5"
                       transition={{ type: 'spring', stiffness: 450, damping: 35 }}
                     />
                   )}
                   <div className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-2">
                     <Icon
                       size={16}
-                      className={`shrink-0 ${isActive ? 'text-neutral-950 stroke-[2.2]' : 'text-neutral-400 stroke-[1.75]'}`}
+                      className={`shrink-0 ${
+                        isActive
+                          ? 'text-[#38312B] md:text-neutral-950 stroke-[2]'
+                          : 'text-[#A49A91] md:text-neutral-400 stroke-[1.7]'
+                      }`}
                     />
                     <span>{tab.label}</span>
                     {tab.count !== undefined && tab.count > 0 && (
                       <span
-                        className={`text-xs font-bold px-1.5 py-0.5 rounded-full shrink-0 leading-none ${
-                          isActive ? 'bg-neutral-900 text-white' : 'bg-neutral-200 text-neutral-600'
+                        className={`text-xs font-semibold px-1.5 py-0.5 rounded-full shrink-0 leading-none ${
+                          isActive
+                            ? 'bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white'
+                            : 'bg-[#EAE4DE] md:bg-neutral-200 text-[#81766D] md:text-neutral-600'
                         }`}
                       >
                         {tab.count}

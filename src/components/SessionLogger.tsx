@@ -96,7 +96,7 @@ export default function SessionLogger({ bookId }: Props) {
         <button
           onClick={handleAdd}
           disabled={!minutes || parseInt(minutes) <= 0}
-          className="w-full flex items-center justify-center gap-1.5 bg-gray-900 hover:bg-gray-700 disabled:opacity-40 text-white text-xs font-medium px-3 py-2 rounded-lg transition"
+          className="w-full min-h-[42px] flex items-center justify-center gap-1.5 bg-[#38312B] md:bg-gray-900 hover:bg-[#2B2520] md:hover:bg-gray-700 disabled:opacity-40 text-[#FBF9F7] md:text-white text-xs font-medium px-3 py-2 rounded-xl transition"
         >
           <Plus size={14} />
           Save session

@@ -81,12 +81,12 @@ export default function Collections() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">Collections</h2>
-              <span className="text-xs font-semibold bg-neutral-900/5 text-neutral-700 px-2.5 py-0.5 rounded-full border border-neutral-200/60">
+              <h2 className="font-serif md:font-sans text-xl sm:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">Collections</h2>
+              <span className="text-xs font-medium bg-[#F6F2EE] md:bg-neutral-900/5 text-[#81766D] md:text-neutral-700 px-2.5 py-0.5 rounded-full border border-[#EAE4DE] md:border-neutral-200/60">
                 {collections.length}
               </span>
             </div>
-            <p className="text-neutral-500 text-[13px] mt-0.5">
+            <p className="text-[#81766D] md:text-neutral-500 text-[13px] mt-0.5">
               {books.filter((b) => b.sagaId).length} books organized
             </p>
           </div>
@@ -94,9 +94,9 @@ export default function Collections() {
           <button
             type="button"
             onClick={() => setShowAdd(!showAdd)}
-            className="min-h-[44px] flex items-center gap-1.5 bg-neutral-900 hover:bg-neutral-800 active:scale-[0.98] text-white px-4 py-2 rounded-xl text-[13px] font-semibold transition-all shadow-2xs cursor-pointer flex-shrink-0"
+            className="min-h-[42px] md:min-h-[40px] flex items-center gap-1.5 bg-[#F6F2EE] md:bg-neutral-900 md:hover:bg-neutral-800 active:bg-[#EFE9E2] text-[#38312B] md:text-white border border-[#EAE4DE] md:border-transparent px-4 py-2 rounded-xl text-[13px] font-medium md:font-semibold transition-all cursor-pointer flex-shrink-0"
           >
-            <FolderPlus size={16} />
+            <FolderPlus size={15} className="text-[#81766D] md:text-white" />
             <span>New</span>
           </button>
         </div>
@@ -193,7 +193,7 @@ export default function Collections() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
-                className="bg-white hover:bg-neutral-50 rounded-2xl border border-neutral-200/80 hover:border-neutral-300 p-4 sm:p-5 shadow-2xs hover:shadow-md transition-all duration-200 grid grid-cols-[84px_1fr] sm:grid-cols-[100px_1fr] gap-4 sm:gap-5 items-center overflow-hidden"
+                className="bg-white hover:bg-[#FBF9F7] md:hover:bg-neutral-50 rounded-2xl border border-[#EAE4DE] md:border-neutral-200/80 p-4 sm:p-5 shadow-[0_2px_10px_rgba(56,49,43,0.03)] md:shadow-2xs transition-all duration-200 grid grid-cols-[84px_1fr] sm:grid-cols-[100px_1fr] gap-4 sm:gap-5 items-center overflow-hidden"
               >
                 <div className="relative h-28 w-full flex items-center justify-center">
                   {covers.length > 0 ? (
@@ -236,24 +236,24 @@ export default function Collections() {
 
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex items-start justify-between gap-2.5">
-                    <h3 className="text-base font-bold text-neutral-900 tracking-tight leading-snug">
+                    <h3 className="font-serif md:font-sans text-[17px] md:text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight leading-snug">
                       {col.name}
                     </h3>
-                    <span className="flex-shrink-0 text-xs font-semibold text-neutral-600 bg-neutral-100 border border-neutral-200/70 px-2.5 py-0.5 rounded-full">
+                    <span className="flex-shrink-0 text-xs font-medium text-[#81766D] md:text-neutral-600 bg-[#F6F2EE] md:bg-neutral-100 border border-[#EAE4DE] md:border-neutral-200/70 px-2.5 py-0.5 rounded-full">
                       {colBooks.length} {colBooks.length === 1 ? 'book' : 'books'}
                     </span>
                   </div>
 
                   {mainAuthor && (
-                    <p className="text-[13px] text-neutral-600 font-medium truncate">by {mainAuthor}</p>
+                    <p className="text-[13px] text-[#81766D] md:text-neutral-600 font-medium truncate">by {mainAuthor}</p>
                   )}
 
                   {col.description ? (
-                    <p className="text-[13px] text-neutral-600 leading-relaxed line-clamp-2 max-w-[48ch]">
+                    <p className="text-[13px] text-[#81766D] md:text-neutral-600 leading-relaxed line-clamp-2 max-w-[48ch]">
                       {col.description}
                     </p>
                   ) : (
-                    <p className="text-[13px] text-neutral-400 italic">No description added.</p>
+                    <p className="text-[13px] text-[#A49A91] md:text-neutral-400 italic">No description added.</p>
                   )}
                 </div>
               </motion.div>

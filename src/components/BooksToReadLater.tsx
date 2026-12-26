@@ -44,23 +44,23 @@ export default function BooksToReadLater() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-neutral-900 tracking-tight">
+                <h2 className="font-serif md:font-sans text-xl md:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">
                   Want to Read
                 </h2>
-                <span className="text-xs font-semibold bg-neutral-900/5 text-neutral-700 px-2.5 py-0.5 rounded-full border border-neutral-200/60">
+                <span className="text-xs font-medium bg-[#F6F2EE] md:bg-neutral-900/5 text-[#81766D] md:text-neutral-700 px-2.5 py-0.5 rounded-full border border-[#EAE4DE] md:border-neutral-200/60">
                   {pendingBooks.length}
                 </span>
               </div>
-              <p className="text-[13px] text-neutral-500 mt-0.5">
+              <p className="text-[13px] text-[#81766D] md:text-neutral-500 mt-0.5">
                 Libros pendientes en tu lista
               </p>
             </div>
             <button
               type="button"
               onClick={() => setAddOpen(true)}
-              className="min-h-[44px] flex items-center gap-1.5 bg-neutral-900 hover:bg-neutral-800 active:scale-[0.98] text-white px-3.5 sm:px-4 py-2 rounded-xl text-[13px] font-semibold transition-all shadow-2xs cursor-pointer flex-shrink-0"
+              className="min-h-[42px] md:min-h-[40px] flex items-center gap-1.5 bg-[#F6F2EE] md:bg-neutral-900 md:hover:bg-neutral-800 active:bg-[#EFE9E2] text-[#38312B] md:text-white border border-[#EAE4DE] md:border-transparent px-3.5 md:px-4 py-2 rounded-xl text-[13px] font-medium md:font-semibold transition-all cursor-pointer flex-shrink-0"
             >
-              <Plus size={16} />
+              <Plus size={15} className="text-[#81766D] md:text-white" />
               <span>Añadir</span>
             </button>
           </div>
@@ -85,20 +85,20 @@ export default function BooksToReadLater() {
             </div>
           ) : (
             <>
-              {/* MOBILE: Balanced 2-column editorial grid with direct touch actions (no hover trap, no wasted space) */}
+              {/* MOBILE: Balanced 2-column warm editorial grid */}
               <div className="md:hidden space-y-3">
                 <div className="grid grid-cols-2 gap-3.5">
                   {pendingBooks.slice(0, 4).map((book) => (
                     <div
                       key={book.id}
-                      className="bg-white rounded-2xl border border-neutral-200/80 p-2.5 shadow-2xs flex flex-col justify-between gap-2.5"
+                      className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-2.5 shadow-[0_2px_10px_rgba(56,49,43,0.03)] flex flex-col justify-between gap-2.5"
                     >
                       <button
                         type="button"
                         onClick={() => setSelectedBook(book)}
                         className="text-left w-full flex flex-col gap-2 cursor-pointer"
                       >
-                        <div className="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-neutral-100 shadow-xs">
+                        <div className="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/60">
                           {book.coverImage ? (
                             <Image
                               src={book.coverImage}
@@ -108,17 +108,17 @@ export default function BooksToReadLater() {
                               className="object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-neutral-100 to-neutral-200">
-                              <BookOpen size={24} className="text-neutral-400 mb-1.5 stroke-[1.5]" />
-                              <span className="text-xs font-semibold text-neutral-700 line-clamp-2">{book.title}</span>
+                            <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-[#F6F2EE]">
+                              <BookOpen size={24} className="text-[#A49A91] mb-1.5 stroke-[1.5]" />
+                              <span className="font-serif text-xs font-medium text-[#38312B] line-clamp-2">{book.title}</span>
                             </div>
                           )}
                         </div>
                         <div className="px-0.5">
-                          <p className="text-sm font-bold text-neutral-900 line-clamp-1 leading-snug">
+                          <p className="font-serif text-[14.5px] font-semibold text-[#38312B] line-clamp-1 leading-snug">
                             {book.title}
                           </p>
-                          <p className="text-xs text-neutral-500 truncate mt-0.5">
+                          <p className="text-xs text-[#81766D] truncate mt-0.5">
                             {book.author}
                           </p>
                         </div>
@@ -127,9 +127,9 @@ export default function BooksToReadLater() {
                       <button
                         type="button"
                         onClick={() => openReader(book)}
-                        className="w-full min-h-[40px] py-2 px-3 bg-neutral-900 active:bg-neutral-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        className="w-full min-h-[40px] py-2 px-3 bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
                       >
-                        <Play size={12} fill="currentColor" />
+                        <Play size={11} fill="currentColor" />
                         <span>Leer</span>
                       </button>
                     </div>
@@ -140,10 +140,10 @@ export default function BooksToReadLater() {
                   <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="w-full min-h-[44px] py-2.5 px-4 bg-white border border-neutral-200/90 text-neutral-800 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 active:bg-neutral-50 transition cursor-pointer"
+                    className="w-full min-h-[44px] py-2.5 px-4 bg-[#FFFFFF] border border-[#EAE4DE] text-[#38312B] rounded-xl text-sm font-medium flex items-center justify-center gap-1.5 active:bg-[#F6F2EE] transition cursor-pointer"
                   >
                     <span>Ver todos ({pendingBooks.length})</span>
-                    <ChevronRight size={16} />
+                    <ChevronRight size={16} className="text-[#81766D]" />
                   </button>
                 )}
               </div>

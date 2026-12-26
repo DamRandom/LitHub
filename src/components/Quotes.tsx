@@ -43,8 +43,8 @@ export default function Quotes() {
     <section className="py-2 sm:py-4 px-0 sm:px-2 max-w-4xl mx-auto space-y-5">
       <header className="space-y-3.5">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">Your Quotes</h2>
-          <p className="text-neutral-500 text-[13px] mt-0.5">
+          <h2 className="font-serif md:font-sans text-xl sm:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">Your Quotes</h2>
+          <p className="text-[#81766D] md:text-neutral-500 text-[13px] mt-0.5">
             Collection of your favorite excerpts &amp; reflections
           </p>
         </div>
@@ -115,7 +115,7 @@ export default function Quotes() {
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: 0.25, delay: Math.min(i * 0.03, 0.15) }}
                   key={quote.id}
-                  className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-4"
+                  className="bg-white border border-[#EAE4DE] md:border-neutral-200/80 rounded-2xl p-5 shadow-[0_2px_10px_rgba(56,49,43,0.03)] md:shadow-2xs transition-all duration-200 flex flex-col justify-between gap-4"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
@@ -181,7 +181,7 @@ export default function Quotes() {
                         </div>
                       </div>
                     ) : (
-                      <p className="text-neutral-800 text-[15px] leading-relaxed italic font-serif">
+                      <p className="text-[#38312B] md:text-neutral-800 text-[15px] leading-relaxed italic font-serif">
                         {quote.text}
                       </p>
                     )}
@@ -199,12 +199,12 @@ export default function Quotes() {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-neutral-900 truncate tracking-tight">
+                        <p className="font-serif md:font-sans text-[14.5px] md:text-sm font-semibold md:font-bold text-[#38312B] md:text-neutral-900 truncate tracking-tight">
                           {book.title}
                         </p>
-                        <p className="text-xs text-neutral-500 truncate font-medium">{book.author}</p>
+                        <p className="text-xs text-[#81766D] md:text-neutral-500 truncate">{book.author}</p>
                         {quote.page && (
-                          <p className="text-xs text-neutral-400 mt-0.5">Página {quote.page}</p>
+                          <p className="text-xs text-[#A49A91] md:text-neutral-400 mt-0.5">Página {quote.page}</p>
                         )}
                       </div>
                     </div>

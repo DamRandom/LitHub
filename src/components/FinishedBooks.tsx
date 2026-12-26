@@ -37,13 +37,13 @@ export default function FinishedBooks() {
     <section className="py-4 sm:py-6 px-1 sm:px-2 max-w-4xl mx-auto space-y-4 sm:space-y-6">
       <header className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
-              <CheckCircle2 size={17} className="text-emerald-600 stroke-[2.2]" />
+          <h2 className="font-serif md:font-sans text-xl md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-xl bg-[#DDE9DF] md:bg-emerald-500/10 border border-[#C7DCCB] md:border-emerald-500/20 flex items-center justify-center flex-shrink-0">
+              <CheckCircle2 size={16} className="text-[#4F6B56] md:text-emerald-600 stroke-[2]" />
             </span>
             <span>Libros Terminados</span>
           </h2>
-          <p className="text-neutral-500 text-xs mt-0.5 ml-10.5">
+          <p className="text-[#81766D] md:text-neutral-500 text-xs mt-0.5 ml-10.5">
             {finishedBooks.length} {finishedBooks.length === 1 ? 'libro completado' : 'libros completados'}
           </p>
         </div>
@@ -66,7 +66,7 @@ export default function FinishedBooks() {
               key={book.id}
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white hover:bg-neutral-50 rounded-2xl p-3.5 sm:p-4 border border-neutral-200/80 hover:border-neutral-300 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between group overflow-hidden"
+              className="bg-white hover:bg-[#FBF9F7] md:hover:bg-neutral-50 rounded-2xl p-3.5 sm:p-4 border border-[#EAE4DE] md:border-neutral-200/80 shadow-[0_2px_10px_rgba(56,49,43,0.03)] md:shadow-sm transition-all duration-200 flex flex-col justify-between group overflow-hidden"
             >
               <div className="flex gap-3.5">
                 <div
@@ -82,16 +82,16 @@ export default function FinishedBooks() {
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <span className="text-xs font-semibold bg-emerald-500/15 text-emerald-800 border border-emerald-500/25 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
+                  <span className="text-xs font-medium bg-[#DDE9DF] md:bg-emerald-500/15 text-[#4F6B56] md:text-emerald-800 border border-[#C7DCCB] md:border-emerald-500/25 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
                     Completado
                   </span>
                   <h4
                     onClick={() => setSelectedBook(book)}
-                    className="text-sm font-bold text-neutral-900 truncate hover:text-black cursor-pointer leading-snug tracking-tight"
+                    className="font-serif md:font-sans text-[15px] md:text-sm font-semibold md:font-bold text-[#38312B] md:text-neutral-900 truncate cursor-pointer leading-snug tracking-tight"
                   >
                     {book.title}
                   </h4>
-                  <p className="text-[13px] text-neutral-500 truncate mb-1.5 font-medium">{book.author}</p>
+                  <p className="text-[13px] text-[#81766D] md:text-neutral-500 truncate mb-1.5">{book.author}</p>
 
                   {/* Rating */}
                   <div className="flex items-center gap-0.5 text-amber-400 mb-1">
@@ -113,18 +113,18 @@ export default function FinishedBooks() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-neutral-100">
+              <div className="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-[#F0EAE4] md:border-neutral-100">
                 <button
                   type="button"
                   onClick={() => setSelectedBook(book)}
-                  className="min-h-[44px] px-3 text-[13px] text-neutral-700 hover:text-neutral-950 font-semibold cursor-pointer transition-colors"
+                  className="min-h-[44px] px-3 text-[13px] text-[#81766D] md:text-neutral-700 hover:text-[#38312B] font-medium md:font-semibold cursor-pointer transition-colors"
                 >
                   Detalles
                 </button>
                 <button
                   type="button"
                   onClick={() => handleReread(book)}
-                  className="min-h-[44px] inline-flex items-center gap-1.5 text-[13px] bg-neutral-900 hover:bg-neutral-800 text-white px-4 py-2 rounded-xl font-semibold transition-all shadow-2xs active:scale-[0.98] cursor-pointer group/btn"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 text-[13px] bg-[#38312B] md:bg-neutral-900 hover:bg-[#2B2520] md:hover:bg-neutral-800 text-[#FBF9F7] md:text-white px-4 py-2 rounded-xl font-medium md:font-semibold transition-all cursor-pointer group/btn"
                   title="Releer este libro"
                 >
                   <RotateCcw size={13} className="group-hover/btn:-rotate-45 transition-transform" />

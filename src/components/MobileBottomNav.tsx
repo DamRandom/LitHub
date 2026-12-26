@@ -27,12 +27,12 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-t border-neutral-200/80 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#FBF9F7]/95 backdrop-blur-md border-t border-[#EAE4DE]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
-      <div className="grid grid-cols-4 max-w-lg mx-auto px-1">
+      <div className="grid grid-cols-4 max-w-lg mx-auto px-2">
         {MOBILE_NAV_ITEMS.map((item) => {
-          const isActive = pathname === item.href || (item.href === '/dashboard' && pathname === '/dashboard')
+          const isActive = pathname === item.href
           const Icon = item.icon
           return (
             <Link
@@ -40,24 +40,22 @@ export default function MobileBottomNav() {
               href={item.href}
               aria-current={isActive ? 'page' : undefined}
               className={`relative flex flex-col items-center justify-center min-h-[58px] min-w-[44px] py-2 px-1 transition-colors select-none ${
-                isActive
-                  ? 'text-neutral-950'
-                  : 'text-neutral-500 active:text-neutral-800'
+                isActive ? 'text-[#38312B]' : 'text-[#A49A91] active:text-[#81766D]'
               }`}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2.5px] rounded-full bg-neutral-900"
+                  className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-[2px] rounded-full bg-[#38312B]"
                 />
               )}
               <Icon
-                size={21}
-                className={isActive ? 'stroke-[2.25] text-neutral-950' : 'stroke-[1.75] text-neutral-500'}
+                size={20}
+                className={isActive ? 'stroke-[2] text-[#38312B]' : 'stroke-[1.6] text-[#A49A91]'}
               />
               <span
-                className={`mt-1 text-[12px] leading-none tracking-tight ${
-                  isActive ? 'font-bold text-neutral-950' : 'font-medium text-neutral-500'
+                className={`mt-1 text-[11.5px] leading-none tracking-wide ${
+                  isActive ? 'font-semibold text-[#38312B]' : 'font-normal text-[#81766D]'
                 }`}
               >
                 {item.name}

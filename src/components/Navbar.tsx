@@ -81,24 +81,20 @@ export default function Navbar() {
 
   return (
     <>
-      {/* MOBILE COMPACT HEADER (< md) */}
+      {/* MOBILE COMPACT EDITORIAL HEADER (< md) */}
       <header
-        className="md:hidden fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-b border-neutral-200/80"
+        className="md:hidden fixed top-0 inset-x-0 z-50 bg-[#FBF9F7]/95 backdrop-blur-md border-b border-[#EAE4DE]"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <div className="flex items-center justify-between h-14 px-4">
           <Link
             href={isAuthenticated || isGuest ? '/dashboard' : '/'}
-            className="relative w-28 h-8 flex-shrink-0 flex items-center"
+            className="flex items-center gap-2 min-h-[44px] flex-shrink-0"
             aria-label="LitHub Home"
           >
-            <Image
-              src="/logo/lithub.png"
-              alt="LitHub"
-              fill
-              style={{ objectFit: 'contain', objectPosition: 'left center' }}
-              priority
-            />
+            <span className="font-serif text-[23px] font-semibold tracking-tight text-[#38312B] leading-none">
+              LitHub
+            </span>
           </Link>
 
           <div className="flex items-center gap-2">
@@ -106,10 +102,10 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-neutral-900 active:bg-neutral-800 text-white text-[13px] font-semibold shadow-2xs transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-[#F6F2EE]/80 active:bg-[#EFE9E2] border border-[#EAE4DE] text-[#38312B] text-[13px] font-medium transition-colors cursor-pointer"
                 aria-label="Añadir libro"
               >
-                <Plus size={16} className="stroke-[2.25]" />
+                <Plus size={15} className="stroke-[2] text-[#81766D]" />
                 <span>Añadir</span>
               </button>
             )}
@@ -119,7 +115,7 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen((o) => !o)}
-                  className="w-11 h-11 rounded-full bg-neutral-900 text-white font-bold text-sm flex items-center justify-center shadow-2xs cursor-pointer"
+                  className="w-10 h-10 rounded-full bg-[#F3EDE7] border border-[#E2D9D0] text-[#38312B] font-medium text-[13px] flex items-center justify-center active:bg-[#EAE2D9] transition-colors cursor-pointer"
                   aria-label="Perfil de usuario"
                 >
                   {currentUser.nombre.charAt(0)}
@@ -129,16 +125,16 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen((o) => !o)}
-                  className="min-w-[44px] h-11 px-3 rounded-full bg-amber-50 border border-amber-200/80 text-amber-900 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-w-[42px] h-10 px-3 rounded-full bg-[#F3EDE7] border border-[#E2D9D0] text-[#38312B] font-medium text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                   aria-label="Cuenta invitado"
                 >
-                  <span aria-hidden="true">✦</span>
+                  <span aria-hidden="true" className="text-[#81766D]">✦</span>
                   <span>Guest</span>
                 </button>
               ) : (
                 <Link
                   href="/"
-                  className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-neutral-900 text-white text-xs font-semibold"
+                  className="inline-flex items-center justify-center min-h-[42px] px-3.5 rounded-xl bg-[#38312B] text-[#FBF9F7] text-xs font-medium"
                 >
                   Sign In
                 </Link>
@@ -151,15 +147,15 @@ export default function Navbar() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.96, y: 6 }}
                     transition={{ duration: 0.14 }}
-                    className="absolute right-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-xl border border-neutral-200/90 py-2 text-neutral-700 z-50 overflow-hidden"
+                    className="absolute right-0 top-full mt-2 w-60 bg-[#FFFFFF] rounded-2xl shadow-[0_12px_30px_rgba(56,49,43,0.08)] border border-[#EAE4DE] py-2 text-[#38312B] z-50 overflow-hidden"
                   >
                     {currentUser ? (
                       <>
-                        <div className="px-4 py-3 border-b border-neutral-100 bg-neutral-50/70">
-                          <p className="text-sm font-bold text-neutral-900 truncate">
+                        <div className="px-4 py-3 border-b border-[#F0EAE4] bg-[#FBF9F7]">
+                          <p className="text-sm font-semibold text-[#38312B] truncate">
                             {currentUser.nombre} {currentUser.apellido}
                           </p>
-                          <p className="text-xs font-mono text-neutral-500 truncate mt-0.5">
+                          <p className="text-xs font-mono text-[#81766D] truncate mt-0.5">
                             @{currentUser.usuario}
                           </p>
                         </div>
@@ -167,17 +163,17 @@ export default function Navbar() {
                           <Link
                             href="/profile"
                             onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-medium text-neutral-700 active:bg-neutral-50"
+                            className="flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-medium text-[#38312B] active:bg-[#FBF9F7]"
                           >
-                            <User size={16} className="text-neutral-500" />
+                            <User size={16} className="text-[#81766D]" />
                             <span>My Profile</span>
                           </Link>
                         </div>
-                        <div className="border-t border-neutral-100 pt-1">
+                        <div className="border-t border-[#F0EAE4] pt-1">
                           <button
                             type="button"
                             onClick={handleLogout}
-                            className="w-full flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-medium text-red-600 active:bg-red-50 text-left"
+                            className="w-full flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-medium text-red-700 active:bg-red-50/70 text-left"
                           >
                             <LogOut size={16} className="text-red-500" />
                             <span>Sign Out</span>
@@ -186,9 +182,9 @@ export default function Navbar() {
                       </>
                     ) : isGuest ? (
                       <>
-                        <div className="px-4 py-3 border-b border-neutral-100 bg-amber-50/60">
-                          <p className="text-sm font-bold text-amber-900">Guest mode</p>
-                          <p className="text-xs text-amber-800/80 mt-0.5 leading-relaxed">
+                        <div className="px-4 py-3 border-b border-[#F0EAE4] bg-[#FBF9F7]">
+                          <p className="text-sm font-semibold text-[#38312B]">Guest mode</p>
+                          <p className="text-xs text-[#81766D] mt-0.5 leading-relaxed">
                             Sign in to sync your library across devices.
                           </p>
                         </div>
@@ -196,9 +192,9 @@ export default function Navbar() {
                           <button
                             type="button"
                             onClick={handleLogout}
-                            className="w-full flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-semibold text-neutral-900 active:bg-neutral-50 text-left"
+                            className="w-full flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-semibold text-[#38312B] active:bg-[#FBF9F7] text-left"
                           >
-                            <LogIn size={16} className="text-neutral-500" />
+                            <LogIn size={16} className="text-[#81766D]" />
                             <span>Sign In / Register</span>
                           </button>
                         </div>

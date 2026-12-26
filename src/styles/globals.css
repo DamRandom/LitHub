@@ -192,3 +192,30 @@ body {
     overscroll-behavior-y: contain;
   }
 }
+
+/* Mobile-only warm editorial brand identity (< 768px) — desktop (>= 768px) remains untouched */
+@media (max-width: 767px) {
+  :root {
+    --mobile-bg: #FBF9F7;
+    --mobile-surface: #FFFFFF;
+    --mobile-surface-soft: #F6F2EE;
+    --mobile-primary: #38312B;
+    --mobile-secondary: #81766D;
+    --mobile-muted: #A49A91;
+    --mobile-border: #EAE4DE;
+    --mobile-accent: #DDE9DF;
+  }
+
+  body,
+  .bg-ambient-canvas {
+    background-color: #FBF9F7;
+    background-image: none;
+    color: #38312B;
+  }
+
+  .lithub-card {
+    background: #FFFFFF;
+    border: 1px solid #EAE4DE;
+    box-shadow: 0 2px 12px rgba(56, 49, 43, 0.04);
+  }
+}

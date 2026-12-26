@@ -56,7 +56,7 @@ export default function QuotesList({ bookId }: Props) {
           <button
             onClick={handleAdd}
             disabled={!newText.trim()}
-            className="flex items-center gap-1.5 bg-gray-900 hover:bg-gray-700 disabled:opacity-40 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition"
+            className="flex items-center gap-1.5 bg-[#38312B] md:bg-gray-900 hover:bg-[#2B2520] md:hover:bg-gray-700 disabled:opacity-40 text-[#FBF9F7] md:text-white text-xs font-medium px-3.5 py-2 rounded-xl transition"
           >
             <Plus size={12} />
             Add quote
