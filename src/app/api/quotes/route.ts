@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
+import { isNonEmptyString, parseOptionalPositiveInt } from '@/lib/validation'
 
 export async function GET() {
   try {
@@ -28,24 +29,52 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: 'Unauthorized.' }, { status: 401 })
     }
 
-    const body = await req.json()
-    const { bookId, text, page, favorite } = body
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
+    }
 
-    if (!bookId || !text?.trim()) {
-      return NextResponse.json({ success: false, message: 'Book and text are required.' }, { status: 400 })
+    const { bookId, text, page, favorite } = body as Record<string, unknown>
+
+    if (!isNonEmptyString(bookId) || !isNonEmptyString(text)) {
+      return NextResponse.json(
+        { success: false, message: 'Book and text are required.' },
+        { status: 400 }
+      )
+    }
+
+    // IDOR protection: verify the target book belongs to the authenticated user
+    const ownedBook = await prisma.book.findFirst({
+      where: { id: bookId.trim(), usuario: user.usuario },
+      select: { id: true },
+    })
+
+    if (!ownedBook) {
+      return NextResponse.json(
+        { success: false, message: 'Book not found or access denied.' },
+        { status: 403 }
+      )
+    }
+
+    const parsedPage = parseOptionalPositiveInt(page)
+    if (!parsedPage.valid) {
+      return NextResponse.json(
+        { success: false, message: 'Page must be a valid non-negative integer.' },
+        { status: 400 }
+      )
     }
 
     const newQuote = await prisma.quote.create({
       data: {
-        bookId,
-        text: text.trim(),
-        page: page ? Number(page) : null,
+        bookId: ownedBook.id,
+        text: text.trim().slice(0, 5000),
+        page: parsedPage.value,
         favorite: Boolean(favorite),
         usuario: user.usuario,
       },
     })
 
-    return NextResponse.json({ success: true, quote: newQuote })
+    return NextResponse.json({ success: true, quote: newQuote }, { status: 201 })
   } catch (error) {
     console.error('Error creating quote:', error)
     return NextResponse.json({ success: false, message: 'Internal server error.' }, { status: 500 })

@@ -1,6 +1,17 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
+import { isOwnedPrivateOrPublicUrl } from '@/lib/storage'
+import {
+  asOptionalString,
+  isNonEmptyString,
+  isSafeUrl,
+  isValidBookFormat,
+  isValidBookStatus,
+  isValidIsoDateString,
+  parseBoundedInt,
+  safeParseTags,
+} from '@/lib/validation'
 
 export async function GET() {
   try {
@@ -16,7 +27,7 @@ export async function GET() {
 
     const formattedBooks = books.map((b) => ({
       ...b,
-      tags: typeof b.tags === 'string' ? JSON.parse(b.tags || '[]') : b.tags,
+      tags: safeParseTags(b.tags),
     }))
 
     return NextResponse.json({ success: true, books: formattedBooks })
@@ -33,7 +44,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: 'Unauthorized.' }, { status: 401 })
     }
 
-    const body = await req.json()
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
+    }
+
     const {
       title,
       author,
@@ -52,46 +67,132 @@ export async function POST(req: Request) {
       rating,
       dateStarted,
       dateFinished,
-    } = body
+      lastCfi,
+      lastOpenedAt,
+      favorite,
+    } = body as Record<string, unknown>
 
-    if (!title?.trim() || !author?.trim()) {
+    if (!isNonEmptyString(title) || !isNonEmptyString(author)) {
       return NextResponse.json(
         { success: false, message: 'Title and author are required.' },
         { status: 400 }
       )
     }
 
+    // IDOR protection: verify sagaId (Collection) belongs to the authenticated user
+    let verifiedSagaId: string | null = null
+    if (sagaId !== undefined && sagaId !== null && sagaId !== '') {
+      if (typeof sagaId !== 'string') {
+        return NextResponse.json({ success: false, message: 'Invalid collection ID.' }, { status: 400 })
+      }
+      const ownedCollection = await prisma.collection.findFirst({
+        where: { id: sagaId, usuario: user.usuario },
+        select: { id: true },
+      })
+      if (!ownedCollection) {
+        return NextResponse.json(
+          { success: false, message: 'Collection not found or access denied.' },
+          { status: 403 }
+        )
+      }
+      verifiedSagaId = ownedCollection.id
+    }
+
+    const finalFormat = format !== undefined ? format : 'physical'
+    if (!isValidBookFormat(finalFormat)) {
+      return NextResponse.json({ success: false, message: 'Invalid book format.' }, { status: 400 })
+    }
+
+    const finalStatus = status !== undefined ? status : 'unread'
+    if (!isValidBookStatus(finalStatus)) {
+      return NextResponse.json({ success: false, message: 'Invalid book status.' }, { status: 400 })
+    }
+
+    if (!isSafeUrl(coverImage) || !isOwnedPrivateOrPublicUrl(coverImage, user.usuario)) {
+      return NextResponse.json({ success: false, message: 'Invalid coverImage URL.' }, { status: 400 })
+    }
+    if (!isSafeUrl(fileUrl) || !isOwnedPrivateOrPublicUrl(fileUrl, user.usuario)) {
+      return NextResponse.json({ success: false, message: 'Invalid fileUrl.' }, { status: 400 })
+    }
+
+    let finalPages = 0
+    if (pages !== undefined && pages !== null && pages !== '') {
+      const parsedPages = parseBoundedInt(pages, 0, 100000)
+      if (!parsedPages.valid) {
+        return NextResponse.json({ success: false, message: 'Pages must be a valid integer.' }, { status: 400 })
+      }
+      finalPages = parsedPages.value
+    }
+
+    let finalProgress = 0
+    if (progress !== undefined && progress !== null && progress !== '') {
+      const parsedProgress = parseBoundedInt(progress, 0, 100)
+      if (!parsedProgress.valid) {
+        return NextResponse.json(
+          { success: false, message: 'Progress must be an integer between 0 and 100.' },
+          { status: 400 }
+        )
+      }
+      finalProgress = parsedProgress.value
+    }
+
+    let finalRating = 0
+    if (rating !== undefined && rating !== null && rating !== '') {
+      const parsedRating = parseBoundedInt(rating, 0, 5)
+      if (!parsedRating.valid) {
+        return NextResponse.json(
+          { success: false, message: 'Rating must be an integer between 0 and 5.' },
+          { status: 400 }
+        )
+      }
+      finalRating = parsedRating.value
+    }
+
+    let parsedLastOpenedAt: Date | null = null
+    if (lastOpenedAt !== undefined && lastOpenedAt !== null && lastOpenedAt !== '') {
+      if (!isValidIsoDateString(lastOpenedAt)) {
+        return NextResponse.json({ success: false, message: 'Invalid lastOpenedAt date.' }, { status: 400 })
+      }
+      parsedLastOpenedAt = new Date(lastOpenedAt as string)
+    }
+
     const newBook = await prisma.book.create({
       data: {
-        title: title.trim(),
-        author: author.trim(),
-        sagaId: sagaId || null,
-        pages: Number(pages) || 0,
-        format: format || 'physical',
-        description: description || '',
-        status: status || 'unread',
-        coverImage: coverImage || '',
-        fileUrl: fileUrl || '',
-        language: language || 'en',
-        tags: JSON.stringify(Array.isArray(tags) ? tags : []),
-        isbn: isbn || '',
-        publisher: publisher || '',
-        progress: Number(progress) || 0,
-        rating: Number(rating) || 0,
-        dateStarted: dateStarted || null,
-        dateFinished: dateFinished || null,
+        title: title.trim().slice(0, 300),
+        author: author.trim().slice(0, 200),
+        sagaId: verifiedSagaId,
+        pages: finalPages,
+        format: finalFormat,
+        description: asOptionalString(description, 10000) ?? '',
+        status: finalStatus,
+        coverImage: typeof coverImage === 'string' ? coverImage.trim() : '',
+        fileUrl: typeof fileUrl === 'string' ? fileUrl.trim() : '',
+        language: asOptionalString(language, 20) || 'en',
+        tags: JSON.stringify(safeParseTags(tags)),
+        isbn: asOptionalString(isbn, 40) ?? '',
+        publisher: asOptionalString(publisher, 200) ?? '',
+        progress: finalProgress,
+        rating: finalRating,
+        favorite: Boolean(favorite),
+        dateStarted: typeof dateStarted === 'string' && dateStarted.trim() ? dateStarted.trim().slice(0, 30) : null,
+        dateFinished: typeof dateFinished === 'string' && dateFinished.trim() ? dateFinished.trim().slice(0, 30) : null,
+        lastCfi: asOptionalString(lastCfi, 1024) ?? null,
+        lastOpenedAt: parsedLastOpenedAt,
         usuario: user.usuario,
       },
     })
 
-    return NextResponse.json({
-      success: true,
-      message: 'Book added successfully.',
-      book: {
-        ...newBook,
-        tags: JSON.parse(newBook.tags || '[]'),
+    return NextResponse.json(
+      {
+        success: true,
+        message: 'Book added successfully.',
+        book: {
+          ...newBook,
+          tags: safeParseTags(newBook.tags),
+        },
       },
-    })
+      { status: 201 }
+    )
   } catch (error) {
     console.error('Error creating book:', error)
     return NextResponse.json(

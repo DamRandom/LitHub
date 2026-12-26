@@ -145,6 +145,12 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
   const currentBookIdRef = useRef<string>(book.id)
   const initialPageRef = useRef<number>(initialCalculatedPage)
   const persistedSecondsRef = useRef<number>(0)
+  const sessionStartedAtRef = useRef<string>(new Date().toISOString())
+  const latestCfiRef = useRef<string | null>(currentBook.lastCfi || null)
+  const pendingProgressSaveRef = useRef<{ bookId: string; updates: Partial<Book>; seq: number } | null>(null)
+  const progressSaveSeqRef = useRef<number>(0)
+  const lastFlushedProgressKeyRef = useRef<string>('')
+  const sessionFlushInFlightRef = useRef<boolean>(false)
   const ttsWasPlayingOnInactivityRef = useRef<boolean>(false)
   const recordActivityRef = useRef<() => void>(() => {})
   const flushReadingSessionRef = useRef<((isFinal?: boolean) => Promise<void> | void) | null>(null)
@@ -270,12 +276,18 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         }
         styleTag.textContent = `
           html {
+            width: 100% !important;
             height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
             box-sizing: border-box !important;
           }
           body {
-            margin: 0 auto !important;
-            padding: 0 0.5rem !important;
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0 !important;
+            overflow: hidden !important;
             box-sizing: border-box !important;
             background-color: ${bg} !important;
             background: ${bg} !important;
@@ -289,13 +301,14 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             color: ${color} !important;
           }
           p {
-            line-height: 1.62 !important;
+            line-height: 1.6 !important;
             hyphens: auto !important;
             -webkit-hyphens: auto !important;
             word-break: break-word !important;
           }
           img, svg, image {
             max-width: 100% !important;
+            max-height: 100% !important;
             height: auto !important;
             object-fit: contain !important;
           }
@@ -347,9 +360,9 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     setTimeout(() => setToastMsg(null), 3000)
   }
 
-  // Auto-save progress helper (debounced)
+  // Auto-save progress helper (debounced, with flush-on-close guarantee)
   const triggerAutoSave = useCallback(
-    (newProgress: number, targetPage?: number) => {
+    (newProgress: number, targetPage?: number, cfi?: string | null) => {
       const clampedProgress = Math.min(100, Math.max(0, Math.round(newProgress)))
       const calculatedPage =
         targetPage ||
@@ -357,42 +370,100 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           ? Math.max(1, Math.round((currentBook.pages * clampedProgress) / 100))
           : 1)
 
+      if (cfi) {
+        latestCfiRef.current = cfi
+      }
+
       setProgress(clampedProgress)
       setCurrentPage(calculatedPage)
       setSaveStatus('saving')
+
+      const updates: Partial<Book> = {
+        progress: clampedProgress,
+        status: clampedProgress >= 100 ? 'finished' : 'reading',
+        lastOpenedAt: new Date().toISOString(),
+      }
+      if (latestCfiRef.current) {
+        updates.lastCfi = latestCfiRef.current
+      }
+      if (clampedProgress >= 100 && !currentBook.dateFinished) {
+        updates.dateFinished = new Date().toISOString().slice(0, 10)
+      }
+      if (!currentBook.dateStarted) {
+        updates.dateStarted = new Date().toISOString().slice(0, 10)
+      }
+
+      const seq = ++progressSaveSeqRef.current
+      pendingProgressSaveRef.current = { bookId: currentBook.id, updates, seq }
 
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current)
       }
 
       autoSaveTimerRef.current = setTimeout(async () => {
+        const pending = pendingProgressSaveRef.current
+        if (!pending || pending.seq !== progressSaveSeqRef.current) return
+        pendingProgressSaveRef.current = null
+        const dedupeKey = `${pending.bookId}:${pending.updates.progress}:${pending.updates.lastCfi || ''}`
+        if (dedupeKey === lastFlushedProgressKeyRef.current) {
+          setSaveStatus('saved')
+          return
+        }
+        lastFlushedProgressKeyRef.current = dedupeKey
         try {
-          const updates: Partial<Book> = {
-            progress: clampedProgress,
-            status: clampedProgress >= 100 ? 'finished' : 'reading',
-            lastOpenedAt: new Date().toISOString(),
-          }
-          if (clampedProgress >= 100 && !currentBook.dateFinished) {
-            updates.dateFinished = new Date().toISOString().slice(0, 10)
-          }
-          if (!currentBook.dateStarted) {
-            updates.dateStarted = new Date().toISOString().slice(0, 10)
-          }
-
           // Automatically flush any unlogged reading minutes
           flushReadingSessionRef.current?.(false)
 
-          await updateBook(currentBook.id, updates)
-          setSaveStatus('saved')
-          setTimeout(() => setSaveStatus('idle'), 2500)
+          await updateBook(pending.bookId, pending.updates)
+          if (pending.seq === progressSaveSeqRef.current) {
+            setSaveStatus('saved')
+            setTimeout(() => setSaveStatus('idle'), 2500)
+          }
         } catch (err) {
           console.error('Auto-save error:', err)
+          lastFlushedProgressKeyRef.current = ''
           setSaveStatus('idle')
         }
       }, 500)
     },
     [currentBook, updateBook]
   )
+
+  const flushPendingProgress = useCallback(
+    (useKeepalive = false) => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current)
+        autoSaveTimerRef.current = null
+      }
+      const pending = pendingProgressSaveRef.current
+      if (!pending) return
+      pendingProgressSaveRef.current = null
+
+      const dedupeKey = `${pending.bookId}:${pending.updates.progress}:${pending.updates.lastCfi || ''}`
+      if (dedupeKey === lastFlushedProgressKeyRef.current) return
+      lastFlushedProgressKeyRef.current = dedupeKey
+
+      if (useKeepalive && typeof fetch === 'function' && !pending.bookId.startsWith('guest-')) {
+        try {
+          fetch(`/api/books/${pending.bookId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(pending.updates),
+            keepalive: true,
+          }).catch(() => {})
+          return
+        } catch {
+          /* fall back to updateBook */
+        }
+      }
+      updateBook(pending.bookId, pending.updates)
+    },
+    [updateBook]
+  )
+  const flushPendingProgressRef = useRef(flushPendingProgress)
+  useEffect(() => {
+    flushPendingProgressRef.current = flushPendingProgress
+  }, [flushPendingProgress])
 
   // When modal opens, sync book state if not already marked as reading
   useEffect(() => {
@@ -704,10 +775,13 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
       // Don't issue redundant update if seconds haven't changed since last persist and not final
       if (currentSeconds === persistedSecondsRef.current && !isFinal) return
+      if (sessionFlushInFlightRef.current && !isFinal) return
+      sessionFlushInFlightRef.current = true
 
       const calculatedMinutes = Math.floor(currentSeconds / 60)
       const pagesRead = Math.max(1, currentPageRef.current - initialPageRef.current)
-      const sessionDate = new Date().toISOString().slice(0, 10)
+      const nowIso = new Date().toISOString()
+      const sessionDate = nowIso.slice(0, 10)
 
       try {
         if (!activeSessionIdRef.current) {
@@ -717,6 +791,8 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             minutes: calculatedMinutes,
             seconds: currentSeconds,
             pagesRead,
+            startedAt: sessionStartedAtRef.current,
+            endedAt: nowIso,
           })
           if (newSession) {
             activeSessionIdRef.current = newSession.id
@@ -726,17 +802,21 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             minutes: calculatedMinutes,
             seconds: currentSeconds,
             pagesRead,
+            endedAt: nowIso,
           })
         }
         persistedSecondsRef.current = currentSeconds
       } catch (err) {
         console.warn('Error flushing reading session:', err)
+      } finally {
+        sessionFlushInFlightRef.current = false
       }
 
       if (isFinal) {
         activeSessionIdRef.current = null
         persistedSecondsRef.current = 0
         initialPageRef.current = currentPageRef.current
+        sessionStartedAtRef.current = new Date().toISOString()
       }
     },
     [addSession, updateSession]
@@ -747,13 +827,14 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
   }, [flushReadingSession])
 
   const handleModalClose = useCallback(() => {
+    flushPendingProgress()
     flushReadingSession(true)
     tts.stop()
     setTtsOpen(false)
     ttsOpenRef.current = false
     setInactivityModalOpen(false)
     onClose()
-  }, [flushReadingSession, tts, onClose])
+  }, [flushPendingProgress, flushReadingSession, tts, onClose])
 
   // Authoritative automatic reading timer
   useEffect(() => {
@@ -806,11 +887,13 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
     const handleVisibilityOrUnload = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        flushPendingProgressRef.current?.(true)
         flushReadingSessionRef.current?.(false)
       }
     }
 
     const handlePageHide = () => {
+      flushPendingProgressRef.current?.(true)
       flushReadingSessionRef.current?.(false)
     }
 
@@ -1139,6 +1222,8 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     if (!open || !activeFileUrl || !isEpub) return
 
     let isMounted = true
+    let resizeObserver: ResizeObserver | null = null
+    let removeResizeListeners: (() => void) | null = null
     setEpubLoading(true)
     setEpubError(null)
 
@@ -1183,23 +1268,56 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         if (!isMounted || !viewerRef.current) return
         epubBookRef.current = epubBook
 
+        const containerWidth = viewerRef.current.clientWidth || undefined
+        const containerHeight = viewerRef.current.clientHeight || undefined
+
         const rendition = epubBook.renderTo(viewerRef.current, {
-          width: '100%',
-          height: '100%',
+          width: containerWidth || '100%',
+          height: containerHeight || '100%',
           flow: 'paginated',
           spread: 'auto',
           minSpreadWidth: 860,
         })
         epubRenditionRef.current = rendition
 
-        // Re-calculate layout columns on window resize
-        const handleRenditionResize = () => {
+        // Re-calculate layout columns dynamically on container resize
+        let lastWidth = containerWidth || 0
+        let lastHeight = containerHeight || 0
+
+        const handleResize = (w: number, h: number) => {
           if (!isMounted || !epubRenditionRef.current) return
-          try {
-            epubRenditionRef.current.resize()
-          } catch {}
+          if (w > 50 && h > 50 && (w !== lastWidth || h !== lastHeight)) {
+            lastWidth = w
+            lastHeight = h
+            try {
+              epubRenditionRef.current.resize(w, h)
+            } catch (e) {
+              console.warn('Rendition resize error:', e)
+            }
+          }
         }
-        window.addEventListener('resize', handleRenditionResize)
+
+        if (typeof ResizeObserver !== 'undefined' && viewerRef.current) {
+          resizeObserver = new ResizeObserver((entries) => {
+            for (const entry of entries) {
+              const rect = entry.contentRect
+              handleResize(Math.floor(rect.width), Math.floor(rect.height))
+            }
+          })
+          resizeObserver.observe(viewerRef.current)
+        }
+
+        const handleWindowResize = () => {
+          if (viewerRef.current) {
+            handleResize(viewerRef.current.clientWidth, viewerRef.current.clientHeight)
+          }
+        }
+        window.addEventListener('resize', handleWindowResize)
+        window.addEventListener('orientationchange', handleWindowResize)
+        removeResizeListeners = () => {
+          window.removeEventListener('resize', handleWindowResize)
+          window.removeEventListener('orientationchange', handleWindowResize)
+        }
 
         // Apply clean theme colors in epub.js
         rendition.themes.register('light', {
@@ -1355,9 +1473,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         setProgress(savedProg)
 
         const savedCfi =
-          typeof window !== 'undefined'
+          currentBook.lastCfi ||
+          (typeof window !== 'undefined'
             ? localStorage.getItem(`epub_cfi_${currentBook.id}`)
-            : null
+            : null)
 
         await epubBook.ready
 
@@ -1449,7 +1568,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
               setProgress(progPercent)
               setCurrentPage(calculatedPage)
-              triggerAutoSave(progPercent, calculatedPage)
+              triggerAutoSave(progPercent, calculatedPage, location.start.cfi || null)
 
               // Refresh TTS segments only if TTS is actively running or paused within an open session
               if (
@@ -1488,8 +1607,20 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     return () => {
       isMounted = false
       clearTimeout(timer)
+      if (resizeObserver) {
+        resizeObserver.disconnect()
+      }
+      if (removeResizeListeners) {
+        removeResizeListeners()
+      }
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current)
+        autoSaveTimerRef.current = null
+      }
+      if (pendingProgressSaveRef.current) {
+        const pending = pendingProgressSaveRef.current
+        pendingProgressSaveRef.current = null
+        updateBook(pending.bookId, pending.updates)
       }
       if (epubRenditionRef.current) {
         try {
@@ -1576,10 +1707,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.98 }}
           transition={{ duration: 0.2 }}
-          className={`w-full h-[100dvh] sm:h-full rounded-none sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden relative transition-all duration-300 ${
+          className={`w-full h-full max-h-[100dvh] rounded-none sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden relative transition-all duration-300 ${
             isImmersive
               ? 'max-w-none max-h-none sm:max-h-full sm:rounded-none'
-              : 'max-w-6xl max-h-[100dvh] sm:max-h-[94vh]'
+              : 'max-w-6xl sm:max-h-[94vh]'
           } ${
             theme === 'dark'
               ? 'bg-zinc-900 text-zinc-100'
@@ -1872,7 +2003,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             onTouchCancel={() => {
               onTouchEndGeneral(0, undefined, true)
             }}
-            className={`flex-1 min-h-0 w-full relative flex flex-col overflow-hidden select-text transition-colors duration-200 touch-pan-y ${
+            className={`flex-1 min-h-0 w-full relative flex flex-col overflow-hidden select-text transition-colors duration-200 touch-none ${
               theme === 'dark'
                 ? 'bg-zinc-900 text-zinc-100'
                 : theme === 'sepia'
@@ -1881,7 +2012,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             }`}
           >
             {/* Main Reading Canvas */}
-            <div className="relative w-full h-full flex-1 flex flex-col overflow-hidden select-text">
+            <div className="relative w-full h-full flex-1 min-h-0 flex flex-col overflow-hidden select-text">
               {/* If NO file is attached or physical format */}
               {!activeFileUrl ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-6 text-center overflow-y-auto">
@@ -1917,7 +2048,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               ) : isEpub ? (
                 /* EPUB View */
                 <div
-                  className={`flex-1 relative w-full h-full flex flex-col transition-colors duration-200 ${
+                  className={`flex-1 min-h-0 relative w-full h-full flex flex-col overflow-hidden transition-colors duration-200 ${
                     theme === 'dark'
                       ? 'bg-zinc-900 text-zinc-100'
                       : theme === 'sepia'
@@ -1945,10 +2076,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       </a>
                     </div>
                   ) : (
-                    <div className="w-full h-full flex-1 flex items-center justify-center overflow-hidden">
+                    <div className="w-full h-full flex-1 min-h-0 flex flex-col overflow-hidden">
                       <div
                         ref={viewerRef}
-                        className={`w-full h-full max-w-5xl mx-auto px-2 sm:px-6 md:px-10 py-1 sm:py-2 select-text transition-colors duration-200 ${
+                        className={`w-full h-full flex-1 min-h-0 max-w-5xl mx-auto px-1 sm:px-4 md:px-8 overflow-hidden select-text transition-colors duration-200 ${
                           theme === 'dark'
                             ? 'bg-zinc-900 text-zinc-100'
                             : theme === 'sepia'

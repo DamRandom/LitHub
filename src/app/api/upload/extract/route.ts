@@ -1,18 +1,42 @@
 import { NextResponse } from 'next/server'
-import { writeFile, mkdir } from 'fs/promises'
+import { writeFile, unlink } from 'fs/promises'
+import os from 'os'
 import path from 'path'
+import crypto from 'crypto'
 import { getSessionUser } from '@/lib/auth-jwt'
+import {
+  buildUserStorageKey,
+  getContentTypeForExtension,
+  getStorageProvider,
+  sanitizeFilename,
+  StorageNotConfiguredError,
+  StorageProvider,
+} from '@/lib/storage'
+import {
+  detectSafeCoverImage,
+  MAX_BOOK_FILE_BYTES,
+  MAX_COVER_FILE_BYTES,
+  validateBookMagicBytes,
+} from '@/lib/validation'
 
 function cleanStr(s: unknown): string {
   if (typeof s !== 'string') return ''
   return s.replace(/\0/g, '').trim()
 }
 
-async function extractEpubMeta(buffer: Buffer, filePath: string) {
+async function extractEpubMeta(
+  buffer: Buffer,
+  usuario: string,
+  provider: StorageProvider
+) {
+  // epub2 requires a filesystem path; use an isolated temp file in os.tmpdir() and always clean it up
+  const tmpFile = path.join(os.tmpdir(), `lithub-epub-${crypto.randomBytes(8).toString('hex')}.epub`)
   try {
+    await writeFile(tmpFile, buffer)
+
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const EPub = require('epub2').EPub
-    const epub = new EPub(filePath)
+    const epub = new EPub(tmpFile)
     await new Promise<void>((resolve, reject) => {
       epub.on('end', resolve)
       epub.on('error', reject)
@@ -22,7 +46,6 @@ async function extractEpubMeta(buffer: Buffer, filePath: string) {
 
     let coverUrl: string | null = null
     try {
-      // Find cover ID: check metadata.cover, epub.cover, or manifest items
       let coverId: string | null = meta.cover || (epub as unknown as { cover?: string }).cover || null
       if (!coverId && epub.manifest) {
         const manifestItems = Object.values(epub.manifest) as Array<{
@@ -51,27 +74,25 @@ async function extractEpubMeta(buffer: Buffer, filePath: string) {
           })
         })
 
-        if (coverData && coverData.data) {
-          try {
-            const coversDir = path.join(process.cwd(), 'public', 'uploads', 'covers')
-            await mkdir(coversDir, { recursive: true })
-            const ext = coverData.mimeType.split('/')[1] || 'jpg'
-            const coverFileName = `cover-${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${ext}`
-            const coverFilePath = path.join(coversDir, coverFileName)
-            await writeFile(coverFilePath, coverData.data)
-            coverUrl = `/uploads/covers/${coverFileName}`
-          } catch {
-            // Fallback to base64 if disk write fails
-            coverUrl = `data:${coverData.mimeType};base64,${coverData.data.toString('base64')}`
+        // XSS & size protection: validate cover via magic bytes (strictly JPEG/PNG/WebP/GIF — blocks SVG/HTML)
+        if (coverData?.data && coverData.data.length <= MAX_COVER_FILE_BYTES) {
+          const safeImage = detectSafeCoverImage(coverData.data)
+          if (safeImage) {
+            const coverName = sanitizeFilename('cover', safeImage.ext)
+            const coverKey = buildUserStorageKey(usuario, 'covers', coverName)
+            const storedCover = await provider.put(coverKey, coverData.data, safeImage.mime)
+            coverUrl = storedCover.url
           }
         }
       }
     } catch {
-      /* No cover found or failed to load */
+      /* No safe cover found or failed to extract */
     }
 
-    // Estimate pages if not provided (EPUB spine elements often represent chapters/sections)
-    let estimatedPages: number | null = meta.pages ? parseInt(meta.pages) : null
+    let estimatedPages: number | null = meta.pages ? parseInt(meta.pages, 10) : null
+    if (estimatedPages !== null && Number.isNaN(estimatedPages)) {
+      estimatedPages = null
+    }
     if (!estimatedPages && epub.flow && Array.isArray(epub.flow) && epub.flow.length > 0) {
       estimatedPages = Math.max(1, epub.flow.length * 12)
     }
@@ -89,25 +110,51 @@ async function extractEpubMeta(buffer: Buffer, filePath: string) {
   } catch (err) {
     console.warn('epub2 extraction failed:', err)
     return null
+  } finally {
+    await unlink(tmpFile).catch(() => {})
   }
 }
 
 async function extractPdfMeta(buffer: Buffer) {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const pdfParse = require('pdf-parse')
-    const data = await pdfParse(buffer)
-    const info = data.info || {}
-    return {
-      title: cleanStr(info.Title),
-      author: cleanStr(info.Author),
-      description: cleanStr(info.Subject),
-      isbn: '',
-      language: '',
-      publisher: cleanStr(info.Creator || info.Producer),
-      pages: data.numpages || null,
-      coverImage: null as string | null,
+    const pdfParseMod = require('pdf-parse')
+
+    // Support pdf-parse v2 (PDFParse class) and v1 (default callable function)
+    if (typeof pdfParseMod?.PDFParse === 'function') {
+      const parser = new pdfParseMod.PDFParse({ data: buffer })
+      const infoResult = await parser.getInfo().catch(() => null)
+      const info = infoResult?.info || {}
+      const totalPages = typeof infoResult?.total === 'number' ? infoResult.total : null
+      await parser.destroy?.().catch(() => {})
+      return {
+        title: cleanStr(info.Title),
+        author: cleanStr(info.Author),
+        description: cleanStr(info.Subject),
+        isbn: '',
+        language: '',
+        publisher: cleanStr(info.Creator || info.Producer),
+        pages: totalPages,
+        coverImage: null as string | null,
+      }
     }
+
+    if (typeof pdfParseMod === 'function') {
+      const data = await pdfParseMod(buffer)
+      const info = data.info || {}
+      return {
+        title: cleanStr(info.Title),
+        author: cleanStr(info.Author),
+        description: cleanStr(info.Subject),
+        isbn: '',
+        language: '',
+        publisher: cleanStr(info.Creator || info.Producer),
+        pages: data.numpages || null,
+        coverImage: null as string | null,
+      }
+    }
+
+    return null
   } catch (err) {
     console.warn('pdf-parse extraction failed:', err)
     return null
@@ -138,38 +185,70 @@ export async function POST(req: Request) {
   try {
     const user = await getSessionUser()
     if (!user) {
-      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ success: false, message: 'Unauthorized.' }, { status: 401 })
     }
+
+    const provider = getStorageProvider()
 
     const formData = await req.formData()
     const file = formData.get('file') as File | null
     if (!file) {
-      return NextResponse.json({ success: false, message: 'No file provided' }, { status: 400 })
+      return NextResponse.json({ success: false, message: 'No file provided.' }, { status: 400 })
+    }
+
+    if (file.size <= 0 || file.size > MAX_BOOK_FILE_BYTES) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `File size must be between 1 byte and ${MAX_BOOK_FILE_BYTES / (1024 * 1024)} MB.`,
+        },
+        { status: 413 }
+      )
     }
 
     const ext = file.name.split('.').pop()?.toLowerCase()
     if (ext !== 'epub' && ext !== 'pdf') {
-      return NextResponse.json({ success: false, message: 'Only PDF and EPUB files are supported' }, { status: 400 })
+      return NextResponse.json(
+        { success: false, message: 'Only PDF and EPUB files are supported.' },
+        { status: 400 }
+      )
     }
 
     const bytes = await file.arrayBuffer()
     const buffer = Buffer.from(bytes)
 
-    const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'books')
-    await mkdir(uploadsDir, { recursive: true })
-    const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_')
-    const fileName = `${Date.now()}-${safeName}`
-    const filePath = path.join(uploadsDir, fileName)
-    await writeFile(filePath, buffer)
-    const fileUrl = `/uploads/books/${fileName}`
+    if (!validateBookMagicBytes(buffer, ext)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Uploaded file content does not match a valid ${ext.toUpperCase()} file.`,
+        },
+        { status: 400 }
+      )
+    }
 
-    let meta = ext === 'epub'
-      ? await extractEpubMeta(buffer, filePath)
-      : await extractPdfMeta(buffer)
+    const safeFileName = sanitizeFilename(file.name, ext)
+    const key = buildUserStorageKey(user.usuario, 'books', safeFileName)
+    const contentType = getContentTypeForExtension(ext)
+    const stored = await provider.put(key, buffer, contentType)
+
+    let meta =
+      ext === 'epub'
+        ? await extractEpubMeta(buffer, user.usuario, provider)
+        : await extractPdfMeta(buffer)
 
     const fallback = fallbackFromFilename(file.name)
     if (!meta) {
-      meta = { title: fallback.title, author: fallback.author, description: '', isbn: '', language: '', publisher: '', pages: null, coverImage: null }
+      meta = {
+        title: fallback.title,
+        author: fallback.author,
+        description: '',
+        isbn: '',
+        language: '',
+        publisher: '',
+        pages: null,
+        coverImage: null,
+      }
     } else {
       if (!meta.title) meta.title = fallback.title
       if (!meta.author) meta.author = fallback.author
@@ -177,7 +256,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      fileUrl,
+      fileUrl: stored.url,
       format: ext,
       meta: {
         title: meta.title,
@@ -191,7 +270,10 @@ export async function POST(req: Request) {
       },
     })
   } catch (error) {
+    if (error instanceof StorageNotConfiguredError) {
+      return NextResponse.json({ success: false, message: error.message }, { status: 501 })
+    }
     console.error('Error in extract route:', error)
-    return NextResponse.json({ success: false, message: 'Error processing file' }, { status: 500 })
+    return NextResponse.json({ success: false, message: 'Error processing file.' }, { status: 500 })
   }
 }

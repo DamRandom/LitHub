@@ -1,15 +1,43 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { comparePassword, signToken, AUTH_COOKIE_NAME } from '@/lib/auth-jwt'
+import {
+  comparePassword,
+  signToken,
+  AUTH_COOKIE_NAME,
+  DUMMY_PASSWORD_HASH,
+} from '@/lib/auth-jwt'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import { cookies } from 'next/headers'
+
+const LOGIN_RATE_LIMIT = 10
+const LOGIN_WINDOW_MS = 15 * 60 * 1000 // 15 minutes
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json()
-    const { usuario, password } = body
+    const ip = getClientIp(req)
+    const rate = await checkRateLimit(`auth:login:${ip}`, LOGIN_RATE_LIMIT, LOGIN_WINDOW_MS)
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { success: false, message: 'Too many login attempts. Please try again later.' },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(rate.retryAfterSeconds) },
+        }
+      )
+    }
 
-    const cleanUsername = (usuario || '').trim()
-    if (!cleanUsername || !password) {
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json(
+        { success: false, message: 'Invalid request body.' },
+        { status: 400 }
+      )
+    }
+
+    const { usuario, password } = body as { usuario?: unknown; password?: unknown }
+    const cleanUsername = typeof usuario === 'string' ? usuario.trim() : ''
+
+    if (!cleanUsername || typeof password !== 'string' || !password) {
       return NextResponse.json(
         { success: false, message: 'Username and password are required.' },
         { status: 400 }
@@ -21,6 +49,8 @@ export async function POST(req: Request) {
     })
 
     if (!user) {
+      // Equalize response timing to mitigate username enumeration
+      await comparePassword(password, DUMMY_PASSWORD_HASH)
       return NextResponse.json(
         { success: false, message: 'Invalid username or password.' },
         { status: 401 }
@@ -39,6 +69,7 @@ export async function POST(req: Request) {
       usuario: user.usuario,
       nombre: user.nombre,
       rol: user.rol,
+      tokenVersion: user.tokenVersion,
     })
 
     const cookieStore = await cookies()

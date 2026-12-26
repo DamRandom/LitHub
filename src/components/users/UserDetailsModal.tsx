@@ -19,7 +19,7 @@ export default function UserDetailsModal({
 }: UserDetailsModalProps) {
   if (!isOpen || !user) return null
 
-  const formattedDate = new Date(user.fechaRegistro).toLocaleDateString('en-US', {
+  const formattedDate = new Date(user.fechaRegistro || user.createdAt || Date.now()).toLocaleDateString('en-US', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

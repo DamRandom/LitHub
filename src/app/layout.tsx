@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import "../styles/globals.css";
 import { AppProvider } from "@/lib/context";
 import { AuthProvider } from "@/lib/auth-context";
+import PWAManager from "@/components/pwa/PWAManager";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -10,10 +11,31 @@ const outfit = Outfit({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#14171a",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
   title: "LitHub - Your Personal Book Manager",
   description:
     "LitHub helps you track, manage, and explore your book collection with ease. Add books from local files, track reading progress, take notes, save quotes, and view beautiful reading statistics.",
+  applicationName: "Lithub",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Lithub",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
@@ -23,10 +45,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${outfit.variable} antialiased bg-ambient-canvas min-h-screen selection:bg-amber-200 selection:text-amber-950`}>
+      <body className={`${outfit.variable} antialiased bg-ambient-canvas min-h-screen selection:bg-amber-200 selection:text-amber-950 pwa-safe-area`}>
         <AuthProvider>
           <AppProvider>
             {children}
+            <PWAManager />
           </AppProvider>
         </AuthProvider>
       </body>

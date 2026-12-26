@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
+import { isNonEmptyString, parseOptionalPositiveInt } from '@/lib/validation'
 
 export async function PUT(
   req: Request,
@@ -13,7 +14,10 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await req.json()
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
+    }
 
     const existing = await prisma.quote.findFirst({
       where: { id, usuario: user.usuario },
@@ -23,12 +27,33 @@ export async function PUT(
       return NextResponse.json({ success: false, message: 'Quote not found.' }, { status: 404 })
     }
 
+    const payload = body as Record<string, unknown>
+    let nextText = existing.text
+    if (payload.text !== undefined) {
+      if (!isNonEmptyString(payload.text)) {
+        return NextResponse.json({ success: false, message: 'Quote text cannot be empty.' }, { status: 400 })
+      }
+      nextText = payload.text.trim().slice(0, 5000)
+    }
+
+    let nextPage = existing.page
+    if (payload.page !== undefined) {
+      const parsedPage = parseOptionalPositiveInt(payload.page)
+      if (!parsedPage.valid) {
+        return NextResponse.json(
+          { success: false, message: 'Page must be a valid non-negative integer.' },
+          { status: 400 }
+        )
+      }
+      nextPage = parsedPage.value
+    }
+
     const updated = await prisma.quote.update({
       where: { id },
       data: {
-        text: body.text !== undefined ? body.text.trim() : existing.text,
-        page: body.page !== undefined ? (body.page ? Number(body.page) : null) : existing.page,
-        favorite: body.favorite !== undefined ? Boolean(body.favorite) : existing.favorite,
+        text: nextText,
+        page: nextPage,
+        favorite: payload.favorite !== undefined ? Boolean(payload.favorite) : existing.favorite,
       },
     })
 
@@ -40,7 +65,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {

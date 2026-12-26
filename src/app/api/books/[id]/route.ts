@@ -1,9 +1,20 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
+import { deleteOwnedPrivateFile, isOwnedPrivateOrPublicUrl } from '@/lib/storage'
+import {
+  asOptionalString,
+  isNonEmptyString,
+  isSafeUrl,
+  isValidBookFormat,
+  isValidBookStatus,
+  isValidIsoDateString,
+  parseBoundedInt,
+  safeParseTags,
+} from '@/lib/validation'
 
 export async function GET(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -16,9 +27,9 @@ export async function GET(
     const book = await prisma.book.findFirst({
       where: { id, usuario: user.usuario },
       include: {
-        quotes: true,
-        notes: true,
-        sessions: true,
+        quotes: { where: { usuario: user.usuario }, orderBy: { createdAt: 'desc' } },
+        notes: { where: { usuario: user.usuario }, orderBy: { createdAt: 'desc' } },
+        sessions: { where: { usuario: user.usuario }, orderBy: { createdAt: 'desc' } },
       },
     })
 
@@ -30,7 +41,7 @@ export async function GET(
       success: true,
       book: {
         ...book,
-        tags: typeof book.tags === 'string' ? JSON.parse(book.tags || '[]') : book.tags,
+        tags: safeParseTags(book.tags),
       },
     })
   } catch (error) {
@@ -50,9 +61,12 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await req.json()
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
+    }
 
-    // Verify ownership
+    // Verify ownership of the book
     const existing = await prisma.book.findFirst({
       where: { id, usuario: user.usuario },
     })
@@ -61,23 +75,159 @@ export async function PUT(
       return NextResponse.json({ success: false, message: 'Book not found.' }, { status: 404 })
     }
 
+    const payload = body as Record<string, unknown>
     const updateData: Record<string, unknown> = {}
-    if (body.title !== undefined) updateData.title = body.title.trim()
-    if (body.author !== undefined) updateData.author = body.author.trim()
-    if (body.sagaId !== undefined) updateData.sagaId = body.sagaId || null
-    if (body.pages !== undefined) updateData.pages = Number(body.pages)
-    if (body.format !== undefined) updateData.format = body.format
-    if (body.description !== undefined) updateData.description = body.description
-    if (body.status !== undefined) updateData.status = body.status
-    if (body.coverImage !== undefined) updateData.coverImage = body.coverImage
-    if (body.fileUrl !== undefined) updateData.fileUrl = body.fileUrl
-    if (body.rating !== undefined) updateData.rating = Number(body.rating)
-    if (body.progress !== undefined) updateData.progress = Number(body.progress)
-    if (body.dateStarted !== undefined) updateData.dateStarted = body.dateStarted
-    if (body.dateFinished !== undefined) updateData.dateFinished = body.dateFinished
-    if (body.favorite !== undefined) updateData.favorite = Boolean(body.favorite)
-    if (body.tags !== undefined) {
-      updateData.tags = JSON.stringify(Array.isArray(body.tags) ? body.tags : [])
+
+    if (payload.title !== undefined) {
+      if (!isNonEmptyString(payload.title)) {
+        return NextResponse.json({ success: false, message: 'Title cannot be empty.' }, { status: 400 })
+      }
+      updateData.title = payload.title.trim().slice(0, 300)
+    }
+
+    if (payload.author !== undefined) {
+      if (!isNonEmptyString(payload.author)) {
+        return NextResponse.json({ success: false, message: 'Author cannot be empty.' }, { status: 400 })
+      }
+      updateData.author = payload.author.trim().slice(0, 200)
+    }
+
+    // IDOR protection on sagaId
+    if (payload.sagaId !== undefined) {
+      if (payload.sagaId === null || payload.sagaId === '') {
+        updateData.sagaId = null
+      } else if (typeof payload.sagaId === 'string') {
+        const ownedCol = await prisma.collection.findFirst({
+          where: { id: payload.sagaId, usuario: user.usuario },
+          select: { id: true },
+        })
+        if (!ownedCol) {
+          return NextResponse.json(
+            { success: false, message: 'Collection not found or access denied.' },
+            { status: 403 }
+          )
+        }
+        updateData.sagaId = ownedCol.id
+      } else {
+        return NextResponse.json({ success: false, message: 'Invalid collection ID.' }, { status: 400 })
+      }
+    }
+
+    if (payload.pages !== undefined) {
+      const parsedPages = parseBoundedInt(payload.pages, 0, 100000)
+      if (!parsedPages.valid) {
+        return NextResponse.json({ success: false, message: 'Invalid pages value.' }, { status: 400 })
+      }
+      updateData.pages = parsedPages.value
+    }
+
+    if (payload.format !== undefined) {
+      if (!isValidBookFormat(payload.format)) {
+        return NextResponse.json({ success: false, message: 'Invalid book format.' }, { status: 400 })
+      }
+      updateData.format = payload.format
+    }
+
+    if (payload.description !== undefined) {
+      updateData.description = asOptionalString(payload.description, 10000) ?? ''
+    }
+
+    if (payload.status !== undefined) {
+      if (!isValidBookStatus(payload.status)) {
+        return NextResponse.json({ success: false, message: 'Invalid book status.' }, { status: 400 })
+      }
+      updateData.status = payload.status
+    }
+
+    if (payload.coverImage !== undefined) {
+      if (!isSafeUrl(payload.coverImage) || !isOwnedPrivateOrPublicUrl(payload.coverImage, user.usuario)) {
+        return NextResponse.json({ success: false, message: 'Invalid coverImage URL.' }, { status: 400 })
+      }
+      updateData.coverImage = typeof payload.coverImage === 'string' ? payload.coverImage.trim() : ''
+    }
+
+    if (payload.fileUrl !== undefined) {
+      if (!isSafeUrl(payload.fileUrl) || !isOwnedPrivateOrPublicUrl(payload.fileUrl, user.usuario)) {
+        return NextResponse.json({ success: false, message: 'Invalid fileUrl.' }, { status: 400 })
+      }
+      updateData.fileUrl = typeof payload.fileUrl === 'string' ? payload.fileUrl.trim() : ''
+    }
+
+    if (payload.rating !== undefined) {
+      if (payload.rating === null) {
+        updateData.rating = 0
+      } else {
+        const parsedRating = parseBoundedInt(payload.rating, 0, 5)
+        if (!parsedRating.valid) {
+          return NextResponse.json({ success: false, message: 'Rating must be between 0 and 5.' }, { status: 400 })
+        }
+        updateData.rating = parsedRating.value
+      }
+    }
+
+    if (payload.progress !== undefined) {
+      const parsedProgress = parseBoundedInt(payload.progress, 0, 100)
+      if (!parsedProgress.valid) {
+        return NextResponse.json(
+          { success: false, message: 'Progress must be an integer between 0 and 100.' },
+          { status: 400 }
+        )
+      }
+      updateData.progress = parsedProgress.value
+    }
+
+    if (payload.dateStarted !== undefined) {
+      updateData.dateStarted =
+        typeof payload.dateStarted === 'string' && payload.dateStarted.trim()
+          ? payload.dateStarted.trim().slice(0, 30)
+          : null
+    }
+
+    if (payload.dateFinished !== undefined) {
+      updateData.dateFinished =
+        typeof payload.dateFinished === 'string' && payload.dateFinished.trim()
+          ? payload.dateFinished.trim().slice(0, 30)
+          : null
+    }
+
+    if (payload.favorite !== undefined) {
+      updateData.favorite = Boolean(payload.favorite)
+    }
+
+    if (payload.tags !== undefined) {
+      updateData.tags = JSON.stringify(safeParseTags(payload.tags))
+    }
+
+    if (payload.isbn !== undefined) {
+      updateData.isbn = asOptionalString(payload.isbn, 40) ?? ''
+    }
+
+    if (payload.publisher !== undefined) {
+      updateData.publisher = asOptionalString(payload.publisher, 200) ?? ''
+    }
+
+    if (payload.language !== undefined) {
+      updateData.language = asOptionalString(payload.language, 20) || existing.language
+    }
+
+    if (payload.lastCfi !== undefined) {
+      if (payload.lastCfi === null || payload.lastCfi === '') {
+        updateData.lastCfi = null
+      } else if (typeof payload.lastCfi === 'string' && payload.lastCfi.length <= 1024) {
+        updateData.lastCfi = payload.lastCfi.trim()
+      } else {
+        return NextResponse.json({ success: false, message: 'Invalid lastCfi value.' }, { status: 400 })
+      }
+    }
+
+    if (payload.lastOpenedAt !== undefined) {
+      if (payload.lastOpenedAt === null || payload.lastOpenedAt === '') {
+        updateData.lastOpenedAt = null
+      } else if (isValidIsoDateString(payload.lastOpenedAt)) {
+        updateData.lastOpenedAt = new Date(payload.lastOpenedAt as string)
+      } else {
+        return NextResponse.json({ success: false, message: 'Invalid lastOpenedAt date.' }, { status: 400 })
+      }
     }
 
     const updated = await prisma.book.update({
@@ -90,7 +240,7 @@ export async function PUT(
       message: 'Book updated successfully.',
       book: {
         ...updated,
-        tags: typeof updated.tags === 'string' ? JSON.parse(updated.tags || '[]') : updated.tags,
+        tags: safeParseTags(updated.tags),
       },
     })
   } catch (error) {
@@ -100,7 +250,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -121,6 +271,12 @@ export async function DELETE(
     await prisma.book.delete({
       where: { id },
     })
+
+    // Clean up private stored files owned by this user (never deletes shared legacy sample files)
+    await Promise.all([
+      deleteOwnedPrivateFile(existing.fileUrl, user.usuario),
+      deleteOwnedPrivateFile(existing.coverImage, user.usuario),
+    ])
 
     return NextResponse.json({ success: true, message: 'Book deleted successfully.' })
   } catch (error) {

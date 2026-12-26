@@ -16,6 +16,8 @@ import BookReaderModal from '@/components/reader/BookReaderModal'
 interface AppContextValue {
   data: AppData
   isLoadingData: boolean
+  saveError: string | null
+  clearSaveError: () => void
   refresh: () => Promise<void>
   addBook: (book: Omit<Book, 'id' | 'addedAt'>) => Promise<Book | null>
   updateBook: (id: string, updates: Partial<Book>) => Promise<void>
@@ -39,6 +41,14 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null)
 
+function persistGuestData(updated: AppData) {
+  try {
+    localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
+  } catch {
+    /* ignore storage quota errors */
+  }
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>({
     books: [],
@@ -48,8 +58,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     sessions: [],
   })
   const [isLoadingData, setIsLoadingData] = useState<boolean>(true)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [activeReaderBook, setActiveReaderBook] = useState<Book | null>(null)
   const { currentUser, isAuthenticated, isGuest } = useAuth()
+
+  const reportSaveError = useCallback((msg: string) => {
+    setSaveError(msg)
+    setTimeout(() => {
+      setSaveError((prev) => (prev === msg ? null : prev))
+    }, 5000)
+  }, [])
+
+  const clearSaveError = useCallback(() => setSaveError(null), [])
 
   const refresh = useCallback(async () => {
     setIsLoadingData(true)
@@ -58,7 +78,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         try {
           const stored = typeof window !== 'undefined' ? localStorage.getItem('lithub_guest_data') : null
           if (stored) {
-            setData(JSON.parse(stored))
+            const parsed = JSON.parse(stored)
+            setData({
+              books: parsed.books || [],
+              collections: parsed.collections || [],
+              quotes: parsed.quotes || [],
+              notes: parsed.notes || [],
+              sessions: parsed.sessions || [],
+            })
             return
           }
         } catch {
@@ -66,12 +93,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         const initial = getGuestInitialData()
         setData(initial)
-        try {
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('lithub_guest_data', JSON.stringify(initial))
-          }
-        } catch {
-          /* ignore */
+        if (typeof window !== 'undefined') {
+          persistGuestData(initial)
         }
         return
       }
@@ -81,31 +104,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      const [booksRes, colsRes, quotesRes, notesRes] = await Promise.all([
+      const [booksRes, colsRes, quotesRes, notesRes, sessionsRes] = await Promise.all([
         fetch('/api/books', { cache: 'no-store' }),
         fetch('/api/collections', { cache: 'no-store' }),
         fetch('/api/quotes', { cache: 'no-store' }),
         fetch('/api/notes', { cache: 'no-store' }),
+        fetch('/api/sessions', { cache: 'no-store' }),
       ])
 
       const booksData = booksRes.ok ? await booksRes.json() : { books: [] }
       const colsData = colsRes.ok ? await colsRes.json() : { collections: [] }
       const quotesData = quotesRes.ok ? await quotesRes.json() : { quotes: [] }
       const notesData = notesRes.ok ? await notesRes.json() : { notes: [] }
+      const sessionsData = sessionsRes.ok ? await sessionsRes.json() : { sessions: [] }
 
       setData({
         books: booksData.books || [],
         collections: colsData.collections || [],
         quotes: quotesData.quotes || [],
         notes: notesData.notes || [],
-        sessions: [],
+        sessions: sessionsData.sessions || [],
       })
     } catch (err) {
       console.error('Error synchronizing data with server:', err)
+      reportSaveError('Could not synchronize library data with the server.')
     } finally {
       setIsLoadingData(false)
     }
-  }, [currentUser, isAuthenticated, isGuest])
+  }, [currentUser, isAuthenticated, isGuest, reportSaveError])
 
   useEffect(() => {
     refresh()
@@ -121,11 +147,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       setData((prev) => {
         const updated = { ...prev, books: [newBook, ...prev.books] }
-        try {
-          localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
-        } catch {
-          /* ignore */
-        }
+        persistGuestData(updated)
         return updated
       })
       return newBook
@@ -137,19 +159,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(book),
       })
-      if (res.ok) {
-        const result = await res.json()
-        if (result.success && result.book) {
-          setData((prev) => ({
-            ...prev,
-            books: [result.book, ...prev.books],
-          }))
-          return result.book
-        }
+      const result = await res.json().catch(() => ({}))
+      if (res.ok && result.success && result.book) {
+        setData((prev) => ({
+          ...prev,
+          books: [result.book, ...prev.books],
+        }))
+        return result.book
       }
+      reportSaveError(result.message || 'Failed to save book.')
       return null
     } catch (error) {
       console.error('Error adding book:', error)
+      reportSaveError('Network error while saving book.')
       return null
     }
   }
@@ -159,13 +181,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setData((prev) => {
         const updated = {
           ...prev,
-          books: prev.books.map((b) => (b.id === id ? { ...b, ...updates, updatedAt: new Date().toISOString() } : b)),
+          books: prev.books.map((b) =>
+            b.id === id ? { ...b, ...updates, updatedAt: new Date().toISOString() } : b
+          ),
         }
-        try {
-          localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
-        } catch {
-          /* ignore */
-        }
+        persistGuestData(updated)
         return updated
       })
       return
@@ -176,14 +196,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...prev,
         books: prev.books.map((b) => (b.id === id ? { ...b, ...updates } : b)),
       }))
-      await fetch(`/api/books/${id}`, {
+      const res = await fetch(`/api/books/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates),
       })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to save book changes.')
+        await refresh()
+      }
     } catch (error) {
       console.error('Error updating book:', error)
-      refresh()
+      reportSaveError('Network error while saving book changes.')
+      await refresh()
     }
   }
 
@@ -194,12 +220,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...prev,
           books: prev.books.filter((b) => b.id !== id),
           quotes: prev.quotes.filter((q) => q.bookId !== id),
+          notes: prev.notes.filter((n) => n.bookId !== id),
+          sessions: prev.sessions.filter((s) => s.bookId !== id),
         }
-        try {
-          localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
-        } catch {
-          /* ignore */
-        }
+        persistGuestData(updated)
         return updated
       })
       return
@@ -210,11 +234,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...prev,
         books: prev.books.filter((b) => b.id !== id),
         quotes: prev.quotes.filter((q) => q.bookId !== id),
+        notes: prev.notes.filter((n) => n.bookId !== id),
+        sessions: prev.sessions.filter((s) => s.bookId !== id),
       }))
-      await fetch(`/api/books/${id}`, { method: 'DELETE' })
+      const res = await fetch(`/api/books/${id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to delete book.')
+        await refresh()
+      }
     } catch (error) {
       console.error('Error deleting book:', error)
-      refresh()
+      reportSaveError('Network error while deleting book.')
+      await refresh()
     }
   }
 
@@ -231,11 +263,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       setData((prev) => {
         const updated = { ...prev, collections: [newCol, ...prev.collections] }
-        try {
-          localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
-        } catch {
-          /* ignore */
-        }
+        persistGuestData(updated)
         return updated
       })
       return newCol
@@ -247,51 +275,88 @@ export function AppProvider({ children }: { children: ReactNode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, description }),
       })
-      if (res.ok) {
-        const result = await res.json()
-        if (result.success && result.collection) {
-          setData((prev) => ({
-            ...prev,
-            collections: [result.collection, ...prev.collections],
-          }))
-          return result.collection
-        }
+      const result = await res.json().catch(() => ({}))
+      if (res.ok && result.success && result.collection) {
+        setData((prev) => ({
+          ...prev,
+          collections: [result.collection, ...prev.collections],
+        }))
+        return result.collection
       }
+      reportSaveError(result.message || 'Failed to create collection.')
       return null
     } catch (error) {
       console.error('Error creating collection:', error)
+      reportSaveError('Network error while creating collection.')
       return null
     }
   }
 
   const updateCollection = async (id: string, updates: Partial<Collection>) => {
+    if (isGuest) {
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          collections: prev.collections.map((c) => (c.id === id ? { ...c, ...updates } : c)),
+        }
+        persistGuestData(updated)
+        return updated
+      })
+      return
+    }
+
     try {
       setData((prev) => ({
         ...prev,
         collections: prev.collections.map((c) => (c.id === id ? { ...c, ...updates } : c)),
       }))
-      await fetch(`/api/collections/${id}`, {
+      const res = await fetch(`/api/collections/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates),
       })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to update collection.')
+        await refresh()
+      }
     } catch (error) {
       console.error('Error updating collection:', error)
-      refresh()
+      reportSaveError('Network error while updating collection.')
+      await refresh()
     }
   }
 
   const deleteCollection = async (id: string) => {
+    if (isGuest) {
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          collections: prev.collections.filter((c) => c.id !== id),
+          books: prev.books.map((b) => (b.sagaId === id ? { ...b, sagaId: null } : b)),
+        }
+        persistGuestData(updated)
+        return updated
+      })
+      return
+    }
+
     try {
       setData((prev) => ({
         ...prev,
         collections: prev.collections.filter((c) => c.id !== id),
         books: prev.books.map((b) => (b.sagaId === id ? { ...b, sagaId: null } : b)),
       }))
-      await fetch(`/api/collections/${id}`, { method: 'DELETE' })
+      const res = await fetch(`/api/collections/${id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to delete collection.')
+        await refresh()
+      }
     } catch (error) {
       console.error('Error deleting collection:', error)
-      refresh()
+      reportSaveError('Network error while deleting collection.')
+      await refresh()
     }
   }
 
@@ -304,9 +369,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       setData((prev) => {
         const updated = { ...prev, quotes: [quote, ...prev.quotes] }
-        try {
-          localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
-        } catch {}
+        persistGuestData(updated)
         return updated
       })
       return quote
@@ -318,19 +381,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(q),
       })
-      if (res.ok) {
-        const result = await res.json()
-        if (result.success && result.quote) {
-          setData((prev) => ({
-            ...prev,
-            quotes: [result.quote, ...prev.quotes],
-          }))
-          return result.quote
-        }
+      const result = await res.json().catch(() => ({}))
+      if (res.ok && result.success && result.quote) {
+        setData((prev) => ({
+          ...prev,
+          quotes: [result.quote, ...prev.quotes],
+        }))
+        return result.quote
       }
+      reportSaveError(result.message || 'Failed to save quote.')
       return null
     } catch (error) {
       console.error('Error creating quote:', error)
+      reportSaveError('Network error while saving quote.')
       return null
     }
   }
@@ -342,9 +405,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...prev,
           quotes: prev.quotes.map((q) => (q.id === id ? { ...q, ...updates } : q)),
         }
-        try {
-          localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
-        } catch {}
+        persistGuestData(updated)
         return updated
       })
       return
@@ -355,14 +416,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...prev,
         quotes: prev.quotes.map((q) => (q.id === id ? { ...q, ...updates } : q)),
       }))
-      await fetch(`/api/quotes/${id}`, {
+      const res = await fetch(`/api/quotes/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates),
       })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to update quote.')
+        await refresh()
+      }
     } catch (error) {
       console.error('Error updating quote:', error)
-      refresh()
+      reportSaveError('Network error while updating quote.')
+      await refresh()
     }
   }
 
@@ -373,9 +440,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...prev,
           quotes: prev.quotes.filter((q) => q.id !== id),
         }
-        try {
-          localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
-        } catch {}
+        persistGuestData(updated)
         return updated
       })
       return
@@ -386,10 +451,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...prev,
         quotes: prev.quotes.filter((q) => q.id !== id),
       }))
-      await fetch(`/api/quotes/${id}`, { method: 'DELETE' })
+      const res = await fetch(`/api/quotes/${id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to delete quote.')
+        await refresh()
+      }
     } catch (error) {
       console.error('Error deleting quote:', error)
-      refresh()
+      reportSaveError('Network error while deleting quote.')
+      await refresh()
     }
   }
 
@@ -403,9 +474,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       setData((prev) => {
         const updated = { ...prev, notes: [note, ...prev.notes] }
-        try {
-          localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
-        } catch {}
+        persistGuestData(updated)
         return updated
       })
       return note
@@ -417,28 +486,58 @@ export function AppProvider({ children }: { children: ReactNode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(n),
       })
-      if (res.ok) {
-        const result = await res.json()
-        if (result.success && result.note) {
-          setData((prev) => ({
-            ...prev,
-            notes: [result.note, ...prev.notes],
-          }))
-          return result.note
-        }
+      const result = await res.json().catch(() => ({}))
+      if (res.ok && result.success && result.note) {
+        setData((prev) => ({
+          ...prev,
+          notes: [result.note, ...prev.notes],
+        }))
+        return result.note
       }
+      reportSaveError(result.message || 'Failed to save note.')
       return null
     } catch (error) {
       console.error('Error creating note:', error)
+      reportSaveError('Network error while saving note.')
       return null
     }
   }
 
   const updateNote = async (id: string, updates: Partial<Note>) => {
-    setData((prev) => ({
-      ...prev,
-      notes: prev.notes.map((n) => (n.id === id ? { ...n, ...updates } : n)),
-    }))
+    if (isGuest) {
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          notes: prev.notes.map((n) =>
+            n.id === id ? { ...n, ...updates, updatedAt: new Date().toISOString() } : n
+          ),
+        }
+        persistGuestData(updated)
+        return updated
+      })
+      return
+    }
+
+    try {
+      setData((prev) => ({
+        ...prev,
+        notes: prev.notes.map((n) => (n.id === id ? { ...n, ...updates } : n)),
+      }))
+      const res = await fetch(`/api/notes/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to update note.')
+        await refresh()
+      }
+    } catch (error) {
+      console.error('Error updating note:', error)
+      reportSaveError('Network error while updating note.')
+      await refresh()
+    }
   }
 
   const deleteNote = async (id: string) => {
@@ -448,9 +547,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...prev,
           notes: prev.notes.filter((n) => n.id !== id),
         }
-        try {
-          localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
-        } catch {}
+        persistGuestData(updated)
         return updated
       })
       return
@@ -461,57 +558,127 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...prev,
         notes: prev.notes.filter((n) => n.id !== id),
       }))
-      await fetch(`/api/notes/${id}`, { method: 'DELETE' })
+      const res = await fetch(`/api/notes/${id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to delete note.')
+        await refresh()
+      }
     } catch (error) {
       console.error('Error deleting note:', error)
-      refresh()
+      reportSaveError('Network error while deleting note.')
+      await refresh()
     }
   }
 
   const addSession = async (s: Omit<ReadingSession, 'id'>): Promise<ReadingSession | null> => {
     const seconds = s.seconds !== undefined ? s.seconds : s.minutes * 60
-    const session: ReadingSession = { ...s, id: Date.now().toString(), seconds }
-    setData((prev) => {
-      const updated = { ...prev, sessions: [session, ...prev.sessions] }
-      try {
-        localStorage.setItem(isGuest ? 'lithub_guest_data' : 'lithub_data', JSON.stringify(updated))
-      } catch {}
-      return updated
-    })
-    return session
+    if (isGuest) {
+      const session: ReadingSession = { ...s, id: `guest-session-${Date.now()}`, seconds }
+      setData((prev) => {
+        const updated = { ...prev, sessions: [session, ...prev.sessions] }
+        persistGuestData(updated)
+        return updated
+      })
+      return session
+    }
+
+    try {
+      const res = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...s, seconds }),
+      })
+      const result = await res.json().catch(() => ({}))
+      if (res.ok && result.success && result.session) {
+        setData((prev) => ({
+          ...prev,
+          sessions: [result.session, ...prev.sessions],
+        }))
+        return result.session
+      }
+      reportSaveError(result.message || 'Failed to save reading session.')
+      return null
+    } catch (error) {
+      console.error('Error creating reading session:', error)
+      reportSaveError('Network error while saving reading session.')
+      return null
+    }
   }
 
   const updateSession = async (id: string, updates: Partial<ReadingSession>) => {
-    setData((prev) => {
-      const updated = {
+    if (isGuest) {
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          sessions: prev.sessions.map((s) => (s.id === id ? { ...s, ...updates } : s)),
+        }
+        persistGuestData(updated)
+        return updated
+      })
+      return
+    }
+
+    try {
+      setData((prev) => ({
         ...prev,
         sessions: prev.sessions.map((s) => (s.id === id ? { ...s, ...updates } : s)),
+      }))
+      const res = await fetch(`/api/sessions/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to update reading session.')
+        await refresh()
       }
-      try {
-        localStorage.setItem(isGuest ? 'lithub_guest_data' : 'lithub_data', JSON.stringify(updated))
-      } catch {}
-      return updated
-    })
+    } catch (error) {
+      console.error('Error updating reading session:', error)
+      reportSaveError('Network error while updating reading session.')
+      await refresh()
+    }
   }
 
   const deleteSession = async (id: string) => {
-    setData((prev) => {
-      const updated = {
+    if (isGuest) {
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          sessions: prev.sessions.filter((s) => s.id !== id),
+        }
+        persistGuestData(updated)
+        return updated
+      })
+      return
+    }
+
+    try {
+      setData((prev) => ({
         ...prev,
         sessions: prev.sessions.filter((s) => s.id !== id),
+      }))
+      const res = await fetch(`/api/sessions/${id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to delete reading session.')
+        await refresh()
       }
-      try {
-        localStorage.setItem(isGuest ? 'lithub_guest_data' : 'lithub_data', JSON.stringify(updated))
-      } catch {}
-      return updated
-    })
+    } catch (error) {
+      console.error('Error deleting reading session:', error)
+      reportSaveError('Network error while deleting reading session.')
+      await refresh()
+    }
   }
 
   const openReader = async (book: Book) => {
     const now = new Date().toISOString()
     const updates: Partial<Book> = {
       lastOpenedAt: now,
-      status: 'reading',
+    }
+    if (book.status !== 'finished') {
+      updates.status = 'reading'
     }
     if (!book.dateStarted) {
       updates.dateStarted = now.slice(0, 10)
@@ -524,11 +691,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         books: prev.books.map((b) => (b.id === book.id ? { ...b, ...updates } : b)),
       }
       if (isGuest) {
-        try {
-          localStorage.setItem('lithub_guest_data', JSON.stringify(updated))
-        } catch {
-          /* ignore */
-        }
+        persistGuestData(updated)
       }
       return updated
     })
@@ -537,11 +700,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (isGuest) return
 
     try {
-      await fetch(`/api/books/${book.id}`, {
+      const res = await fetch(`/api/books/${book.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates),
       })
+      if (!res.ok) {
+        reportSaveError('Could not save last opened timestamp.')
+      }
     } catch (err) {
       console.error('Error updating book last opened:', err)
     }
@@ -556,6 +722,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         data,
         isLoadingData,
+        saveError,
+        clearSaveError,
         refresh,
         addBook,
         updateBook,
@@ -578,6 +746,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      {saveError && (
+        <div
+          role="alert"
+          className="fixed bottom-4 right-4 z-[200] max-w-sm bg-red-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl border border-red-700 flex items-center justify-between gap-3"
+        >
+          <span>{saveError}</span>
+          <button
+            type="button"
+            onClick={clearSaveError}
+            className="text-red-200 hover:text-white font-bold px-1"
+            aria-label="Dismiss error"
+          >
+            ×
+          </button>
+        </div>
+      )}
       {activeReaderBook && (
         <BookReaderModal
           book={activeReaderBook}

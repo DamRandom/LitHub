@@ -13,14 +13,24 @@ export default function FinishedBooks() {
 
   const finishedBooks = data.books.filter((b) => b.status === 'finished')
 
-  const handleReread = (book: Book) => {
-    updateBook(book.id, {
+  const handleReread = async (book: Book) => {
+    const now = new Date().toISOString()
+    const resetUpdates: Partial<Book> = {
       status: 'reading',
       progress: 0,
-      lastOpenedAt: new Date().toISOString(),
-      dateStarted: new Date().toISOString().slice(0, 10),
-    })
-    openReader(book)
+      lastCfi: null,
+      lastOpenedAt: now,
+      dateStarted: now.slice(0, 10),
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(`epub_cfi_${book.id}`)
+      } catch {
+        /* ignore */
+      }
+    }
+    await updateBook(book.id, resetUpdates)
+    openReader({ ...book, ...resetUpdates })
   }
 
   return (

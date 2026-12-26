@@ -1,0 +1,181 @@
+import { NextResponse } from 'next/server'
+import { getSessionUser } from '@/lib/auth-jwt'
+import { prisma } from '@/lib/prisma'
+import {
+  isNonEmptyString,
+  isValidIsoDateString,
+  parseBoundedInt,
+} from '@/lib/validation'
+
+function serializeSession(s: {
+  id: string
+  bookId: string
+  pagesRead: number
+  durationMinutes: number
+  durationSeconds: number
+  date: string
+  startedAt: Date | null
+  endedAt: Date | null
+  usuario: string
+}) {
+  return {
+    id: s.id,
+    usuario: s.usuario,
+    bookId: s.bookId,
+    date: s.date,
+    minutes: s.durationMinutes,
+    seconds: s.durationSeconds > 0 ? s.durationSeconds : s.durationMinutes * 60,
+    pagesRead: s.pagesRead,
+    startedAt: s.startedAt ? s.startedAt.toISOString() : null,
+    endedAt: s.endedAt ? s.endedAt.toISOString() : null,
+  }
+}
+
+export async function GET(req: Request) {
+  try {
+    const user = await getSessionUser()
+    if (!user) {
+      return NextResponse.json({ success: false, sessions: [] }, { status: 401 })
+    }
+
+    const { searchParams } = new URL(req.url)
+    const bookId = searchParams.get('bookId')?.trim()
+
+    const where: { usuario: string; bookId?: string } = { usuario: user.usuario }
+    if (bookId) {
+      where.bookId = bookId
+    }
+
+    const sessions = await prisma.readingSession.findMany({
+      where,
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+    })
+
+    return NextResponse.json({
+      success: true,
+      sessions: sessions.map(serializeSession),
+    })
+  } catch (error) {
+    console.error('Error fetching sessions:', error)
+    return NextResponse.json({ success: false, sessions: [] }, { status: 500 })
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const user = await getSessionUser()
+    if (!user) {
+      return NextResponse.json({ success: false, message: 'Unauthorized.' }, { status: 401 })
+    }
+
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
+    }
+
+    const { bookId, date, minutes, seconds, pagesRead, startedAt, endedAt } = body as Record<
+      string,
+      unknown
+    >
+
+    if (!isNonEmptyString(bookId)) {
+      return NextResponse.json({ success: false, message: 'bookId is required.' }, { status: 400 })
+    }
+
+    // IDOR protection: verify the book belongs to the authenticated user
+    const ownedBook = await prisma.book.findFirst({
+      where: { id: bookId.trim(), usuario: user.usuario },
+      select: { id: true },
+    })
+    if (!ownedBook) {
+      return NextResponse.json(
+        { success: false, message: 'Book not found or access denied.' },
+        { status: 403 }
+      )
+    }
+
+    const finalDate =
+      typeof date === 'string' && isValidIsoDateString(date)
+        ? date.slice(0, 10)
+        : new Date().toISOString().slice(0, 10)
+
+    let durationSeconds = 0
+    let durationMinutes = 0
+
+    if (seconds !== undefined && seconds !== null && seconds !== '') {
+      const parsedSec = parseBoundedInt(seconds, 0, 86400)
+      if (!parsedSec.valid) {
+        return NextResponse.json(
+          { success: false, message: 'seconds must be an integer between 0 and 86400.' },
+          { status: 400 }
+        )
+      }
+      durationSeconds = parsedSec.value
+      durationMinutes = Math.floor(durationSeconds / 60)
+    } else if (minutes !== undefined && minutes !== null && minutes !== '') {
+      const parsedMin = parseBoundedInt(minutes, 0, 1440)
+      if (!parsedMin.valid) {
+        return NextResponse.json(
+          { success: false, message: 'minutes must be an integer between 0 and 1440.' },
+          { status: 400 }
+        )
+      }
+      durationMinutes = parsedMin.value
+      durationSeconds = durationMinutes * 60
+    } else {
+      return NextResponse.json(
+        { success: false, message: 'Either minutes or seconds is required.' },
+        { status: 400 }
+      )
+    }
+
+    let finalPagesRead = 0
+    if (pagesRead !== undefined && pagesRead !== null && pagesRead !== '') {
+      const parsedPages = parseBoundedInt(pagesRead, 0, 10000)
+      if (!parsedPages.valid) {
+        return NextResponse.json(
+          { success: false, message: 'pagesRead must be an integer between 0 and 10000.' },
+          { status: 400 }
+        )
+      }
+      finalPagesRead = parsedPages.value
+    }
+
+    let parsedStartedAt: Date | null = null
+    if (startedAt !== undefined && startedAt !== null && startedAt !== '') {
+      if (!isValidIsoDateString(startedAt)) {
+        return NextResponse.json({ success: false, message: 'Invalid startedAt timestamp.' }, { status: 400 })
+      }
+      parsedStartedAt = new Date(startedAt as string)
+    }
+
+    let parsedEndedAt: Date | null = null
+    if (endedAt !== undefined && endedAt !== null && endedAt !== '') {
+      if (!isValidIsoDateString(endedAt)) {
+        return NextResponse.json({ success: false, message: 'Invalid endedAt timestamp.' }, { status: 400 })
+      }
+      parsedEndedAt = new Date(endedAt as string)
+    }
+
+    const created = await prisma.readingSession.create({
+      data: {
+        bookId: ownedBook.id,
+        date: finalDate,
+        durationMinutes,
+        durationSeconds,
+        pagesRead: finalPagesRead,
+        startedAt: parsedStartedAt,
+        endedAt: parsedEndedAt,
+        usuario: user.usuario,
+      },
+    })
+
+    return NextResponse.json(
+      { success: true, session: serializeSession(created) },
+      { status: 201 }
+    )
+  } catch (error) {
+    console.error('Error creating reading session:', error)
+    return NextResponse.json({ success: false, message: 'Internal server error.' }, { status: 500 })
+  }
+}

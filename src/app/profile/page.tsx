@@ -27,6 +27,7 @@ export default function ProfilePage() {
   const [apellido, setApellido] = useState('')
   const [edad, setEdad] = useState('')
   const [sexo, setSexo] = useState<Sexo>('Male')
+  const [currentPassword, setCurrentPassword] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [bio, setBio] = useState('')
@@ -75,8 +76,13 @@ export default function ProfilePage() {
       return
     }
 
-    if (password && password.length < 4) {
-      showToast('The new password must be at least 4 characters.', 'error')
+    if (password && password.length < 8) {
+      showToast('The new password must be at least 8 characters.', 'error')
+      return
+    }
+
+    if (password && !currentPassword) {
+      showToast('Please enter your current password to set a new password.', 'error')
       return
     }
 
@@ -88,6 +94,7 @@ export default function ProfilePage() {
       edad: edadNum,
       sexo,
       password: password.trim() ? password : undefined,
+      currentPassword: password.trim() ? currentPassword : undefined,
       bio: bio.trim(),
     })
 
@@ -95,6 +102,7 @@ export default function ProfilePage() {
 
     if (res.success) {
       showToast('Profile updated successfully!', 'success')
+      setCurrentPassword('')
       setPassword('')
       setConfirmPassword('')
     } else {
@@ -141,11 +149,14 @@ export default function ProfilePage() {
     )
   }
 
-  const formattedDate = new Date(currentUser.fechaRegistro).toLocaleDateString('en-US', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  const memberDateRaw = currentUser.createdAt || currentUser.fechaRegistro
+  const formattedDate = memberDateRaw
+    ? new Date(memberDateRaw).toLocaleDateString('en-US', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : 'Recently'
 
   return (
     <div className="min-h-screen w-full flex flex-col justify-between">
@@ -320,6 +331,23 @@ export default function ProfilePage() {
                 <p className="text-xs font-bold text-gray-800 mb-2">
                   Change Password (Optional)
                 </p>
+                <div className="mb-3">
+                  <label className="block text-[11px] text-gray-500 mb-1">
+                    Current Password (required when changing password)
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                      <Lock size={14} />
+                    </div>
+                    <input
+                      type="password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Enter current password"
+                      className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-gray-300 transition"
+                    />
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="block text-[11px] text-gray-500 mb-1">

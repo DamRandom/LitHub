@@ -65,9 +65,10 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
+    await logout()
     setUserDropdownOpen(false)
+    setMenuOpen(false)
     router.push('/')
   }
 
@@ -87,7 +88,7 @@ export default function Navbar() {
         className="fixed top-0 left-1/2 -translate-x-1/2 z-50 backdrop-blur-2xl bg-white/95 shadow-[0_10px_36px_rgba(0,0,0,0.08)] rounded-b-2xl sm:rounded-b-3xl px-3.5 sm:px-6 max-w-5xl w-[calc(100%-1.25rem)] sm:w-[min(92vw,1080px)] flex flex-col text-neutral-800 select-none overflow-hidden sm:overflow-visible border-b border-neutral-200/70 ring-1 ring-black/[0.04]"
       >
         <div className="w-full flex justify-between items-center py-2 sm:py-2.5 h-16 shrink-0">
-          <Link href={isAuthenticated ? '/dashboard' : '/'} className="w-22 sm:w-24 h-7 sm:h-8 relative mr-3 sm:mr-6 flex-shrink-0 transition-transform hover:scale-[1.02] active:scale-[0.98]">
+          <Link href={isAuthenticated || isGuest ? '/dashboard' : '/'} className="w-22 sm:w-24 h-7 sm:h-8 relative mr-3 sm:mr-6 flex-shrink-0 transition-transform hover:scale-[1.02] active:scale-[0.98]">
             <Image
               src="/logo/lithub.png"
               alt="LitHub Logo"
@@ -214,14 +215,14 @@ export default function Navbar() {
                           </p>
                         </div>
                         <div className="py-1">
-                          <Link
-                            href="/"
-                            onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-gray-50 hover:text-gray-900 transition"
+                          <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-gray-50 hover:text-gray-900 transition text-left"
                           >
                             <FiLogIn className="w-4 h-4 text-gray-400" />
                             <span>Sign In</span>
-                          </Link>
+                          </button>
                         </div>
                         <div className="border-t border-gray-100 pt-1">
                           <button
@@ -284,13 +285,13 @@ export default function Navbar() {
                   <p className="text-xs font-bold text-amber-900">Browsing as Guest</p>
                   <p className="text-[10px] text-amber-700 mt-0.5">Data won&apos;t be saved.</p>
                   <div className="flex gap-2 mt-2">
-                    <Link
-                      href="/"
-                      onClick={() => { setMenuOpen(false); handleLogout() }}
+                    <button
+                      type="button"
+                      onClick={handleLogout}
                       className="flex-1 py-1.5 text-center bg-gray-900 text-white rounded-lg text-[10px] font-medium"
                     >
                       Sign In
-                    </Link>
+                    </button>
                   </div>
                 </div>
               ) : (

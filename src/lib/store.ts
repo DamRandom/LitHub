@@ -26,6 +26,7 @@ export interface Book {
   notesCount?: number
   addedAt?: string
   updatedAt?: string
+  lastCfi?: string | null
   lastOpenedAt?: string | null
 }
 
@@ -68,6 +69,8 @@ export interface ReadingSession {
   minutes: number
   seconds?: number              // Exact duration in seconds
   pagesRead: number
+  startedAt?: string | null
+  endedAt?: string | null
 }
 
 export interface AppData {

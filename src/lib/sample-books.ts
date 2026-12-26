@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client'
-import { AppData, Book, Collection } from './store'
+import type { AppData, Book, Collection } from './store'
 
 export const SAMPLE_COLLECTION = {
   name: 'Blood and Moonlight',

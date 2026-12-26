@@ -4,6 +4,7 @@ import { useState, useRef, DragEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Upload, BookOpen, FileText, Play, Sparkles, CheckCircle2, Loader2 } from 'lucide-react'
 import { useApp } from '@/lib/context'
+import { useAuth } from '@/lib/auth-context'
 import { Book } from '@/lib/store'
 
 interface Props {
@@ -15,6 +16,7 @@ type Step = 'source' | 'details'
 
 export default function AddBookModal({ open, onClose }: Props) {
   const { addBook, data, openReader } = useApp()
+  const { isGuest } = useAuth()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [step, setStep] = useState<Step>('source')
@@ -41,6 +43,7 @@ export default function AddBookModal({ open, onClose }: Props) {
   const [extractionMsg, setExtractionMsg] = useState('')
   const [extractedSuccess, setExtractedSuccess] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   function reset() {
     setStep('source')
@@ -50,6 +53,7 @@ export default function AddBookModal({ open, onClose }: Props) {
     setExtractionMsg('')
     setExtractedSuccess(false)
     setIsDragging(false)
+    setErrorMsg(null)
     setForm({
       title: '',
       author: '',
@@ -94,14 +98,34 @@ export default function AddBookModal({ open, onClose }: Props) {
   }
 
   async function processBookFile(file: File) {
+    setErrorMsg(null)
     const ext = file.name.split('.').pop()?.toLowerCase()
     if (ext !== 'epub' && ext !== 'pdf') {
-      alert('Solo se admiten archivos .epub y .pdf')
+      setErrorMsg('Solo se admiten archivos .epub y .pdf')
       return
     }
 
     setSelectedFile(file)
     setIsExtracting(true)
+
+    // Guest mode: keep files strictly local in the browser without calling authenticated upload APIs
+    if (isGuest) {
+      const fallback = fallbackFromFilename(file.name)
+      const localObjectUrl = typeof URL !== 'undefined' ? URL.createObjectURL(file) : null
+      setForm((f) => ({
+        ...f,
+        format: ext as 'pdf' | 'epub',
+        fileName: file.name,
+        filePath: localObjectUrl,
+        title: fallback.title || f.title,
+        author: fallback.author || f.author,
+      }))
+      setExtractedSuccess(false)
+      setIsExtracting(false)
+      setStep('details')
+      return
+    }
+
     setExtractionMsg(
       ext === 'epub'
         ? 'Analizando EPUB: extrayendo título, autor, sinopsis y portada...'
@@ -203,11 +227,12 @@ export default function AddBookModal({ open, onClose }: Props) {
   async function handleSubmit(shouldOpenNow: boolean = false) {
     if (!form.title.trim() || !form.author.trim() || isSubmitting) return
 
+    setErrorMsg(null)
     setIsSubmitting(true)
     let uploadedUrl = form.filePath || null
 
-    // If file was not uploaded during extraction (e.g. offline/fallback), upload it now
-    if (!uploadedUrl && selectedFile) {
+    // If file was not uploaded during extraction (e.g. offline/fallback), upload it now for authenticated users only
+    if (!uploadedUrl && selectedFile && !isGuest) {
       try {
         const formData = new FormData()
         formData.append('file', selectedFile)
@@ -215,13 +240,22 @@ export default function AddBookModal({ open, onClose }: Props) {
           method: 'POST',
           body: formData,
         })
-        const uploadData = await uploadRes.json()
-        if (uploadData.success && uploadData.fileUrl) {
+        const uploadData = await uploadRes.json().catch(() => ({}))
+        if (uploadRes.ok && uploadData.success && uploadData.fileUrl) {
           uploadedUrl = uploadData.fileUrl
+        } else if (!uploadRes.ok) {
+          setErrorMsg(uploadData.message || 'No se pudo subir el archivo del libro.')
+          setIsSubmitting(false)
+          return
         }
       } catch (err) {
         console.error('Error uploading book file:', err)
+        setErrorMsg('Error de conexión al subir el archivo.')
+        setIsSubmitting(false)
+        return
       }
+    } else if (!uploadedUrl && selectedFile && isGuest) {
+      uploadedUrl = typeof URL !== 'undefined' ? URL.createObjectURL(selectedFile) : null
     }
 
     const isFinished = form.status === 'finished'
@@ -254,9 +288,13 @@ export default function AddBookModal({ open, onClose }: Props) {
     })
 
     setIsSubmitting(false)
+    if (!newBook) {
+      setErrorMsg('No se pudo guardar el libro. Verifica los datos e inténtalo de nuevo.')
+      return
+    }
     handleClose()
 
-    if (shouldOpenNow && newBook) {
+    if (shouldOpenNow) {
       openReader(newBook)
     }
   }
@@ -304,6 +342,15 @@ export default function AddBookModal({ open, onClose }: Props) {
                 ? 'Elige cómo deseas incorporar el libro a tu biblioteca'
                 : 'Revisa y ajusta los datos antes de guardar'}
             </p>
+
+            {errorMsg && (
+              <div
+                role="alert"
+                className="mb-4 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-medium"
+              >
+                {errorMsg}
+              </div>
+            )}
 
             {/* Loading / Extraction state */}
             {isExtracting && (

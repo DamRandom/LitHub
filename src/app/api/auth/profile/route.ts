@@ -1,6 +1,30 @@
 import { NextResponse } from 'next/server'
-import { getSessionUser, hashPassword } from '@/lib/auth-jwt'
+import {
+  AUTH_COOKIE_NAME,
+  comparePassword,
+  getSessionUser,
+  hashPassword,
+  signToken,
+} from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import {
+  asOptionalString,
+  parseBoundedInt,
+  validatePasswordForNewOrChange,
+} from '@/lib/validation'
+import { cookies } from 'next/headers'
+
+const ALLOWED_SEXOS = [
+  'Male',
+  'Female',
+  'Other',
+  'Prefer not to say',
+  'Masculino',
+  'Femenino',
+  'Otro',
+  'Prefiero no decir',
+]
 
 export async function PUT(req: Request) {
   try {
@@ -9,21 +33,108 @@ export async function PUT(req: Request) {
       return NextResponse.json({ success: false, message: 'Unauthorized.' }, { status: 401 })
     }
 
-    const body = await req.json()
-    const { nombre, apellido, edad, sexo, bio, password } = body
+    const ip = getClientIp(req)
+    const rate = await checkRateLimit(`auth:profile:${user.usuario}:${ip}`, 10, 15 * 60 * 1000)
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { success: false, message: 'Too many profile update attempts. Please try again later.' },
+        { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } }
+      )
+    }
+
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
+    }
+
+    const { nombre, apellido, edad, sexo, bio, password, currentPassword } = body as Record<
+      string,
+      unknown
+    >
 
     const dataToUpdate: Record<string, unknown> = {}
 
-    if (nombre?.trim()) dataToUpdate.nombre = nombre.trim()
-    if (apellido?.trim()) dataToUpdate.apellido = apellido.trim()
-    if (edad) {
-      const edadNum = parseInt(edad, 10)
-      if (!isNaN(edadNum) && edadNum > 0) dataToUpdate.edad = edadNum
+    if (nombre !== undefined) {
+      const cleanNombre = asOptionalString(nombre, 100)
+      if (!cleanNombre) {
+        return NextResponse.json(
+          { success: false, message: 'First name cannot be empty.' },
+          { status: 400 }
+        )
+      }
+      dataToUpdate.nombre = cleanNombre
     }
-    if (sexo) dataToUpdate.sexo = sexo
-    if (bio !== undefined) dataToUpdate.bio = bio
-    if (password && password.length >= 4) {
-      dataToUpdate.passwordHash = await hashPassword(password)
+
+    if (apellido !== undefined) {
+      const cleanApellido = asOptionalString(apellido, 100)
+      if (!cleanApellido) {
+        return NextResponse.json(
+          { success: false, message: 'Last name cannot be empty.' },
+          { status: 400 }
+        )
+      }
+      dataToUpdate.apellido = cleanApellido
+    }
+
+    if (edad !== undefined) {
+      const parsedAge = parseBoundedInt(edad, 1, 120)
+      if (!parsedAge.valid) {
+        return NextResponse.json(
+          { success: false, message: 'Age must be a valid integer between 1 and 120.' },
+          { status: 400 }
+        )
+      }
+      dataToUpdate.edad = parsedAge.value
+    }
+
+    if (sexo !== undefined) {
+      if (typeof sexo !== 'string' || !ALLOWED_SEXOS.includes(sexo)) {
+        return NextResponse.json(
+          { success: false, message: 'Invalid gender value.' },
+          { status: 400 }
+        )
+      }
+      dataToUpdate.sexo = sexo
+    }
+
+    if (bio !== undefined) {
+      if (typeof bio !== 'string' || bio.length > 1000) {
+        return NextResponse.json(
+          { success: false, message: 'Bio must be a string of at most 1000 characters.' },
+          { status: 400 }
+        )
+      }
+      dataToUpdate.bio = bio.trim()
+    }
+
+    let passwordChanged = false
+    if (password !== undefined && password !== '') {
+      const pwCheck = validatePasswordForNewOrChange(password)
+      if (!pwCheck.valid) {
+        return NextResponse.json({ success: false, message: pwCheck.message }, { status: 400 })
+      }
+
+      if (typeof currentPassword !== 'string' || !currentPassword) {
+        return NextResponse.json(
+          { success: false, message: 'Current password is required to set a new password.' },
+          { status: 400 }
+        )
+      }
+
+      const dbUser = await prisma.user.findUnique({
+        where: { usuario: user.usuario },
+        select: { passwordHash: true },
+      })
+      if (!dbUser || !(await comparePassword(currentPassword, dbUser.passwordHash))) {
+        return NextResponse.json(
+          { success: false, message: 'Current password is incorrect.' },
+          { status: 401 }
+        )
+      }
+
+      dataToUpdate.passwordHash = await hashPassword(password as string)
+      dataToUpdate.tokenVersion = { increment: 1 }
+      passwordChanged = true
     }
 
     const updated = await prisma.user.update({
@@ -38,14 +149,36 @@ export async function PUT(req: Request) {
         rol: true,
         bio: true,
         avatar: true,
+        tokenVersion: true,
         createdAt: true,
       },
     })
 
+    // Re-issue cookie with incremented tokenVersion so this session stays active while older tokens are revoked
+    if (passwordChanged) {
+      const newToken = signToken({
+        usuario: updated.usuario,
+        nombre: updated.nombre,
+        rol: updated.rol,
+        tokenVersion: updated.tokenVersion,
+      })
+      const cookieStore = await cookies()
+      cookieStore.set(AUTH_COOKIE_NAME, newToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 30,
+      })
+    }
+
+    const { tokenVersion: _tv, ...safeUser } = updated
+    void _tv
+
     return NextResponse.json({
       success: true,
       message: 'Profile updated successfully.',
-      user: updated,
+      user: safeUser,
     })
   } catch (error) {
     console.error('Error updating profile:', error)

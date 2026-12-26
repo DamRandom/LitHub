@@ -1,20 +1,13 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
+import { parseBoundedInt, safeParseTags } from '@/lib/validation'
 
 /**
  * POST /api/books/[id]/complete
  *
- * Marks a book as finished and then removes it from the user's active reading list.
- * The book record itself is deleted (per-user ownership model), but this is safe because
- * in the current schema books are personal — each user owns their own Book row.
- * Quotes and Notes associated to the book are deleted by cascade (expected behaviour:
- * they belong to the reading experience, not to a shared catalog).
- *
- * If the project ever moves to a shared-catalog architecture, this endpoint must be
- * updated to only delete the ReadingProgress row, not the Book row.
- *
- * Idempotent: calling this on an already-deleted book returns 200 gracefully.
+ * Marks a book as finished while preserving the Book record and all of its
+ * associated Notes, Quotes, ReadingSessions, and Collection relationships.
  */
 export async function POST(
   req: Request,
@@ -27,7 +20,6 @@ export async function POST(
     }
 
     const { id } = await params
-
     if (!id?.trim()) {
       return NextResponse.json({ success: false, message: 'Book ID is required.' }, { status: 400 })
     }
@@ -35,67 +27,45 @@ export async function POST(
     // Verify ownership
     const book = await prisma.book.findFirst({
       where: { id, usuario: user.usuario },
-      select: {
-        id: true,
-        title: true,
-        author: true,
-        coverImage: true,
-        status: true,
-        rating: true,
-        pages: true,
-        dateStarted: true,
-        dateFinished: true,
-      },
     })
 
-    // Idempotency: if book doesn't exist, it was already completed/deleted
     if (!book) {
-      return NextResponse.json({
-        success: true,
-        message: 'Book already completed or not found.',
-        alreadyCompleted: true,
-      })
+      return NextResponse.json({ success: false, message: 'Book not found.' }, { status: 404 })
     }
 
-    const now = new Date().toISOString().slice(0, 10)
     const body = await req.json().catch(() => ({}))
-    const rating = body.rating !== undefined ? Number(body.rating) : book.rating
+    let ratingToSave = book.rating ?? 0
+    if (body && typeof body === 'object' && 'rating' in body && body.rating !== undefined && body.rating !== null) {
+      const parsedRating = parseBoundedInt(body.rating, 0, 5)
+      if (!parsedRating.valid) {
+        return NextResponse.json(
+          { success: false, message: 'Rating must be an integer between 0 and 5.' },
+          { status: 400 }
+        )
+      }
+      ratingToSave = parsedRating.value
+    }
 
-    // Atomic transaction: mark as finished, then delete the reading record
-    const completedSnapshot = await prisma.$transaction(async (tx) => {
-      // 1. Update the book to finished state (captures the final rating/date)
-      const updated = await tx.book.update({
-        where: { id },
-        data: {
-          status: 'finished',
-          dateFinished: book.dateFinished || now,
-          rating: rating ?? null,
-          progress: 100,
-        },
-        select: {
-          id: true,
-          title: true,
-          author: true,
-          coverImage: true,
-          dateStarted: true,
-          dateFinished: true,
-          rating: true,
-          pages: true,
-        },
-      })
+    const nowDate = new Date().toISOString().slice(0, 10)
 
-      // 2. Delete the book record (removes it from the user's active library)
-      // This does NOT delete a shared catalog — in this per-user model each user
-      // owns their own row. Quotes and Notes cascade from Book.
-      await tx.book.delete({ where: { id } })
-
-      return updated
+    const updated = await prisma.book.update({
+      where: { id },
+      data: {
+        status: 'finished',
+        progress: 100,
+        dateFinished: book.dateFinished || nowDate,
+        rating: ratingToSave,
+        lastOpenedAt: new Date(),
+      },
     })
 
     return NextResponse.json({
       success: true,
-      message: `"${completedSnapshot.title}" marked as completed and removed from your library.`,
-      completedBook: completedSnapshot,
+      message: `"${updated.title}" marked as completed.`,
+      completedBook: {
+        ...updated,
+        tags: safeParseTags(updated.tags),
+      },
     })
   } catch (error) {
     console.error('Error completing book:', error)

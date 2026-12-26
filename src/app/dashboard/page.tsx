@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { useApp } from '@/lib/context'
@@ -12,9 +11,14 @@ import TabsSection from '@/components/TabsSection'
 import Footer from '@/components/Footer'
 
 export default function DashboardPage() {
-  const { isAuthenticated, isGuest, isLoading } = useAuth()
+  const { isAuthenticated, isGuest, isLoading, logout } = useAuth()
   const { isLoadingData } = useApp()
   const router = useRouter()
+
+  const handleGuestSignUp = async () => {
+    await logout()
+    router.push('/')
+  }
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated && !isGuest) {
@@ -52,12 +56,13 @@ export default function DashboardPage() {
                 </p>
               </div>
             </div>
-            <Link
-              href="/"
-              className="flex-shrink-0 bg-white text-neutral-900 hover:bg-neutral-100 hover:scale-[1.02] active:scale-[0.98] px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all shadow-sm"
+            <button
+              type="button"
+              onClick={handleGuestSignUp}
+              className="flex-shrink-0 bg-white text-neutral-900 hover:bg-neutral-100 hover:scale-[1.02] active:scale-[0.98] px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all shadow-sm cursor-pointer"
             >
               Sign up
-            </Link>
+            </button>
           </div>
         </div>
       )}

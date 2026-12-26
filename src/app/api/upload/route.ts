@@ -1,92 +1,116 @@
 import { NextResponse } from 'next/server'
-import { writeFile, mkdir } from 'fs/promises'
-import path from 'path'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
+import {
+  buildUserStorageKey,
+  deleteOwnedPrivateFile,
+  getContentTypeForExtension,
+  getStorageProvider,
+  sanitizeFilename,
+  StorageNotConfiguredError,
+} from '@/lib/storage'
+import {
+  MAX_BOOK_FILE_BYTES,
+  validateBookMagicBytes,
+} from '@/lib/validation'
 
-/**
- * ⚠️  PRODUCTION LIMITATION
- * Vercel's filesystem is read-only except for /tmp (and /tmp is ephemeral between invocations).
- * File uploads to disk DO NOT persist on Vercel.
- *
- * To support file uploads in production you need an external storage service such as:
- *   - Vercel Blob (https://vercel.com/docs/storage/vercel-blob)
- *   - Cloudinary (free tier available)
- *   - AWS S3 / Cloudflare R2
- *
- * Until then, the upload endpoint works locally but is disabled in production.
- */
 export async function POST(req: Request) {
-  // Block file uploads in production (Vercel read-only filesystem)
-  if (process.env.NODE_ENV === 'production') {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          'File upload to local disk is not supported in production. Configure an external storage provider (e.g., Vercel Blob, Cloudinary) first.',
-      },
-      { status: 501 }
-    )
-  }
-
   try {
     const user = await getSessionUser()
     if (!user) {
-      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ success: false, message: 'Unauthorized.' }, { status: 401 })
     }
+
+    const provider = getStorageProvider()
 
     const formData = await req.formData()
     const file = formData.get('file') as File | null
     const bookId = formData.get('bookId') as string | null
 
     if (!file) {
-      return NextResponse.json({ success: false, message: 'No file provided' }, { status: 400 })
+      return NextResponse.json({ success: false, message: 'No file provided.' }, { status: 400 })
+    }
+
+    if (file.size <= 0 || file.size > MAX_BOOK_FILE_BYTES) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `File size must be between 1 byte and ${MAX_BOOK_FILE_BYTES / (1024 * 1024)} MB.`,
+        },
+        { status: 413 }
+      )
     }
 
     const ext = file.name.split('.').pop()?.toLowerCase()
     if (ext !== 'epub' && ext !== 'pdf') {
       return NextResponse.json(
-        { success: false, message: 'Only PDF and EPUB files are supported' },
+        { success: false, message: 'Only PDF and EPUB files are supported.' },
         { status: 400 }
       )
+    }
+
+    // Verify bookId ownership BEFORE writing to storage (prevents orphaned files & IDOR)
+    let existingBook: { id: string; fileUrl: string | null } | null = null
+    if (bookId && bookId.trim()) {
+      existingBook = await prisma.book.findFirst({
+        where: { id: bookId.trim(), usuario: user.usuario },
+        select: { id: true, fileUrl: true },
+      })
+      if (!existingBook) {
+        return NextResponse.json(
+          { success: false, message: 'Book not found or access denied.' },
+          { status: 404 }
+        )
+      }
     }
 
     const bytes = await file.arrayBuffer()
     const buffer = Buffer.from(bytes)
 
-    const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'books')
-    await mkdir(uploadsDir, { recursive: true })
+    if (!validateBookMagicBytes(buffer, ext)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Uploaded file content does not match a valid ${ext.toUpperCase()} archive/document.`,
+        },
+        { status: 400 }
+      )
+    }
 
-    const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_')
-    const fileName = `${Date.now()}-${safeName}`
-    const filePath = path.join(uploadsDir, fileName)
-
-    await writeFile(filePath, buffer)
-    const fileUrl = `/uploads/books/${fileName}`
+    const safeFileName = sanitizeFilename(file.name, ext)
+    const key = buildUserStorageKey(user.usuario, 'books', safeFileName)
+    const contentType = getContentTypeForExtension(ext)
+    const stored = await provider.put(key, buffer, contentType)
 
     let updatedBook = null
-    if (bookId) {
+    if (existingBook) {
+      const oldFileUrl = existingBook.fileUrl
       updatedBook = await prisma.book.update({
-        where: { id: bookId, usuario: user.usuario },
+        where: { id: existingBook.id },
         data: {
-          fileUrl,
+          fileUrl: stored.url,
           format: ext,
         },
       })
+      if (oldFileUrl && oldFileUrl !== stored.url) {
+        await deleteOwnedPrivateFile(oldFileUrl, user.usuario)
+      }
     }
 
     return NextResponse.json({
       success: true,
-      fileUrl,
+      fileUrl: stored.url,
       format: ext,
       book: updatedBook,
     })
   } catch (error) {
+    if (error instanceof StorageNotConfiguredError) {
+      return NextResponse.json({ success: false, message: error.message }, { status: 501 })
+    }
     console.error('Error handling file upload:', error)
     return NextResponse.json(
-      { success: false, message: 'Error uploading file' },
+      { success: false, message: 'Error uploading file.' },
       { status: 500 }
     )
   }
 }
-

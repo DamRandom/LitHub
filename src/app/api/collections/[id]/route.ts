@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
+import { asOptionalString, isNonEmptyString } from '@/lib/validation'
 
 export async function PUT(
   req: Request,
@@ -13,7 +14,10 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await req.json()
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
+    }
 
     const existing = await prisma.collection.findFirst({
       where: { id, usuario: user.usuario },
@@ -23,11 +27,25 @@ export async function PUT(
       return NextResponse.json({ success: false, message: 'Collection not found.' }, { status: 404 })
     }
 
+    const payload = body as Record<string, unknown>
+    let nextName = existing.name
+    if (payload.name !== undefined) {
+      if (!isNonEmptyString(payload.name)) {
+        return NextResponse.json({ success: false, message: 'Collection name cannot be empty.' }, { status: 400 })
+      }
+      nextName = payload.name.trim().slice(0, 150)
+    }
+
+    const nextDescription =
+      payload.description !== undefined
+        ? asOptionalString(payload.description, 1000) ?? ''
+        : existing.description
+
     const updated = await prisma.collection.update({
       where: { id },
       data: {
-        name: body.name !== undefined ? body.name.trim() : existing.name,
-        description: body.description !== undefined ? body.description : existing.description,
+        name: nextName,
+        description: nextDescription,
       },
     })
 
@@ -39,7 +57,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
