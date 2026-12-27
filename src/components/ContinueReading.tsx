@@ -46,87 +46,80 @@ export default function ContinueReading() {
       <section className="flex flex-col items-center justify-center px-4 sm:px-6 pt-3 md:pt-8 max-w-5xl mx-auto w-full">
         {featuredBook ? (
           <>
-            {/* MOBILE EDITORIAL READING CARD (< md) */}
+            {/* MOBILE EDITORIAL READING CARD V2 (< md) — Centered vertical composition */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
-              className="md:hidden w-full bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] shadow-[0_2px_12px_rgba(56,49,43,0.04)] p-4 space-y-4"
+              className="md:hidden w-full bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] shadow-[0_2px_12px_rgba(56,49,43,0.04)] p-5 flex flex-col items-center text-center overflow-hidden"
             >
-              {/* Top horizontal composition: Cover left (114px 2:3) + Editorial metadata right */}
-              <div className="flex items-start gap-4">
-                <button
-                  type="button"
-                  onClick={() => openReader(featuredBook)}
-                  aria-label={`Continuar leyendo ${featuredBook.title}`}
-                  className="relative flex-shrink-0 w-[114px] aspect-[2/3] rounded-lg overflow-hidden bg-[#F6F2EE] shadow-[0_4px_14px_rgba(56,49,43,0.12)] border border-[#EAE4DE]/80 cursor-pointer"
-                >
-                  {featuredBook.coverImage ? (
-                    featuredBook.coverImage.startsWith('data:') ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={featuredBook.coverImage}
-                        alt={featuredBook.title}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Image
-                        src={featuredBook.coverImage}
-                        alt={featuredBook.title}
-                        fill
-                        sizes="130px"
-                        className="object-cover"
-                        priority
-                      />
-                    )
+              {/* 1. Centered Cover (184–200px, 2:3) */}
+              <button
+                type="button"
+                onClick={() => openReader(featuredBook)}
+                aria-label={`Continuar leyendo ${featuredBook.title}`}
+                className="relative w-[184px] sm:w-[200px] aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] shadow-[0_6px_18px_rgba(56,49,43,0.12)] border border-[#EAE4DE]/80 cursor-pointer mb-4 flex-shrink-0"
+              >
+                {featuredBook.coverImage ? (
+                  featuredBook.coverImage.startsWith('data:') ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={featuredBook.coverImage}
+                      alt={featuredBook.title}
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center p-2.5 text-center bg-[#F6F2EE]">
-                      <BookOpen size={26} className="text-[#A49A91] mb-1.5 stroke-[1.5]" />
-                      <span className="font-serif text-xs text-[#38312B] line-clamp-2">
-                        {featuredBook.title}
-                      </span>
-                    </div>
-                  )}
-                </button>
-
-                <div className="flex-1 min-w-0 pt-0.5 flex flex-col justify-between">
-                  {/* Discreet sage status + secondary format metadata */}
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
-                    <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#4F6B56]">
-                      <span className="w-2 h-2 rounded-full bg-[#87A88E]" />
-                      Leyendo ahora
+                    <Image
+                      src={featuredBook.coverImage}
+                      alt={featuredBook.title}
+                      fill
+                      sizes="210px"
+                      className="object-cover"
+                      priority
+                    />
+                  )
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-[#F6F2EE]">
+                    <BookOpen size={34} className="text-[#A49A91] mb-2 stroke-[1.5]" />
+                    <span className="font-serif text-sm text-[#38312B] line-clamp-2">
+                      {featuredBook.title}
                     </span>
-                    {featuredBook.format && (
-                      <>
-                        <span className="text-[#D4CBC2]" aria-hidden="true">·</span>
-                        <span className="text-[11px] uppercase tracking-wider font-medium text-[#A49A91]">
-                          {featuredBook.format === 'physical' ? 'Físico' : featuredBook.format.toUpperCase()}
-                        </span>
-                      </>
-                    )}
                   </div>
+                )}
+              </button>
 
-                  {/* Editorial Serif Book Title */}
-                  <h1 className="font-serif text-[20px] font-semibold text-[#38312B] leading-[1.25] tracking-tight line-clamp-2">
-                    {featuredBook.title}
-                  </h1>
-
-                  {/* Author */}
-                  <p className="text-[13.5px] text-[#81766D] mt-1 leading-snug">
-                    por <span className="text-[#38312B]/90 font-medium">{featuredBook.author}</span>
-                  </p>
-
-                  {/* Short description (complementary, 2-3 lines) */}
-                  {featuredBook.description && (
-                    <p className="text-[13px] leading-[1.5] text-[#81766D] line-clamp-3 mt-2.5">
-                      {featuredBook.description}
-                    </p>
-                  )}
-                </div>
+              {/* 2. Discreet Compact Badges: Status (Sage) + Format (Warm Beige/Taupe) */}
+              <div className="flex items-center justify-center gap-2 mb-3">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DDE9DF]/80 text-[#4F6B56] text-[11.5px] font-medium leading-tight">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#6E9075]" />
+                  Leyendo ahora
+                </span>
+                {featuredBook.format && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F6F2EE] border border-[#EAE4DE] text-[#81766D] text-[11px] uppercase tracking-wider font-medium leading-tight">
+                    {featuredBook.format === 'physical' ? 'Físico' : featuredBook.format.toUpperCase()}
+                  </span>
+                )}
               </div>
 
-              {/* Separated Reading Progress Block */}
-              <div className="pt-3.5 border-t border-[#F0EAE4] space-y-2">
+              {/* 3. Title — Single Line, Serif, Espresso, Centered, Ellipsis */}
+              <h1 className="font-serif text-[22px] font-semibold text-[#38312B] leading-snug tracking-tight w-full max-w-full whitespace-nowrap overflow-hidden text-ellipsis px-1">
+                {featuredBook.title}
+              </h1>
+
+              {/* 4. Author — Single Line, Sans, Taupe, Centered, Ellipsis */}
+              <p className="text-[14.5px] text-[#81766D] mt-1 w-full max-w-full whitespace-nowrap overflow-hidden text-ellipsis px-1">
+                por <span className="text-[#38312B]/90 font-medium">{featuredBook.author}</span>
+              </p>
+
+              {/* 5. Description — Centered, 14px, Warm Gray, Max 3 Lines */}
+              {featuredBook.description && (
+                <p className="text-[14px] leading-[1.5] text-[#81766D] line-clamp-3 max-w-[34ch] mx-auto mt-3">
+                  {featuredBook.description}
+                </p>
+              )}
+
+              {/* 6. Progress — Visually Separated */}
+              <div className="w-full mt-4 pt-4 border-t border-[#F0EAE4] text-left space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[12.5px] text-[#81766D] font-medium">Progreso de lectura</span>
                   <span className="text-[13px] font-semibold text-[#38312B] tabular-nums">
@@ -148,8 +141,8 @@ export default function ContinueReading() {
                 )}
               </div>
 
-              {/* Refined Actions: Espresso Primary + Discreet Secondary */}
-              <div className="space-y-1.5 pt-0.5">
+              {/* 7 & 8. Actions: Espresso Primary + Discreet Secondary */}
+              <div className="w-full space-y-1.5 mt-4">
                 <button
                   type="button"
                   onClick={() => openReader(featuredBook)}
