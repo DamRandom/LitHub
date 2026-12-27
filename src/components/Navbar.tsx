@@ -97,26 +97,14 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <div className="flex items-center gap-2">
-            {(isAuthenticated || isGuest) && (
-              <button
-                type="button"
-                onClick={() => setAddOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-[#F6F2EE]/80 active:bg-[#EFE9E2] border border-[#EAE4DE] text-[#38312B] text-[13px] font-medium transition-colors cursor-pointer"
-                aria-label="Añadir libro"
-              >
-                <Plus size={15} className="stroke-[2] text-[#81766D]" />
-                <span>Añadir</span>
-              </button>
-            )}
-
+          <div className="flex items-center">
             <div className="relative" ref={mobileDropdownRef}>
               {isAuthenticated && currentUser ? (
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen((o) => !o)}
                   className="w-10 h-10 rounded-full bg-[#F3EDE7] border border-[#E2D9D0] text-[#38312B] font-medium text-[13px] flex items-center justify-center active:bg-[#EAE2D9] transition-colors cursor-pointer"
-                  aria-label="Perfil de usuario"
+                  aria-label="User profile"
                 >
                   {currentUser.nombre.charAt(0)}
                   {currentUser.apellido.charAt(0)}
@@ -126,7 +114,7 @@ export default function Navbar() {
                   type="button"
                   onClick={() => setUserDropdownOpen((o) => !o)}
                   className="min-w-[42px] h-10 px-3 rounded-full bg-[#F3EDE7] border border-[#E2D9D0] text-[#38312B] font-medium text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                  aria-label="Cuenta invitado"
+                  aria-label="Guest account"
                 >
                   <span aria-hidden="true" className="text-[#81766D]">✦</span>
                   <span>Guest</span>

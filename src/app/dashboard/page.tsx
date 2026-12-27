@@ -30,7 +30,7 @@ export default function DashboardPage() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3">
         <div className="w-9 h-9 border-[3px] border-neutral-800 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs text-neutral-500 font-medium tracking-wide">Cargando biblioteca...</p>
+        <p className="text-xs text-neutral-500 font-medium tracking-wide">Loading library...</p>
       </div>
     )
   }

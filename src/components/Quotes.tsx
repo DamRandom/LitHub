@@ -69,7 +69,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A49A91] md:text-neutral-400" />
             <input
               type="text"
-              placeholder="Buscar cita o libro..."
+              placeholder="Search quotes or books..."
               aria-label="Search quote or book"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -86,7 +86,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                   : 'font-normal text-[#81766D] md:text-neutral-500'
               }`}
             >
-              Todas
+              All
             </button>
             <button
               type="button"
@@ -102,7 +102,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                 fill={filter === 'favorites' ? '#ef4444' : 'none'}
                 className={filter === 'favorites' ? 'text-red-500' : 'text-[#A49A91] md:text-neutral-400'}
               />
-              <span>Favoritas</span>
+              <span>Favorites</span>
             </button>
           </div>
         </div>

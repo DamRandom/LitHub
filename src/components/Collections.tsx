@@ -88,10 +88,10 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             <>
               <div className="md:hidden flex items-baseline gap-2 min-w-0">
                 <span className="text-[13.5px] font-semibold text-[#38312B]">
-                  {collections.length} {collections.length === 1 ? 'colección' : 'colecciones'}
+                  {collections.length} {collections.length === 1 ? 'collection' : 'collections'}
                 </span>
                 <span className="text-xs text-[#A49A91]">
-                  · {organizedCount} {organizedCount === 1 ? 'libro' : 'libros'}
+                  · {organizedCount} {organizedCount === 1 ? 'book' : 'books'}
                 </span>
               </div>
               <div className="hidden md:block">
@@ -122,7 +122,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             </div>
           )}
 
-          {/* Discreet inline + Nueva on mobile; standard button on desktop */}
+          {/* Discreet inline + New on mobile; standard button on desktop */}
           <button
             type="button"
             onClick={() => setShowAdd(!showAdd)}
@@ -130,8 +130,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
           >
             <Plus size={15} className="md:hidden text-[#81766D]" />
             <FolderPlus size={15} className="hidden md:inline" />
-            <span className="md:hidden">Nueva</span>
-            <span className="hidden md:inline">New</span>
+            <span>New</span>
           </button>
         </div>
 
@@ -141,12 +140,12 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Buscar colecciones…"
+              placeholder="Search collections…"
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="md:hidden text-xs text-[#A49A91] flex-shrink-0">Ordenar:</span>
+            <span className="md:hidden text-xs text-[#A49A91] flex-shrink-0">Sort:</span>
             <SortSelect
               value={sortField}
               onChange={(val) => setSortField(val as SortField)}
@@ -175,7 +174,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             required
             value={newColName}
             onChange={(e) => setNewColName(e.target.value)}
-            placeholder="Nombre de la nueva serie o colección..."
+            placeholder="Name of the new series or collection..."
             className="flex-1 min-h-[42px] px-3.5 py-2 bg-white md:bg-neutral-50 border border-[#EAE4DE] md:border-neutral-200/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400 text-[#38312B] md:text-neutral-800"
           />
           <div className="flex gap-2">
@@ -183,14 +182,14 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
               type="submit"
               className="flex-1 sm:flex-none min-h-[42px] px-5 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-sm font-medium md:font-semibold transition cursor-pointer"
             >
-              Guardar
+              Save
             </button>
             <button
               type="button"
               onClick={() => setShowAdd(false)}
               className="min-h-[42px] px-4 py-2 text-[#81766D] md:text-neutral-600 rounded-xl text-sm font-medium transition cursor-pointer"
             >
-              Cancelar
+              Cancel
             </button>
           </div>
         </form>

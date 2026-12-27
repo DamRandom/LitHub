@@ -35,7 +35,7 @@ export default function ContinueReading() {
       <section className="flex flex-col items-center justify-center px-4 sm:px-6 pt-4 md:pt-8 max-w-5xl mx-auto w-full">
         <div className="lithub-card rounded-2xl md:rounded-3xl p-10 w-full flex flex-col items-center justify-center gap-3 min-h-[220px]">
           <div className="w-7 h-7 border-[2.5px] border-[#38312B] md:border-neutral-900 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-[#81766D] md:text-neutral-500 font-medium">Cargando libros...</p>
+          <p className="text-sm text-[#81766D] md:text-neutral-500 font-medium">Loading books...</p>
         </div>
       </section>
     )
@@ -46,19 +46,19 @@ export default function ContinueReading() {
       <section className="flex flex-col items-center justify-center px-4 sm:px-6 pt-3 md:pt-8 max-w-5xl mx-auto w-full">
         {featuredBook ? (
           <>
-            {/* MOBILE EDITORIAL READING CARD V2 (< md) — Centered vertical composition */}
+            {/* MOBILE EDITORIAL READING CARD V4 (< md) — Centered cover + left-aligned typography */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
-              className="md:hidden w-full bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] shadow-[0_2px_12px_rgba(56,49,43,0.04)] p-5 flex flex-col items-center text-center overflow-hidden"
+              className="md:hidden w-full bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] shadow-[0_2px_12px_rgba(56,49,43,0.04)] p-5 flex flex-col items-center overflow-hidden"
             >
               {/* 1. Centered Cover (184–200px, 2:3) */}
               <button
                 type="button"
                 onClick={() => openReader(featuredBook)}
-                aria-label={`Continuar leyendo ${featuredBook.title}`}
-                className="relative w-[184px] sm:w-[200px] aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] shadow-[0_6px_18px_rgba(56,49,43,0.12)] border border-[#EAE4DE]/80 cursor-pointer mb-4 flex-shrink-0"
+                aria-label={`Continue reading ${featuredBook.title}`}
+                className="relative w-[184px] sm:w-[200px] aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] shadow-[0_6px_18px_rgba(56,49,43,0.12)] border border-[#EAE4DE]/80 cursor-pointer mb-5 flex-shrink-0"
               >
                 {featuredBook.coverImage ? (
                   featuredBook.coverImage.startsWith('data:') ? (
@@ -88,40 +88,27 @@ export default function ContinueReading() {
                 )}
               </button>
 
-              {/* 2. Discreet Compact Badges: Status (Sage) + Format (Warm Beige/Taupe) */}
-              <div className="flex items-center justify-center gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DDE9DF]/80 text-[#4F6B56] text-[11.5px] font-medium leading-tight">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#6E9075]" />
-                  Leyendo ahora
-                </span>
-                {featuredBook.format && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F6F2EE] border border-[#EAE4DE] text-[#81766D] text-[11px] uppercase tracking-wider font-medium leading-tight">
-                    {featuredBook.format === 'physical' ? 'Físico' : featuredBook.format.toUpperCase()}
-                  </span>
+              {/* 2–4. Left-aligned Editorial Hierarchy: Title, Author, Justified Description */}
+              <div className="w-full text-left">
+                <h1 className="font-serif text-[22px] font-semibold text-[#38312B] leading-snug tracking-tight w-full whitespace-nowrap overflow-hidden text-ellipsis">
+                  {featuredBook.title}
+                </h1>
+
+                <p className="text-[15.5px] font-medium text-[#81766D] mt-1 w-full whitespace-nowrap overflow-hidden text-ellipsis">
+                  {featuredBook.author}
+                </p>
+
+                {featuredBook.description && (
+                  <p className="text-[14.5px] leading-[1.55] text-[#81766D] text-justify line-clamp-3 mt-3">
+                    {featuredBook.description}
+                  </p>
                 )}
               </div>
 
-              {/* 3. Title — Single Line, Serif, Espresso, Centered, Ellipsis */}
-              <h1 className="font-serif text-[22px] font-semibold text-[#38312B] leading-snug tracking-tight w-full max-w-full whitespace-nowrap overflow-hidden text-ellipsis px-1">
-                {featuredBook.title}
-              </h1>
-
-              {/* 4. Author — Single Line, Sans, Taupe, Centered, Ellipsis */}
-              <p className="text-[14.5px] text-[#81766D] mt-1 w-full max-w-full whitespace-nowrap overflow-hidden text-ellipsis px-1">
-                por <span className="text-[#38312B]/90 font-medium">{featuredBook.author}</span>
-              </p>
-
-              {/* 5. Description — Centered, 14px, Warm Gray, Max 3 Lines */}
-              {featuredBook.description && (
-                <p className="text-[14px] leading-[1.5] text-[#81766D] line-clamp-3 max-w-[34ch] mx-auto mt-3">
-                  {featuredBook.description}
-                </p>
-              )}
-
-              {/* 6. Progress — Visually Separated */}
+              {/* 5. Progress — Reading progress, percentage, bar (no page count) */}
               <div className="w-full mt-4 pt-4 border-t border-[#F0EAE4] text-left space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[12.5px] text-[#81766D] font-medium">Progreso de lectura</span>
+                  <span className="text-[12.5px] text-[#81766D] font-medium">Reading progress</span>
                   <span className="text-[13px] font-semibold text-[#38312B] tabular-nums">
                     {featuredBook.progress}%
                   </span>
@@ -134,29 +121,23 @@ export default function ContinueReading() {
                     className="h-full bg-[#38312B] rounded-full"
                   />
                 </div>
-                {featuredBook.pages > 0 && (
-                  <p className="text-[12px] text-[#A49A91]">
-                    ~{Math.round((featuredBook.pages * featuredBook.progress) / 100)} de {featuredBook.pages} páginas
-                  </p>
-                )}
               </div>
 
-              {/* 7 & 8. Actions: Espresso Primary + Discreet Secondary */}
+              {/* 6 & 7. Actions: Text-only Espresso Primary + Discreet Secondary */}
               <div className="w-full space-y-1.5 mt-4">
                 <button
                   type="button"
                   onClick={() => openReader(featuredBook)}
-                  className="w-full min-h-[46px] bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] text-[14px] font-medium px-5 py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[46px] bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] text-[14px] font-medium px-5 py-2.5 rounded-xl transition-colors flex items-center justify-center cursor-pointer"
                 >
-                  <BookOpen size={15} className="stroke-[1.9]" />
-                  <span>{featuredBook.progress > 0 ? 'Continuar leyendo' : 'Comenzar lectura'}</span>
+                  Continue
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedBook(featuredBook)}
                   className="w-full min-h-[40px] text-[13px] font-medium text-[#81766D] active:text-[#38312B] rounded-xl transition-colors flex items-center justify-center cursor-pointer"
                 >
-                  Ver detalles
+                  View details
                 </button>
               </div>
             </motion.div>
@@ -205,17 +186,17 @@ export default function ContinueReading() {
                   <div className="flex flex-wrap items-center gap-2 mb-3">
                     <span className="text-[11px] font-bold bg-emerald-500/15 text-emerald-800 border border-emerald-500/25 px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1.5 shadow-2xs">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      Leyendo ahora
+                      Reading now
                     </span>
                     {featuredBook.format && (
                       <span className="text-[11px] font-semibold bg-white text-neutral-700 border border-neutral-200/90 px-2.5 py-0.5 rounded-full uppercase tracking-wide shadow-2xs">
-                        {featuredBook.format === 'physical' ? 'Libro Físico' : featuredBook.format.toUpperCase()}
+                        {featuredBook.format === 'physical' ? 'Physical Book' : featuredBook.format.toUpperCase()}
                       </span>
                     )}
                     {featuredBook.lastOpenedAt && (
                       <span className="text-[11px] text-neutral-400 flex items-center gap-1 ml-auto">
                         <Clock size={12} />
-                        Última lectura: {new Date(featuredBook.lastOpenedAt).toLocaleDateString()}
+                        Last read: {new Date(featuredBook.lastOpenedAt).toLocaleDateString()}
                       </span>
                     )}
                   </div>
@@ -224,11 +205,11 @@ export default function ContinueReading() {
                     {featuredBook.title}
                   </h1>
                   <h2 className="text-base text-neutral-500 mb-4 font-medium tracking-wide">
-                    por <span className="text-neutral-800 font-semibold">{featuredBook.author}</span>
+                    by <span className="text-neutral-800 font-semibold">{featuredBook.author}</span>
                   </h2>
 
                   <p className="text-neutral-600 text-base leading-relaxed line-clamp-4 mb-4 font-normal">
-                    {featuredBook.description || 'Sin descripción disponible para este libro.'}
+                    {featuredBook.description || 'No description available for this book.'}
                   </p>
 
                   {featuredBook.tags && featuredBook.tags.length > 0 && (
@@ -247,7 +228,7 @@ export default function ContinueReading() {
 
                 <div className="mt-4 pt-5 border-t border-neutral-200/80">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs text-neutral-500 font-medium">Progreso de lectura</span>
+                    <span className="text-xs text-neutral-500 font-medium">Reading progress</span>
                     <span className="text-sm font-bold text-neutral-900">{featuredBook.progress}%</span>
                   </div>
                   <div className="w-full bg-neutral-200/70 rounded-full h-2.5 overflow-hidden p-0.5 shadow-inner">
@@ -260,7 +241,7 @@ export default function ContinueReading() {
                   </div>
                   {featuredBook.pages > 0 && (
                     <p className="text-[11px] text-neutral-400 mt-2 font-medium">
-                      ~{Math.round((featuredBook.pages * featuredBook.progress) / 100)} de {featuredBook.pages} páginas
+                      ~{Math.round((featuredBook.pages * featuredBook.progress) / 100)} of {featuredBook.pages} pages
                     </p>
                   )}
 
@@ -271,14 +252,14 @@ export default function ContinueReading() {
                       className="bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold px-6 py-3 rounded-2xl shadow-[0_8px_20px_-4px_rgba(0,0,0,0.25)] hover:shadow-[0_12px_24px_-4px_rgba(0,0,0,0.3)] transition-all flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                     >
                       <BookOpen size={16} />
-                      <span>{featuredBook.progress > 0 ? 'Continuar leyendo' : 'Comenzar lectura'}</span>
+                      <span>{featuredBook.progress > 0 ? 'Continue' : 'Start reading'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedBook(featuredBook)}
                       className="bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 hover:border-neutral-300 text-sm font-semibold px-5 py-3 rounded-2xl shadow-2xs transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer flex items-center justify-center"
                     >
-                      Ver detalles
+                      View details
                     </button>
                   </div>
                 </div>
@@ -295,13 +276,13 @@ export default function ContinueReading() {
               <BookOpen size={22} className="stroke-[1.7]" />
             </div>
             <span className="text-xs font-medium text-[#81766D] md:text-neutral-600 uppercase tracking-wider mb-1.5">
-              Sin lectura activa
+              No active read
             </span>
             <h2 className="font-serif md:font-sans text-xl md:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 mb-2">
-              Elige tu próxima lectura
+              Pick your next book
             </h2>
             <p className="text-[#81766D] md:text-neutral-500 text-sm max-w-md mb-5 leading-relaxed">
-              Tienes {wantToReadCount} {wantToReadCount === 1 ? 'libro' : 'libros'} en <strong>Want to Read</strong>. Abre uno para empezar y continuar tu progreso aquí.
+              You have {wantToReadCount} {wantToReadCount === 1 ? 'book' : 'books'} in <strong>Want to Read</strong>. Open one to start reading and track your progress here.
             </p>
             <div className="flex flex-col sm:flex-row w-full sm:w-auto items-stretch sm:items-center justify-center gap-2.5">
               <a
@@ -309,7 +290,7 @@ export default function ContinueReading() {
                 className="min-h-[46px] inline-flex items-center justify-center gap-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white px-5 py-2.5 rounded-xl text-sm font-medium transition"
               >
                 <BookOpen size={15} />
-                <span>Ver lista Por Leer</span>
+                <span>View Want to Read</span>
               </a>
               <button
                 type="button"
@@ -317,7 +298,7 @@ export default function ContinueReading() {
                 className="min-h-[44px] inline-flex items-center justify-center gap-2 border border-[#EAE4DE] md:border-neutral-300 text-[#38312B] md:text-neutral-800 px-4 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer"
               >
                 <Plus size={15} />
-                <span>Añadir libro</span>
+                <span>Add book</span>
               </button>
             </div>
           </motion.div>
@@ -331,10 +312,10 @@ export default function ContinueReading() {
               <BookOpen size={24} className="stroke-[1.6]" />
             </div>
             <h2 className="font-serif md:font-sans text-xl md:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 mb-2">
-              Tu biblioteca está vacía
+              Your library is empty
             </h2>
             <p className="text-[#81766D] md:text-neutral-500 text-sm max-w-md mb-5 leading-relaxed">
-              Añade tu primer libro físico, PDF o EPUB para registrar tu lectura, citas y notas.
+              Add your first physical, PDF, or EPUB book to track your reading, quotes, and notes.
             </p>
             <button
               type="button"
@@ -342,7 +323,7 @@ export default function ContinueReading() {
               className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white px-6 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer"
             >
               <Plus size={16} />
-              <span>Añadir mi primer libro</span>
+              <span>Add my first book</span>
             </button>
           </motion.div>
         )}
@@ -358,10 +339,10 @@ export default function ContinueReading() {
             <div className="flex items-center justify-between mb-3.5">
               <div>
                 <h3 className="font-serif md:font-sans text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">
-                  Otros libros en lectura
+                  Other books in progress
                 </h3>
                 <p className="text-xs text-[#81766D] md:text-neutral-500 mt-0.5">
-                  Toca cualquiera para retomarlo
+                  Tap any book to resume reading
                 </p>
               </div>
               <span className="text-xs font-medium bg-[#F6F2EE] md:bg-neutral-100 text-[#81766D] md:text-neutral-700 px-2.5 py-0.5 rounded-full border border-[#EAE4DE] md:border-neutral-200/60">

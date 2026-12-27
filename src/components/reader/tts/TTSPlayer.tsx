@@ -89,9 +89,9 @@ export default function TTSPlayer({
         <div className="bg-neutral-900 text-white rounded-2xl p-4 shadow-2xl border border-white/10 flex items-start gap-3">
           <AlertCircle size={20} className="text-neutral-400 shrink-0 mt-0.5" />
           <div className="flex-1 text-xs">
-            <p className="font-bold text-white mb-0.5">Lectura por voz no soportada</p>
+            <p className="font-bold text-white mb-0.5">Voice reading not supported</p>
             <p className="text-neutral-400 leading-relaxed">
-              Este navegador no cuenta con la API nativa Web Speech Synthesis. Te sugerimos usar Chrome o Safari para escuchar tus libros.
+              This browser does not support the native Web Speech Synthesis API. We recommend using Chrome or Safari to listen to your books.
             </p>
           </div>
           <button
@@ -122,8 +122,8 @@ export default function TTSPlayer({
               onClick={handlePrev}
               disabled={currentPage <= 1 && currentIndex <= 0}
               className="p-1 sm:p-2 rounded-xl text-neutral-600 dark:text-zinc-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-zinc-800 transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer flex items-center justify-center"
-              title="Oración anterior"
-              aria-label="Oración anterior"
+              title="Previous sentence"
+              aria-label="Previous sentence"
             >
               <SkipBack size={15} />
             </button>
@@ -132,8 +132,8 @@ export default function TTSPlayer({
               <button
                 onClick={onPause}
                 className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                title="Pausar lectura"
-                aria-label="Pausar"
+                title="Pause reading"
+                aria-label="Pause"
               >
                 <Pause size={17} fill="currentColor" />
               </button>
@@ -141,8 +141,8 @@ export default function TTSPlayer({
               <button
                 onClick={isPaused ? onResume : onPlay}
                 className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                title="Reproducir lectura en voz alta"
-                aria-label="Reproducir"
+                title="Read aloud"
+                aria-label="Play"
               >
                 <Play size={17} fill="currentColor" className="ml-0.5" />
               </button>
@@ -152,8 +152,8 @@ export default function TTSPlayer({
               onClick={handleNext}
               disabled={currentPage >= totalPages && currentIndex >= totalCount - 1}
               className="p-1 sm:p-2 rounded-xl text-neutral-600 dark:text-zinc-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-zinc-800 transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer flex items-center justify-center"
-              title="Oración siguiente"
-              aria-label="Oración siguiente"
+              title="Next sentence"
+              aria-label="Next sentence"
             >
               <SkipForward size={15} />
             </button>
@@ -169,20 +169,20 @@ export default function TTSPlayer({
                 {isPlaying ? (
                   <>
                     <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold hidden sm:inline">Narrando en voz alta</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold hidden sm:inline">Reading aloud</span>
                   </>
                 ) : isPaused ? (
                   <>
                     <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-neutral-400 dark:bg-zinc-500" />
-                    <span className="text-neutral-600 dark:text-zinc-400 font-semibold hidden sm:inline">Lectura en pausa</span>
+                    <span className="text-neutral-600 dark:text-zinc-400 font-semibold hidden sm:inline">Paused</span>
                   </>
                 ) : (
-                  <span className="hidden sm:inline">Listo para escuchar</span>
+                  <span className="hidden sm:inline">Ready to listen</span>
                 )}
               </span>
 
               <span className="text-[10px] text-neutral-400 dark:text-zinc-500 font-medium truncate">
-                <span className="hidden sm:inline">• </span>Pág. {currentPage} de {totalPages}
+                <span className="hidden sm:inline">• </span>Page {currentPage} of {totalPages}
               </span>
             </div>
 
@@ -191,12 +191,12 @@ export default function TTSPlayer({
                 <Volume2 size={12} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
                 {totalCount > 0 ? (
                   <span className="truncate">
-                    <span className="hidden sm:inline">Oración </span>
+                    <span className="hidden sm:inline">Sentence </span>
                     <span className="font-semibold text-neutral-900 dark:text-white">{currentIndex + 1}</span>
                     <span className="text-neutral-400">/{totalCount}</span>
                   </span>
                 ) : (
-                  <span>Preparando audio...</span>
+                  <span>Preparing audio...</span>
                 )}
               </span>
 
@@ -213,7 +213,7 @@ export default function TTSPlayer({
             <button
               onClick={cycleSpeed}
               className="px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-xl bg-neutral-100 dark:bg-zinc-800 hover:bg-neutral-200/80 text-neutral-700 dark:text-zinc-200 text-[11px] sm:text-xs font-mono font-bold transition shadow-2xs cursor-pointer"
-              title="Cambiar velocidad de lectura"
+              title="Change reading speed"
             >
               {rate.toFixed(2).replace(/\.00$/, '')}x
             </button>
@@ -221,8 +221,8 @@ export default function TTSPlayer({
             <button
               onClick={() => setIsExpanded(!isExpanded)}
               className="p-1.5 sm:p-2 rounded-xl text-neutral-500 dark:text-zinc-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-              title={isExpanded ? 'Minimizar reproductor' : 'Expandir ajustes de audio'}
-              aria-label="Ajustes de voz"
+              title={isExpanded ? 'Minimize player' : 'Expand audio settings'}
+              aria-label="Voice settings"
             >
               <ChevronUp size={16} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
             </button>
@@ -230,7 +230,7 @@ export default function TTSPlayer({
             <button
               onClick={onClose}
               className="p-1.5 sm:p-2 rounded-xl text-neutral-400 hover:text-neutral-700 dark:hover:text-white transition cursor-pointer"
-              title="Detener y cerrar audio"
+              title="Stop and close audio"
             >
               <X size={15} />
             </button>
@@ -265,7 +265,7 @@ export default function TTSPlayer({
                     </h3>
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-zinc-400 truncate mt-0.5 ml-8">
-                    Página {currentPage} de {totalPages} • {currentBookAuthor}
+                    Page {currentPage} of {totalPages} • {currentBookAuthor}
                   </p>
                 </div>
                 <button
@@ -280,7 +280,7 @@ export default function TTSPlayer({
               {totalCount > 1 && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] text-neutral-500 font-medium">
-                    <span>Oración {currentIndex + 1} de {totalCount}</span>
+                    <span>Sentence {currentIndex + 1} of {totalCount}</span>
                     <span>{Math.round(((currentIndex + 1) / totalCount) * 100)}%</span>
                   </div>
                   <input
@@ -300,7 +300,7 @@ export default function TTSPlayer({
                   onClick={handlePrev}
                   disabled={currentPage <= 1 && currentIndex <= 0}
                   className="p-3 rounded-2xl text-neutral-700 dark:text-zinc-200 hover:bg-neutral-100 dark:hover:bg-zinc-800 transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer"
-                  title="Oración anterior"
+                  title="Previous sentence"
                 >
                   <SkipBack size={20} />
                 </button>
@@ -308,7 +308,7 @@ export default function TTSPlayer({
                 <button
                   onClick={onStop}
                   className="p-3 rounded-2xl text-neutral-700 dark:text-zinc-200 hover:bg-neutral-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-                  title="Detener lectura"
+                  title="Stop reading"
                 >
                   <Square size={18} />
                 </button>
@@ -317,7 +317,7 @@ export default function TTSPlayer({
                   <button
                     onClick={onPause}
                     className="w-14 h-14 rounded-2xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition cursor-pointer"
-                    title="Pausar"
+                    title="Pause"
                   >
                     <Pause size={24} fill="currentColor" />
                   </button>
@@ -325,7 +325,7 @@ export default function TTSPlayer({
                   <button
                     onClick={isPaused ? onResume : onPlay}
                     className="w-14 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition cursor-pointer"
-                    title="Reproducir"
+                    title="Play"
                   >
                     <Play size={24} fill="currentColor" className="ml-0.5" />
                   </button>
@@ -335,7 +335,7 @@ export default function TTSPlayer({
                   onClick={handleNext}
                   disabled={currentPage >= totalPages && currentIndex >= totalCount - 1}
                   className="p-3 rounded-2xl text-neutral-700 dark:text-zinc-200 hover:bg-neutral-100 dark:hover:bg-zinc-800 transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer"
-                  title="Oración siguiente"
+                  title="Next sentence"
                 >
                   <SkipForward size={20} />
                 </button>
@@ -346,7 +346,7 @@ export default function TTSPlayer({
                 <div className="flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                   <span className="flex items-center gap-1.5">
                     <Gauge size={14} className="text-neutral-400" />
-                    <span>Velocidad de reproducción</span>
+                    <span>Playback speed</span>
                   </span>
                   <span className="text-neutral-500 font-mono text-[11px]">{rate}x</span>
                 </div>
@@ -372,10 +372,10 @@ export default function TTSPlayer({
                 <div className="flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                   <span className="flex items-center gap-1.5">
                     <Volume2 size={14} className="text-neutral-400" />
-                    <span>Voz del dispositivo</span>
+                    <span>Device voice</span>
                   </span>
                   <span className="text-[10px] text-neutral-400 font-medium">
-                    {voices.length} disponibles
+                    {voices.length} available
                   </span>
                 </div>
 
@@ -386,10 +386,10 @@ export default function TTSPlayer({
                   >
                     <div className="min-w-0 pr-2">
                       <p className="font-bold text-neutral-900 dark:text-white truncate">
-                        {selectedVoice ? selectedVoice.name : 'Voz predeterminada'}
+                        {selectedVoice ? selectedVoice.name : 'Default voice'}
                       </p>
                       <p className="text-[10px] text-neutral-500 dark:text-zinc-400">
-                        {selectedVoice?.lang || currentBookLanguage} • {selectedVoice?.localService ? 'Voz local' : 'Voz sintetizada'}
+                        {selectedVoice?.lang || currentBookLanguage} • {selectedVoice?.localService ? 'Local voice' : 'Synthesized voice'}
                       </p>
                     </div>
                     <ChevronDown size={15} className={`text-neutral-400 transition-transform ${voiceDropdownOpen ? 'rotate-180' : ''}`} />
@@ -399,7 +399,7 @@ export default function TTSPlayer({
                     <div className="absolute left-0 bottom-full mb-2 w-full max-h-56 overflow-y-auto bg-white dark:bg-zinc-800 border border-neutral-200 dark:border-zinc-700 rounded-2xl shadow-xl p-1.5 z-50 space-y-1">
                       {matchingVoices.length > 0 && (
                         <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                          Voces recomendadas ({currentBookLanguage.toUpperCase()})
+                          Recommended voices ({currentBookLanguage.toUpperCase()})
                         </div>
                       )}
                       {matchingVoices.map((v) => {
@@ -426,7 +426,7 @@ export default function TTSPlayer({
                       {otherVoices.length > 0 && (
                         <>
                           <div className="px-2 pt-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400 border-t border-neutral-100 dark:border-zinc-700">
-                            Otras voces del dispositivo
+                            Other device voices
                           </div>
                           {otherVoices.map((v) => {
                             const isSelected = selectedVoice?.name === v.voice.name
@@ -459,10 +459,10 @@ export default function TTSPlayer({
               <div className="flex items-center justify-between p-3 bg-neutral-50 dark:bg-zinc-800/60 border border-neutral-200/60 dark:border-zinc-700/60 rounded-2xl">
                 <div>
                   <p className="text-xs font-bold text-neutral-800 dark:text-zinc-200">
-                    Giro de página automático
+                    Auto page turn
                   </p>
                   <p className="text-[11px] text-neutral-500 dark:text-zinc-400">
-                    Avanza a la página siguiente al terminar de leer
+                    Advance to the next page when finished reading
                   </p>
                 </div>
                 <button
@@ -484,7 +484,7 @@ export default function TTSPlayer({
               <div className="flex items-start gap-2 text-[11px] text-neutral-400 dark:text-zinc-500 pt-1">
                 <HelpCircle size={14} className="shrink-0 mt-0.5" />
                 <p>
-                  LitHub utiliza las voces nativas de tu dispositivo. La síntesis es completamente gratuita, privada y no envía tus libros a servidores externos.
+                  LitHub uses your device&apos;s native voices. Speech synthesis is completely free, private, and never sends your books to external servers.
                 </p>
               </div>
             </motion.div>

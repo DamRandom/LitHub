@@ -169,8 +169,8 @@ export default function PWAManager() {
           className="fixed top-20 right-4 z-[90] max-w-xs bg-neutral-900 text-white rounded-2xl px-4 py-3 shadow-xl border border-white/10 flex items-center justify-between gap-3"
         >
           <div className="min-w-0">
-            <p className="text-xs font-semibold">Nueva versión disponible</p>
-            <p className="text-[11px] text-neutral-300 mt-0.5">Actualiza Lithub sin perder tu progreso.</p>
+            <p className="text-xs font-semibold">New version available</p>
+            <p className="text-[11px] text-neutral-300 mt-0.5">Update Lithub without losing your progress.</p>
           </div>
           <button
             type="button"
@@ -178,7 +178,7 @@ export default function PWAManager() {
             className="flex-shrink-0 inline-flex items-center gap-1.5 bg-white text-neutral-900 hover:bg-neutral-100 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer"
           >
             <RefreshCw size={12} />
-            <span>Actualizar</span>
+            <span>Update</span>
           </button>
         </div>
       )}
@@ -190,20 +190,20 @@ export default function PWAManager() {
             <Download size={16} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-neutral-900 leading-tight">Instalar Lithub</p>
-            <p className="text-[11px] text-neutral-500 mt-0.5">Úsala como app independiente.</p>
+            <p className="text-xs font-bold text-neutral-900 leading-tight">Install Lithub</p>
+            <p className="text-[11px] text-neutral-500 mt-0.5">Use it as a standalone app.</p>
           </div>
           <button
             type="button"
             onClick={handleInstallClick}
             className="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer"
           >
-            Instalar
+            Install
           </button>
           <button
             type="button"
             onClick={handleDismissInstall}
-            aria-label="Cerrar aviso de instalación"
+            aria-label="Dismiss install prompt"
             className="text-neutral-400 hover:text-neutral-700 p-1 cursor-pointer"
           >
             <X size={14} />
@@ -218,20 +218,20 @@ export default function PWAManager() {
             <Share size={15} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-neutral-900 leading-tight">Instalar en iOS</p>
-            <p className="text-[11px] text-neutral-500 mt-0.5">Añade Lithub a tu pantalla.</p>
+            <p className="text-xs font-bold text-neutral-900 leading-tight">Install on iOS</p>
+            <p className="text-[11px] text-neutral-500 mt-0.5">Add Lithub to your home screen.</p>
           </div>
           <button
             type="button"
             onClick={() => setIosModalOpen(true)}
             className="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer"
           >
-            Cómo
+            How
           </button>
           <button
             type="button"
             onClick={handleDismissInstall}
-            aria-label="Cerrar instrucciones de iOS"
+            aria-label="Dismiss iOS instructions"
             className="text-neutral-400 hover:text-neutral-700 p-1 cursor-pointer"
           >
             <X size={14} />
@@ -244,7 +244,7 @@ export default function PWAManager() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Instalar Lithub en iOS"
+          aria-label="Install Lithub on iOS"
           className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[120] flex items-end sm:items-center justify-center p-4"
           onClick={() => setIosModalOpen(false)}
         >
@@ -253,11 +253,11 @@ export default function PWAManager() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-neutral-900">Instalar Lithub en iOS</h3>
+              <h3 className="text-base font-bold text-neutral-900">Install Lithub on iOS</h3>
               <button
                 type="button"
                 onClick={() => setIosModalOpen(false)}
-                aria-label="Cerrar"
+                aria-label="Close"
                 className="text-neutral-400 hover:text-neutral-700 p-1"
               >
                 <X size={18} />
@@ -266,23 +266,23 @@ export default function PWAManager() {
             <ol className="space-y-2.5 text-xs text-neutral-700">
               <li className="flex items-start gap-2.5">
                 <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">1</span>
-                <span>Abre <strong>Lithub</strong> en <strong>Safari</strong>.</span>
+                <span>Open <strong>Lithub</strong> in <strong>Safari</strong>.</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">2</span>
                 <span className="inline-flex items-center gap-1 flex-wrap">
-                  Pulsa el botón <strong>Compartir</strong> <Share size={13} className="inline text-neutral-600" /> en la barra inferior.
+                  Tap the <strong>Share</strong> button <Share size={13} className="inline text-neutral-600" /> in the bottom bar.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">3</span>
                 <span className="inline-flex items-center gap-1 flex-wrap">
-                  Selecciona <strong>Añadir a pantalla de inicio</strong> <PlusSquare size={13} className="inline text-neutral-600" />.
+                  Select <strong>Add to Home Screen</strong> <PlusSquare size={13} className="inline text-neutral-600" />.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">4</span>
-                <span>Confirma la instalación pulsando <strong>Añadir</strong>.</span>
+                <span>Confirm by tapping <strong>Add</strong>.</span>
               </li>
             </ol>
             <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
@@ -291,14 +291,14 @@ export default function PWAManager() {
                 onClick={handleDismissInstall}
                 className="text-xs text-neutral-500 hover:text-neutral-800 px-3 py-1.5 rounded-xl"
               >
-                No mostrar más
+                Don&apos;t show again
               </button>
               <button
                 type="button"
                 onClick={() => setIosModalOpen(false)}
                 className="bg-neutral-900 text-white text-xs font-semibold px-4 py-1.5 rounded-xl"
               >
-                Entendido
+                Got it
               </button>
             </div>
           </div>

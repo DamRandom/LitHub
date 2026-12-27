@@ -101,7 +101,7 @@ export default function AddBookModal({ open, onClose }: Props) {
     setErrorMsg(null)
     const ext = file.name.split('.').pop()?.toLowerCase()
     if (ext !== 'epub' && ext !== 'pdf') {
-      setErrorMsg('Solo se admiten archivos .epub y .pdf')
+      setErrorMsg('Only .epub and .pdf files are supported')
       return
     }
 
@@ -128,8 +128,8 @@ export default function AddBookModal({ open, onClose }: Props) {
 
     setExtractionMsg(
       ext === 'epub'
-        ? 'Analizando EPUB: extrayendo título, autor, sinopsis y portada...'
-        : 'Analizando PDF: extrayendo metadatos y conteo de páginas...'
+        ? 'Analyzing EPUB: extracting title, author, synopsis, and cover...'
+        : 'Analyzing PDF: extracting metadata and page count...'
     )
 
     try {
@@ -244,13 +244,13 @@ export default function AddBookModal({ open, onClose }: Props) {
         if (uploadRes.ok && uploadData.success && uploadData.fileUrl) {
           uploadedUrl = uploadData.fileUrl
         } else if (!uploadRes.ok) {
-          setErrorMsg(uploadData.message || 'No se pudo subir el archivo del libro.')
+          setErrorMsg(uploadData.message || 'Could not upload the book file.')
           setIsSubmitting(false)
           return
         }
       } catch (err) {
         console.error('Error uploading book file:', err)
-        setErrorMsg('Error de conexión al subir el archivo.')
+        setErrorMsg('Connection error while uploading the file.')
         setIsSubmitting(false)
         return
       }
@@ -289,7 +289,7 @@ export default function AddBookModal({ open, onClose }: Props) {
 
     setIsSubmitting(false)
     if (!newBook) {
-      setErrorMsg('No se pudo guardar el libro. Verifica los datos e inténtalo de nuevo.')
+      setErrorMsg('Could not save the book. Please check the details and try again.')
       return
     }
     handleClose()
@@ -324,23 +324,23 @@ export default function AddBookModal({ open, onClose }: Props) {
             <button
               onClick={handleClose}
               className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 transition"
-              aria-label="Cerrar modal"
+              aria-label="Close modal"
             >
               <X size={20} />
             </button>
 
             <h2 className="text-xl font-bold text-gray-900 mb-1 flex items-center gap-2">
-              {step === 'source' ? 'Añadir Libro' : 'Detalles del Libro'}
+              {step === 'source' ? 'Add Book' : 'Book Details'}
               {extractedSuccess && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                  <Sparkles size={12} /> Auto-importado
+                  <Sparkles size={12} /> Auto-imported
                 </span>
               )}
             </h2>
             <p className="text-sm text-gray-500 mb-5">
               {step === 'source'
-                ? 'Elige cómo deseas incorporar el libro a tu biblioteca'
-                : 'Revisa y ajusta los datos antes de guardar'}
+                ? 'Choose how you want to add this book to your library'
+                : 'Review and adjust the details before saving'}
             </p>
 
             {errorMsg && (
@@ -364,12 +364,12 @@ export default function AddBookModal({ open, onClose }: Props) {
                   </div>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-900 text-base">Extrayendo datos del libro...</h3>
+                  <h3 className="font-semibold text-gray-900 text-base">Extracting book details...</h3>
                   <p className="text-xs text-gray-500 max-w-xs mt-1">{extractionMsg}</p>
                 </div>
                 <div className="flex items-center gap-2 text-[11px] text-indigo-600 font-medium bg-indigo-50 px-3 py-1.5 rounded-full">
                   <Sparkles size={13} />
-                  <span>Detección automática estilo Moon+ Reader</span>
+                  <span>Automatic metadata detection</span>
                 </div>
               </div>
             )}
@@ -390,20 +390,20 @@ export default function AddBookModal({ open, onClose }: Props) {
                     <Upload size={22} />
                   </div>
                   <p className="text-sm font-semibold text-gray-900">
-                    Importar archivo digital (EPUB / PDF)
+                    Import digital file (EPUB / PDF)
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
-                    Haz clic para seleccionar o <span className="text-indigo-600 font-medium">arrastra y suelta</span> tu libro aquí
+                    Click to select or <span className="text-indigo-600 font-medium">drag and drop</span> your book here
                   </p>
                   <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-gray-400">
                     <Sparkles size={12} className="text-amber-500" />
-                    <span>Extrae título, autor, páginas, sinopsis y portada automáticamente</span>
+                    <span>Automatically extracts title, author, pages, synopsis, and cover</span>
                   </div>
                 </div>
 
                 <div className="relative py-2 flex items-center justify-center">
                   <div className="border-t border-gray-200 w-full" />
-                  <span className="bg-white px-3 text-xs text-gray-400 uppercase font-medium">o bien</span>
+                  <span className="bg-white px-3 text-xs text-gray-400 uppercase font-medium">or</span>
                 </div>
 
                 {/* Physical book */}
@@ -418,8 +418,8 @@ export default function AddBookModal({ open, onClose }: Props) {
                     <BookOpen size={20} className="text-gray-700" />
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-900 text-sm">Libro Físico / Manual</p>
-                    <p className="text-xs text-gray-500">Registra un libro que tengas en formato impreso</p>
+                    <p className="font-semibold text-gray-900 text-sm">Physical Book / Manual</p>
+                    <p className="text-xs text-gray-500">Add a print book you own</p>
                   </div>
                 </button>
 
@@ -440,9 +440,9 @@ export default function AddBookModal({ open, onClose }: Props) {
                   <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 flex items-start gap-2.5 text-xs">
                     <CheckCircle2 size={16} className="text-emerald-600 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="font-semibold">¡Metadatos detectados automáticamente!</p>
+                      <p className="font-semibold">Metadata detected automatically</p>
                       <p className="text-emerald-700 text-[11px] mt-0.5">
-                        Extrajimos la información disponible en tu archivo. Puedes modificar cualquier campo si lo deseas.
+                        We extracted the available details from your file. You can edit any field below.
                       </p>
                     </div>
                   </div>
@@ -458,13 +458,13 @@ export default function AddBookModal({ open, onClose }: Props) {
                       ) : (
                         <>
                           <Upload size={18} />
-                          <span className="text-[10px] mt-1 text-center px-1">Portada</span>
+                          <span className="text-[10px] mt-1 text-center px-1">Cover</span>
                         </>
                       )}
                     </div>
                     {form.coverImage && (
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition rounded-lg flex items-center justify-center text-white text-[10px] font-medium text-center p-1">
-                        Cambiar portada
+                        Change cover
                       </div>
                     )}
                     <input type="file" accept="image/*" className="hidden" onChange={handleCoverSelect} />
@@ -472,23 +472,23 @@ export default function AddBookModal({ open, onClose }: Props) {
 
                   <div className="flex-1 space-y-3">
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Título *</label>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Title *</label>
                       <input
                         type="text"
                         value={form.title}
                         onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                         className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300"
-                        placeholder="Título del libro"
+                        placeholder="Book title"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Autor *</label>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Author *</label>
                       <input
                         type="text"
                         value={form.author}
                         onChange={(e) => setForm((f) => ({ ...f, author: e.target.value }))}
                         className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300"
-                        placeholder="Nombre del autor"
+                        placeholder="Author name"
                       />
                     </div>
                   </div>
@@ -496,7 +496,7 @@ export default function AddBookModal({ open, onClose }: Props) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Páginas estimadas</label>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Estimated pages</label>
                     <input
                       type="number"
                       value={form.pages}
@@ -507,29 +507,29 @@ export default function AddBookModal({ open, onClose }: Props) {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Estado</label>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
                     <select
                       value={form.status}
                       onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as Book['status'] }))}
                       className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300 bg-white"
                     >
-                      <option value="unread">Por leer (Want to Read)</option>
-                      <option value="reading">Leyendo (Lectura)</option>
-                      <option value="finished">Terminado (Leído)</option>
-                      <option value="abandoned">Abandonado</option>
+                      <option value="unread">Want to Read</option>
+                      <option value="reading">Reading</option>
+                      <option value="finished">Finished</option>
+                      <option value="abandoned">Abandoned</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Colección / Serie</label>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Collection / Series</label>
                     <select
                       value={form.sagaId}
                       onChange={(e) => setForm((f) => ({ ...f, sagaId: e.target.value }))}
                       className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300 bg-white"
                     >
-                      <option value="">Sin colección</option>
+                      <option value="">No collection</option>
                       {data.collections.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
@@ -538,38 +538,38 @@ export default function AddBookModal({ open, onClose }: Props) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Editorial / Publisher</label>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Publisher</label>
                     <input
                       type="text"
                       value={form.publisher}
                       onChange={(e) => setForm((f) => ({ ...f, publisher: e.target.value }))}
                       className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300"
-                      placeholder="Ej. Planeta, Penguin..."
+                      placeholder="e.g. Penguin, HarperCollins..."
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Descripción / Sinopsis</label>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Description / Synopsis</label>
                   <textarea
                     value={form.description}
                     onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                     rows={2}
                     className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300 resize-none"
-                    placeholder="Sinopsis breve del libro..."
+                    placeholder="Short book synopsis..."
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Etiquetas <span className="text-gray-400 font-normal">(separadas por comas)</span>
+                    Tags <span className="text-gray-400 font-normal">(comma separated)</span>
                   </label>
                   <input
                     type="text"
                     value={form.tags}
                     onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
                     className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300"
-                    placeholder="ficción, aventura, misterio"
+                    placeholder="fiction, adventure, mystery"
                   />
                 </div>
 
@@ -591,7 +591,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                     onClick={() => setStep('source')}
                     className="border border-gray-200 text-gray-700 px-3 py-2 rounded-xl text-xs font-medium hover:bg-gray-50 transition"
                   >
-                    Atrás
+                    Back
                   </button>
                   <button
                     type="button"
@@ -599,7 +599,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                     disabled={!form.title.trim() || !form.author.trim() || isSubmitting}
                     className="flex-1 border border-gray-300 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed text-gray-800 px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5"
                   >
-                    <span>Añadir a lista</span>
+                    <span>Add to list</span>
                   </button>
                   <button
                     type="button"
@@ -612,7 +612,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                     ) : (
                       <Play size={13} fill="currentColor" />
                     )}
-                    <span>Guardar y leer</span>
+                    <span>Save and read</span>
                   </button>
                 </div>
               </div>

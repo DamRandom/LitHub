@@ -211,7 +211,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                   className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-neutral-900 hover:bg-neutral-800 text-white rounded-xl text-xs font-semibold shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
                 >
                   <BookOpen size={13} />
-                  <span>{book.progress > 0 ? 'Continuar leyendo' : 'Leer libro'}</span>
+                  <span>{book.progress > 0 ? 'Continue' : 'Read book'}</span>
                 </button>
               </div>
             </div>
@@ -307,12 +307,12 @@ export default function BookDetailModal({ book, onClose }: Props) {
                 <div className="bg-gray-50 border border-gray-100 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-gray-900">
-                      {book.fileUrl || book.filePath ? `Libro digital (${book.format?.toUpperCase() || 'EBOOK'})` : 'Sin archivo adjunto'}
+                      {book.fileUrl || book.filePath ? `Digital book (${book.format?.toUpperCase() || 'EBOOK'})` : 'No file attached'}
                     </p>
                     <p className="text-[11px] text-gray-500">
                       {book.fileUrl || book.filePath
-                        ? 'Puedes leer este libro en la pantalla completa y guardar tu progreso.'
-                        : 'Abre el lector para seleccionar y subir el archivo .epub o .pdf.'}
+                        ? 'You can read this book full screen and save your progress.'
+                        : 'Open the reader to select and upload an .epub or .pdf file.'}
                     </p>
                   </div>
                   <button
@@ -323,7 +323,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                     className="flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold px-4 py-2 rounded-xl transition"
                   >
                     <BookOpen size={14} />
-                    <span>Abrir lector</span>
+                    <span>Open reader</span>
                   </button>
                 </div>
 

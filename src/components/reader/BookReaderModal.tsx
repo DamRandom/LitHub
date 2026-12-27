@@ -1152,7 +1152,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       favorite: false,
     })
 
-    showToast(`✓ Cita guardada (página ${currentPage})`)
+    showToast(`✓ Quote saved (page ${currentPage})`)
     triggerAutoSave(progress, currentPage)
   }
 
@@ -1163,7 +1163,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     const snippet = selectedText.trim()
 
     const fullNoteContent = snippet
-      ? `${thought}\n\n— Fragmento citado:\n«${snippet}»`
+      ? `${thought}\n\n— Quoted excerpt:\n“${snippet}”`
       : thought
 
     setNoteModalOpen(false)
@@ -1177,7 +1177,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       page: currentPage,
     })
 
-    showToast(`✓ Nota guardada (página ${currentPage})`)
+    showToast(`✓ Note saved (page ${currentPage})`)
     triggerAutoSave(progress, currentPage)
   }
 
@@ -1201,7 +1201,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
       const uploadData = await res.json()
       if (!res.ok || !uploadData.success) {
-        throw new Error(uploadData.message || 'Error al subir el archivo')
+        throw new Error(uploadData.message || 'Error uploading file')
       }
 
       await updateBook(currentBook.id, {
@@ -1211,7 +1211,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       })
     } catch (err: any) {
       console.error(err)
-      setUploadError(err.message || 'Error al subir el archivo del libro')
+      setUploadError(err.message || 'Error uploading book file')
     } finally {
       setIsUploading(false)
     }
@@ -1593,7 +1593,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         console.error('EPUB render error:', err)
         if (isMounted) {
           setEpubError(
-            'No se pudo visualizar el EPUB directamente en este navegador. Puedes descargarlo o registrar tu lectura manualmente.'
+            'Could not display the EPUB directly in this browser. You can download it or track your reading manually.'
           )
           setEpubLoading(false)
         }
@@ -1735,9 +1735,9 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
                 <button
                   onClick={handleModalClose}
-                  aria-label="Cerrar visor"
+                  aria-label="Close reader"
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer text-neutral-600 hover:text-neutral-900 shrink-0 -ml-1"
-                  title="Cerrar visor (Esc)"
+                  title="Close reader (Esc)"
                 >
                   <X size={20} />
                 </button>
@@ -1753,11 +1753,11 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
               {/* Center: Discreet Reading Info Pill */}
               <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-neutral-100 border border-neutral-200/80 text-[11px] font-medium text-neutral-600 shrink-0">
-                <span>Pág. {currentPage} de {totalPages}</span>
+                <span>Page {currentPage} of {totalPages}</span>
                 <span className="opacity-40">•</span>
                 <span
                   className="font-mono text-neutral-800 flex items-center gap-1 font-semibold"
-                  title={inactivityModalOpen ? 'Pausado por inactividad' : 'Tiempo de lectura automático'}
+                  title={inactivityModalOpen ? 'Paused due to inactivity' : 'Automatic reading timer'}
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
@@ -1768,7 +1768,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                 </span>
               </div>
 
-              {/* Right: Consolidated Controls (Escuchar TTS, Aa Settings, Notes & Quotes, Immersive Mode) */}
+              {/* Right: Consolidated Controls (Listen TTS, Aa Settings, Notes & Quotes, Immersive Mode) */}
               <div className="flex items-center gap-1 sm:gap-2 shrink-0 relative">
                 {/* TTS Audio Player Trigger Button */}
                 <button
@@ -1778,15 +1778,15 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       ? 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 shadow-sm'
                       : 'bg-white hover:bg-neutral-50 text-neutral-800 border-neutral-200/90 hover:border-neutral-300 shadow-2xs'
                   }`}
-                  title="Escuchar libro en voz alta (Text-to-Speech)"
-                  aria-label="Escuchar libro"
+                  title="Listen to book aloud (Text-to-Speech)"
+                  aria-label="Listen to book"
                 >
                   <Volume2
                     size={14}
                     className={tts.status === 'playing' ? 'animate-pulse text-white' : 'text-neutral-700'}
                   />
                   <span className="hidden sm:inline">
-                    {tts.status === 'playing' ? 'Escuchando' : 'Escuchar'}
+                    {tts.status === 'playing' ? 'Listening' : 'Listen'}
                   </span>
                 </button>
 
@@ -1799,7 +1799,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                         ? 'bg-neutral-900 text-white border-neutral-900 shadow-sm'
                         : 'bg-white hover:bg-neutral-50 text-neutral-800 border-neutral-200/90 hover:border-neutral-300 shadow-2xs'
                     }`}
-                    title="Ajustes de lectura (Tema, fuente, cronómetro)"
+                    title="Reading settings (Theme, font, timer)"
                   >
                     <span
                       className={`font-serif font-bold text-xs tracking-tight px-1 py-0.5 rounded transition ${
@@ -1810,7 +1810,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                     >
                       Aa
                     </span>
-                    <span className="text-[11px] font-medium hidden sm:inline">Ajustes</span>
+                    <span className="text-[11px] font-medium hidden sm:inline">Settings</span>
                   </button>
 
                   {/* Aa Settings Dropdown Menu */}
@@ -1823,9 +1823,9 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                         transition={{ duration: 0.15, ease: 'easeOut' }}
                         className="fixed sm:absolute top-14 sm:top-full mt-2 left-3 right-3 sm:left-auto sm:right-0 max-w-sm sm:w-72 sm:max-w-[calc(100vw-1.5rem)] mx-auto sm:mx-0 bg-white dark:bg-zinc-900 border border-neutral-200/90 dark:border-zinc-800 rounded-2xl shadow-2xl p-4 z-50 space-y-4 text-neutral-800 dark:text-neutral-100 ring-1 ring-black/5"
                       >
-                        {/* Tema */}
+                        {/* Theme */}
                         <div>
-                          <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block mb-2">Tema visual</span>
+                          <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block mb-2">Visual theme</span>
                           <div className="grid grid-cols-3 gap-1.5">
                             <button
                               onClick={() => setTheme('light')}
@@ -1836,7 +1836,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                               }`}
                             >
                               <Sun size={13} />
-                              <span>Claro</span>
+                              <span>Light</span>
                             </button>
                             <button
                               onClick={() => setTheme('sepia')}
@@ -1858,16 +1858,16 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                               }`}
                             >
                               <Moon size={13} />
-                              <span>Oscuro</span>
+                              <span>Dark</span>
                             </button>
                           </div>
                         </div>
 
-                        {/* Tamaño de fuente (EPUB) */}
+                        {/* Font size (EPUB) */}
                         {isEpub && (
                           <div>
                             <div className="flex items-center justify-between mb-2">
-                              <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Tamaño de letra</span>
+                              <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Font size</span>
                               <span className="text-xs font-mono font-bold text-neutral-600 dark:text-neutral-300">{fontSize}%</span>
                             </div>
                             <div className="flex items-center gap-1.5 bg-neutral-100/90 dark:bg-zinc-800 p-1 rounded-xl">
@@ -1895,11 +1895,11 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                           </div>
                         )}
 
-                        {/* Sesión de Lectura (Automática) */}
+                        {/* Reading Session (Automatic) */}
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
                             <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
-                              Tiempo de lectura
+                              Reading time
                             </span>
                             <span className="text-xs font-mono font-bold text-neutral-900 dark:text-white flex items-center gap-1.5">
                               <span
@@ -1913,24 +1913,24 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                             </span>
                           </div>
                           <p className="text-[11px] text-neutral-500 dark:text-zinc-400">
-                            Registro automático mientras lees o escuchas.
+                            Tracked automatically while reading or listening.
                           </p>
                         </div>
 
-                        {/* Estado de sincronización */}
+                        {/* Sync status */}
                         <div className="pt-2 border-t border-neutral-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-neutral-500">
-                          <span>Sincronización</span>
+                          <span>Sync</span>
                           {saveStatus === 'saving' ? (
                             <span className="flex items-center gap-1 text-indigo-500 font-medium">
-                              <Loader2 size={11} className="animate-spin" /> Guardando...
+                              <Loader2 size={11} className="animate-spin" /> Saving...
                             </span>
                           ) : saveStatus === 'saved' ? (
                             <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
-                              <Check size={11} /> Guardado
+                              <Check size={11} /> Saved
                             </span>
                           ) : (
                             <span className="flex items-center gap-1 opacity-70">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Auto-guardado
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Auto-save
                             </span>
                           )}
                         </div>
@@ -1943,10 +1943,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                 <button
                   onClick={() => setNotesDrawerOpen(true)}
                   className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200/90 hover:border-neutral-300 shadow-2xs transition-all cursor-pointer"
-                  title="Ver notas y citas de este libro"
+                  title="View notes and quotes for this book"
                 >
                   <QuoteIcon size={13} className="text-neutral-700" />
-                  <span className="hidden md:inline">Notas</span>
+                  <span className="hidden md:inline">Notes</span>
                   {bookQuotes.length + bookNotes.length > 0 && (
                     <span className="text-[9px] sm:text-[10px] bg-neutral-100 text-neutral-800 border border-neutral-200 px-1 sm:px-1.5 py-0.2 rounded-full font-bold">
                       {bookQuotes.length + bookNotes.length}
@@ -1958,7 +1958,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                 <button
                   onClick={() => setIsImmersive(true)}
                   className="p-1.5 rounded-xl text-neutral-700 hover:text-neutral-900 bg-white hover:bg-neutral-50 border border-neutral-200/90 hover:border-neutral-300 shadow-2xs transition-all cursor-pointer"
-                  title="Modo inmersivo a pantalla completa (F)"
+                  title="Fullscreen immersive mode (F)"
                 >
                   <Maximize2 size={15} />
                 </button>
@@ -2021,17 +2021,17 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                   <div className="w-16 h-16 rounded-2xl bg-black/5 dark:bg-white/5 flex items-center justify-center mb-4 text-3xl">
                     📖
                   </div>
-                  <h3 className="text-xl font-bold mb-1">Modo de Lectura y Seguimiento</h3>
+                  <h3 className="text-xl font-bold mb-1">Reading &amp; Tracking Mode</h3>
                   <p className="text-sm opacity-70 max-w-md mb-6 leading-relaxed">
-                    Este libro no tiene un archivo digital adjunto. Puedes registrar tus sesiones de
-                    lectura, citas y notas mientras lees tu copia impresa.
+                    This book has no digital file attached. You can still log reading sessions,
+                    quotes, and notes while reading your print copy.
                   </p>
 
                   <div className="bg-black/5 dark:bg-white/5 p-5 rounded-2xl max-w-sm w-full border border-black/10 dark:border-white/10 text-center">
-                    <p className="text-xs font-semibold mb-2">¿Tienes el archivo EPUB o PDF?</p>
+                    <p className="text-xs font-semibold mb-2">Have an EPUB or PDF file?</p>
                     <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-gray-900 text-white dark:bg-white dark:text-gray-900 rounded-xl text-xs font-medium hover:opacity-90 transition">
                       <Upload size={14} />
-                      <span>{isUploading ? 'Subiendo...' : 'Adjuntar archivo digital'}</span>
+                      <span>{isUploading ? 'Uploading...' : 'Attach digital file'}</span>
                       <input
                         type="file"
                         accept=".epub,.pdf"
@@ -2061,7 +2061,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                   {epubLoading && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-inherit z-20">
                       <div className="w-8 h-8 border-2 border-current border-t-transparent rounded-full animate-spin mb-3" />
-                      <p className="text-xs opacity-70 font-medium">Cargando libro en página {currentPage}...</p>
+                      <p className="text-xs opacity-70 font-medium">Loading book at page {currentPage}...</p>
                     </div>
                   )}
 
@@ -2074,7 +2074,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                         rel="noopener noreferrer"
                         className="px-4 py-2 rounded-xl bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-semibold"
                       >
-                        Descargar o abrir archivo directamente
+                        Download or open file directly
                       </a>
                     </div>
                   ) : (
@@ -2104,13 +2104,13 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               ) : (
                 /* Generic Reader View */
                 <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-                  <p className="text-sm opacity-70 mb-4">Formato no visualizable en este visor estándar.</p>
+                  <p className="text-sm opacity-70 mb-4">This format cannot be previewed in the standard reader.</p>
                   <a
                     href={activeFileUrl}
                     download
                     className="px-4 py-2 rounded-xl bg-gray-900 text-white text-xs font-semibold"
                   >
-                    Descargar archivo
+                    Download file
                   </a>
                 </div>
               )}
@@ -2179,7 +2179,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                     >
                       <div className="flex justify-between items-center opacity-40 text-[11px] font-serif border-b border-current/15 pb-2">
                         <span className="truncate max-w-[200px]">{currentBook.title}</span>
-                        <span>Página {currentPage}</span>
+                        <span>Page {currentPage}</span>
                       </div>
 
                       <div className="space-y-3.5 opacity-20 my-auto">
@@ -2212,7 +2212,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       }}
                     >
                       <div className="flex justify-between items-center opacity-40 text-[11px] font-serif border-b border-current/15 pb-2">
-                        <span>Página {dragOffset < 0 || flipAnimation?.direction === 'next' ? Math.min(totalPages, currentPage + 1) : Math.max(1, currentPage - 1)}</span>
+                        <span>Page {dragOffset < 0 || flipAnimation?.direction === 'next' ? Math.min(totalPages, currentPage + 1) : Math.max(1, currentPage - 1)}</span>
                         <span className="truncate max-w-[200px]">{currentBook.title}</span>
                       </div>
 
@@ -2254,13 +2254,13 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                 >
                   {dragOffset < 0 ? (
                     <>
-                      <span>Página siguiente</span>
+                      <span>Next page</span>
                       <ChevronRight size={14} className="animate-pulse" />
                     </>
                   ) : (
                     <>
                       <ChevronLeft size={14} className="animate-pulse" />
-                      <span>Página anterior</span>
+                      <span>Previous page</span>
                     </>
                   )}
                 </motion.div>
@@ -2305,7 +2305,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
                   <div className="h-4 w-[1px] bg-neutral-200 shrink-0" />
 
-                  {/* Cita button */}
+                  {/* Quote button */}
                   <button
                     type="button"
                     onMouseDown={(e) => {
@@ -2314,13 +2314,13 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                     }}
                     onClick={handleSaveAsQuote}
                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200/80 text-neutral-800 text-xs font-semibold transition active:scale-95 shrink-0 cursor-pointer"
-                    title="Guardar como cita"
+                    title="Save as quote"
                   >
                     <QuoteIcon size={12} className="text-neutral-700" />
-                    <span>Cita</span>
+                    <span>Quote</span>
                   </button>
 
-                  {/* Nota button */}
+                  {/* Note button */}
                   <button
                     type="button"
                     onMouseDown={(e) => {
@@ -2332,10 +2332,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       setNoteModalOpen(true)
                     }}
                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition active:scale-95 shadow-xs shrink-0 cursor-pointer"
-                    title="Añadir nota de lectura"
+                    title="Add reading note"
                   >
                     <FileText size={12} />
-                    <span>Nota</span>
+                    <span>Note</span>
                   </button>
 
                   {/* Dismiss button */}
@@ -2351,7 +2351,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       setSelectionPosition(null)
                     }}
                     className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition shrink-0 ml-0.5 cursor-pointer"
-                    title="Cerrar"
+                    title="Close"
                   >
                     <X size={14} />
                   </button>
@@ -2366,10 +2366,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                 animate={{ opacity: 1, y: 0 }}
                 onClick={() => setIsImmersive(false)}
                 className="absolute top-4 right-4 z-40 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-zinc-800/90 backdrop-blur-md shadow-lg border border-black/10 dark:border-white/10 text-xs font-medium text-neutral-800 dark:text-neutral-200 hover:bg-white flex items-center gap-2 transition cursor-pointer"
-                title="Salir del modo inmersivo (Esc o F)"
+                title="Exit immersive mode (Esc or F)"
               >
                 <Minimize2 size={14} />
-                <span className="hidden sm:inline">Salir de inmersión</span>
+                <span className="hidden sm:inline">Exit immersive</span>
               </motion.button>
             )}
 
@@ -2378,7 +2378,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               onClick={() => triggerPageTurn('prev')}
               disabled={currentPage <= 1}
               className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-white/70 dark:bg-zinc-800/70 hover:bg-white dark:hover:bg-zinc-800 text-neutral-700 dark:text-neutral-200 shadow-md border border-black/5 dark:border-white/10 opacity-0 hover:opacity-100 transition-all duration-200 disabled:opacity-0 disabled:pointer-events-none hover:scale-105 active:scale-95 cursor-pointer"
-              title="Página anterior (←)"
+              title="Previous page (←)"
             >
               <ChevronLeft size={18} />
             </button>
@@ -2387,7 +2387,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               onClick={() => triggerPageTurn('next')}
               disabled={currentPage >= totalPages}
               className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-white/70 dark:bg-zinc-800/70 hover:bg-white dark:hover:bg-zinc-800 text-neutral-700 dark:text-neutral-200 shadow-md border border-black/5 dark:border-white/10 opacity-0 hover:opacity-100 transition-all duration-200 disabled:opacity-0 disabled:pointer-events-none hover:scale-105 active:scale-95 cursor-pointer"
-              title="Página siguiente (→)"
+              title="Next page (→)"
             >
               <ChevronRight size={18} />
             </button>
@@ -2409,12 +2409,12 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               <button
                 onClick={() => triggerPageTurn('prev')}
                 disabled={currentPage <= 1}
-                aria-label="Página anterior"
+                aria-label="Previous page"
                 className="min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-semibold transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
-                title="Página anterior (←)"
+                title="Previous page (←)"
               >
                 <ChevronLeft size={18} />
-                <span className="hidden sm:inline">Anterior</span>
+                <span className="hidden sm:inline">Previous</span>
               </button>
 
               {/* Center Scrubber & Quick Page Indicator */}
@@ -2451,7 +2451,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                         setJumpInputOpen(true)
                       }}
                       className="text-[11px] sm:text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 px-1.5 sm:px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition flex items-center gap-0.5 sm:gap-1 cursor-pointer shrink-0"
-                      title="Haz clic para saltar a una página específica"
+                      title="Click to jump to a specific page"
                     >
                       <span>{currentPage}</span>
                       <span className="opacity-50">/{totalPages}</span>
@@ -2487,9 +2487,9 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                 onClick={() => triggerPageTurn('next')}
                 disabled={currentPage >= totalPages}
                 className="flex items-center gap-1 sm:gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-semibold transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
-                title="Página siguiente (→)"
+                title="Next page (→)"
               >
-                <span className="hidden sm:inline">Siguiente</span>
+                <span className="hidden sm:inline">Next</span>
                 <ChevronRight size={16} />
               </button>
             </footer>
@@ -2513,10 +2513,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                     <div>
                       <h4 className="text-base font-bold flex items-center gap-2">
                         <FileText size={18} className="text-indigo-600 dark:text-indigo-400" />
-                        <span>Nueva Nota de Lectura</span>
+                        <span>New Reading Note</span>
                       </h4>
                       <p className="text-xs text-gray-500 dark:text-zinc-400">
-                        {currentBook.title} • Página {currentPage}
+                        {currentBook.title} • Page {currentPage}
                       </p>
                     </div>
                     <button
@@ -2530,19 +2530,19 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                   <div className="flex-1 overflow-y-auto space-y-3 sm:space-y-4 pr-1">
                     {selectedText && (
                       <div className="p-3 bg-neutral-100 dark:bg-zinc-800/80 border border-neutral-200 dark:border-zinc-700/60 rounded-xl text-xs text-neutral-800 dark:text-zinc-200 italic leading-relaxed">
-                        «{selectedText}»
+                        “{selectedText}”
                       </div>
                     )}
 
                     <div>
                       <label className="block text-xs font-semibold mb-1 text-gray-700 dark:text-zinc-300">
-                        Tus impresiones o pensamientos:
+                        Your thoughts or reflections:
                       </label>
                       <textarea
                         value={noteInput}
                         onChange={(e) => setNoteInput(e.target.value)}
                         rows={4}
-                        placeholder="¿Qué te hizo pensar este fragmento o escena? Anota aquí tus reflexiones..."
+                        placeholder="What did this passage make you think of? Write your notes here..."
                         className="w-full text-sm border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
                         autoFocus
                       />
@@ -2554,14 +2554,14 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       onClick={() => setNoteModalOpen(false)}
                       className="px-4 py-2 text-xs font-medium text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-xl transition cursor-pointer"
                     >
-                      Cancelar
+                      Cancel
                     </button>
                     <button
                       onClick={handleSaveNote}
                       disabled={!noteInput.trim()}
                       className="px-4 py-2 text-xs font-semibold bg-gray-900 text-white dark:bg-white dark:text-gray-900 hover:opacity-90 disabled:opacity-40 rounded-xl transition shadow-sm cursor-pointer"
                     >
-                      Guardar Nota
+                      Save Note
                     </button>
                   </div>
                 </motion.div>
@@ -2587,7 +2587,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                   {/* Drawer Header */}
                   <div className="p-4 border-b border-gray-100 dark:border-zinc-800 flex items-center justify-between">
                     <div>
-                      <h4 className="font-bold text-sm">Anotaciones del Libro</h4>
+                      <h4 className="font-bold text-sm">Book Annotations</h4>
                       <p className="text-[11px] text-gray-500 dark:text-zinc-400 truncate max-w-[280px]">
                         {currentBook.title}
                       </p>
@@ -2611,7 +2611,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       }`}
                     >
                       <QuoteIcon size={13} className="text-amber-500" />
-                      <span>Citas ({bookQuotes.length})</span>
+                      <span>Quotes ({bookQuotes.length})</span>
                     </button>
                     <button
                       onClick={() => setDrawerTab('notes')}
@@ -2622,7 +2622,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       }`}
                     >
                       <FileText size={13} className="text-indigo-500" />
-                      <span>Notas ({bookNotes.length})</span>
+                      <span>Notes ({bookNotes.length})</span>
                     </button>
                   </div>
 
@@ -2633,9 +2633,9 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                         {bookQuotes.length === 0 ? (
                           <div className="py-12 text-center text-gray-400 space-y-2">
                             <QuoteIcon size={24} className="mx-auto opacity-30 text-amber-500" />
-                            <p className="text-xs">No hay citas guardadas en este libro.</p>
+                            <p className="text-xs">No quotes saved for this book.</p>
                             <p className="text-[11px] opacity-70">
-                              Selecciona texto en el libro y pulsa &quot;Guardar Cita&quot;.
+                              Select text in the book and tap &quot;Quote&quot;.
                             </p>
                           </div>
                         ) : (
@@ -2645,14 +2645,14 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                               className="group p-3 rounded-xl bg-gray-50 dark:bg-zinc-800/60 border border-gray-100 dark:border-zinc-800/80 relative text-xs space-y-2 hover:shadow-sm transition"
                             >
                               <p className="italic text-gray-800 dark:text-zinc-200 leading-relaxed">
-                                «{q.text}»
+                                “{q.text}”
                               </p>
                               <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1 border-t border-black/5 dark:border-white/5">
-                                <span>Pág. {q.page || '—'}</span>
+                                <span>Page {q.page || '—'}</span>
                                 <button
                                   onClick={() => deleteQuote(q.id)}
                                   className="text-gray-400 hover:text-red-500 opacity-60 sm:opacity-0 sm:group-hover:opacity-100 transition p-1.5 sm:p-1 cursor-pointer touch-manipulation"
-                                  title="Eliminar cita"
+                                  title="Delete quote"
                                 >
                                   <Trash2 size={13} />
                                 </button>
@@ -2668,9 +2668,9 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                         {bookNotes.length === 0 ? (
                           <div className="py-12 text-center text-gray-400 space-y-2">
                             <FileText size={24} className="mx-auto opacity-30 text-indigo-500" />
-                            <p className="text-xs">No hay notas guardadas en este libro.</p>
+                            <p className="text-xs">No notes saved for this book.</p>
                             <p className="text-[11px] opacity-70">
-                              Selecciona texto y pulsa &quot;Crear Nota&quot; para plasmar tus pensamientos.
+                              Select text and tap &quot;Note&quot; to record your thoughts.
                             </p>
                           </div>
                         ) : (
@@ -2683,11 +2683,11 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                                 {n.text}
                               </p>
                               <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1 border-t border-black/5 dark:border-white/5">
-                                <span>Pág. {n.page || '—'}</span>
+                                <span>Page {n.page || '—'}</span>
                                 <button
                                   onClick={() => deleteNote(n.id)}
                                   className="text-gray-400 hover:text-red-500 opacity-60 sm:opacity-0 sm:group-hover:opacity-100 transition p-1.5 sm:p-1 cursor-pointer touch-manipulation"
-                                  title="Eliminar nota"
+                                  title="Delete note"
                                 >
                                   <Trash2 size={13} />
                                 </button>
@@ -2735,7 +2735,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             )}
           </AnimatePresence>
 
-          {/* Modal de Validación de Inactividad (5 minutos) */}
+          {/* Inactivity Validation Modal (5 minutes) */}
           <AnimatePresence>
             {inactivityModalOpen && (
               <div
@@ -2759,10 +2759,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       id="inactivity-dialog-title"
                       className="text-base font-bold text-neutral-900 dark:text-white"
                     >
-                      ¿Sigues leyendo?
+                      Still reading?
                     </h3>
                     <p className="text-xs text-neutral-600 dark:text-zinc-400 leading-relaxed px-1">
-                      Llevas un tiempo en esta página. ¿Quieres continuar registrando tu tiempo de lectura?
+                      You have been on this page for a while. Do you want to keep tracking your reading time?
                     </p>
                   </div>
                   <div className="flex flex-col gap-2 pt-2">
@@ -2770,13 +2770,13 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       onClick={handleContinueReading}
                       className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs transition shadow-xs cursor-pointer active:scale-[0.98]"
                     >
-                      Sí, continúo
+                      Yes, keep reading
                     </button>
                     <button
                       onClick={handleExitFromInactivity}
                       className="w-full py-2.5 px-4 rounded-xl border border-neutral-200 dark:border-zinc-800 hover:bg-neutral-100 dark:hover:bg-zinc-800 text-neutral-700 dark:text-zinc-300 font-semibold text-xs transition cursor-pointer active:scale-[0.98]"
                     >
-                      No, salir
+                      No, exit
                     </button>
                   </div>
                 </motion.div>

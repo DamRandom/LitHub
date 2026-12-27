@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Lithub',
     short_name: 'Lithub',
-    description: 'Biblioteca personal y lector digital.',
+    description: 'Personal library and digital book reader.',
     start_url: '/',
     scope: '/',
     display: 'standalone',

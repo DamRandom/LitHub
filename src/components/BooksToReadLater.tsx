@@ -47,12 +47,12 @@ export default function BooksToReadLater() {
                 <h2 className="font-serif md:font-sans text-xl md:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">
                   Want to Read
                 </h2>
-                <span className="text-xs font-medium bg-[#F6F2EE] md:bg-neutral-900/5 text-[#81766D] md:text-neutral-700 px-2.5 py-0.5 rounded-full border border-[#EAE4DE] md:border-neutral-200/60">
+                <span className="hidden md:inline-block text-xs font-medium bg-neutral-900/5 text-neutral-700 px-2.5 py-0.5 rounded-full border border-neutral-200/60">
                   {pendingBooks.length}
                 </span>
               </div>
               <p className="text-[13px] text-[#81766D] md:text-neutral-500 mt-0.5">
-                Libros pendientes en tu lista
+                Books waiting on your reading list
               </p>
             </div>
             <button
@@ -61,26 +61,28 @@ export default function BooksToReadLater() {
               className="min-h-[42px] md:min-h-[40px] flex items-center gap-1.5 bg-[#F6F2EE] md:bg-neutral-900 md:hover:bg-neutral-800 active:bg-[#EFE9E2] text-[#38312B] md:text-white border border-[#EAE4DE] md:border-transparent px-3.5 md:px-4 py-2 rounded-xl text-[13px] font-medium md:font-semibold transition-all cursor-pointer flex-shrink-0"
             >
               <Plus size={15} className="text-[#81766D] md:text-white" />
-              <span>Añadir</span>
+              <span>Add</span>
             </button>
           </div>
 
           {pendingBooks.length === 0 ? (
             <div className="lithub-card rounded-2xl sm:rounded-3xl p-6 sm:p-10 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-700 border border-amber-500/20 flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#F6F2EE] md:bg-amber-500/10 text-[#81766D] md:text-amber-700 border border-[#EAE4DE] md:border-amber-500/20 flex items-center justify-center mx-auto mb-3">
                 <BookOpen size={22} className="stroke-[1.75]" />
               </div>
-              <h3 className="text-base font-bold text-neutral-900">No hay libros pendientes</h3>
-              <p className="text-[13px] text-neutral-500 max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
-                Añade los libros físicos o digitales que planeas leer próximamente.
+              <h3 className="font-serif md:font-sans text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900">
+                No books waiting yet
+              </h3>
+              <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
+                Add physical or digital books you plan to read next.
               </p>
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 bg-neutral-900 text-white rounded-xl text-sm font-semibold hover:bg-neutral-800 transition cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-sm font-medium md:font-semibold hover:bg-neutral-800 transition cursor-pointer"
               >
                 <Plus size={16} />
-                <span>Añadir a lista</span>
+                <span>Add book</span>
               </button>
             </div>
           ) : (
@@ -127,10 +129,9 @@ export default function BooksToReadLater() {
                       <button
                         type="button"
                         onClick={() => openReader(book)}
-                        className="w-full min-h-[40px] py-2 px-3 bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        className="w-full min-h-[40px] py-2 px-3 bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] rounded-xl text-xs font-medium flex items-center justify-center transition cursor-pointer"
                       >
-                        <Play size={11} fill="currentColor" />
-                        <span>Leer</span>
+                        Read
                       </button>
                     </div>
                   ))}
@@ -142,7 +143,7 @@ export default function BooksToReadLater() {
                     onClick={() => setOpen(true)}
                     className="w-full min-h-[44px] py-2.5 px-4 bg-[#FFFFFF] border border-[#EAE4DE] text-[#38312B] rounded-xl text-sm font-medium flex items-center justify-center gap-1.5 active:bg-[#F6F2EE] transition cursor-pointer"
                   >
-                    <span>Ver todos ({pendingBooks.length})</span>
+                    <span>View all ({pendingBooks.length})</span>
                     <ChevronRight size={16} className="text-[#81766D]" />
                   </button>
                 )}
@@ -183,7 +184,7 @@ export default function BooksToReadLater() {
                           className="w-full py-1.5 px-2 bg-white text-neutral-900 rounded-xl text-xs font-bold shadow-md flex items-center justify-center gap-1.5 hover:bg-neutral-100 transition hover:scale-[1.02]"
                         >
                           <Play size={12} fill="currentColor" />
-                          <span>Leer</span>
+                          <span>Read</span>
                         </button>
                         <button
                           type="button"
@@ -193,7 +194,7 @@ export default function BooksToReadLater() {
                           }}
                           className="w-full py-1.5 px-2 bg-white/20 hover:bg-white/30 text-white rounded-xl text-xs font-medium border border-white/20 transition"
                         >
-                          Detalles
+                          Details
                         </button>
                       </div>
                     </div>
@@ -207,7 +208,7 @@ export default function BooksToReadLater() {
                       type="button"
                       onClick={() => setOpen(true)}
                       className="absolute right-2 top-1/2 -translate-y-1/2 bg-neutral-900 text-white hover:bg-neutral-800 p-2.5 rounded-full shadow-lg transition-transform hover:scale-105 z-10 cursor-pointer"
-                      aria-label="Ver todos los libros pendientes"
+                      aria-label="View all books to read"
                     >
                       <ChevronRight size={18} />
                     </button>
@@ -236,7 +237,7 @@ export default function BooksToReadLater() {
                   type="button"
                   onClick={closeModal}
                   className="absolute top-3 right-3 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition cursor-pointer"
-                  aria-label="Cerrar"
+                  aria-label="Close"
                 >
                   <X size={20} />
                 </button>
@@ -284,10 +285,9 @@ export default function BooksToReadLater() {
                             closeModal()
                             openReader(book)
                           }}
-                          className="w-full min-h-[38px] py-1.5 bg-neutral-900 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1"
+                          className="w-full min-h-[38px] py-1.5 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-xs font-medium md:font-semibold flex items-center justify-center"
                         >
-                          <Play size={11} fill="currentColor" />
-                          <span>Leer ahora</span>
+                          Read
                         </button>
                       </div>
                     ))}

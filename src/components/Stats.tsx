@@ -53,7 +53,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
       <header className="flex items-center justify-between gap-3">
         {embeddedInTabs ? (
           <>
-            <p className="md:hidden text-[13px] text-[#81766D]">Resumen de lectura</p>
+            <p className="md:hidden text-[13px] text-[#81766D]">Reading summary</p>
             <div className="hidden md:block">
               <h2 className="text-2xl font-bold text-neutral-900 tracking-tight">Statistics</h2>
               <p className="text-neutral-500 text-[13px] mt-0.5">Your reading progress &amp; milestones</p>
