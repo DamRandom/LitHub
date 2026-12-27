@@ -20,7 +20,7 @@ interface AppContextValue {
   clearSaveError: () => void
   refresh: () => Promise<void>
   addBook: (book: Omit<Book, 'id' | 'addedAt'>) => Promise<Book | null>
-  updateBook: (id: string, updates: Partial<Book>) => Promise<void>
+  updateBook: (id: string, updates: Partial<Book>) => Promise<{ ok: boolean; error?: string }>
   deleteBook: (id: string) => Promise<void>
   addCollection: (name: string, description?: string, coverColor?: string) => Promise<Collection | null>
   updateCollection: (id: string, updates: Partial<Collection>) => Promise<void>
@@ -176,7 +176,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const updateBook = async (id: string, updates: Partial<Book>) => {
+  const updateBook = async (
+    id: string,
+    updates: Partial<Book>
+  ): Promise<{ ok: boolean; error?: string }> => {
     if (isGuest) {
       setData((prev) => {
         const updated = {
@@ -188,28 +191,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
         persistGuestData(updated)
         return updated
       })
-      return
+      return { ok: true }
     }
 
     try {
-      setData((prev) => ({
-        ...prev,
-        books: prev.books.map((b) => (b.id === id ? { ...b, ...updates } : b)),
-      }))
       const res = await fetch(`/api/books/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates),
       })
+      const result = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}))
-        reportSaveError(errBody.message || 'Failed to save book changes.')
+        const errMsg = result.message || 'Failed to save book changes.'
+        reportSaveError(errMsg)
         await refresh()
+        return { ok: false, error: errMsg }
       }
+      setData((prev) => ({
+        ...prev,
+        books: prev.books.map((b) =>
+          b.id === id
+            ? {
+                ...b,
+                ...updates,
+                ...(result.book ? result.book : {}),
+              }
+            : b
+        ),
+      }))
+      return { ok: true }
     } catch (error) {
       console.error('Error updating book:', error)
-      reportSaveError('Network error while saving book changes.')
+      const errMsg = 'Network error while saving book changes.'
+      reportSaveError(errMsg)
       await refresh()
+      return { ok: false, error: errMsg }
     }
   }
 

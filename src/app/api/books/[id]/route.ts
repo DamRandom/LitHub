@@ -177,10 +177,13 @@ export async function PUT(
     }
 
     if (payload.dateStarted !== undefined) {
-      updateData.dateStarted =
-        typeof payload.dateStarted === 'string' && payload.dateStarted.trim()
-          ? payload.dateStarted.trim().slice(0, 30)
-          : null
+      if (payload.dateStarted === null || payload.dateStarted === '') {
+        updateData.dateStarted = null
+      } else if (typeof payload.dateStarted === 'string' && isValidIsoDateString(payload.dateStarted.trim())) {
+        updateData.dateStarted = payload.dateStarted.trim().slice(0, 30)
+      } else {
+        return NextResponse.json({ success: false, message: 'Invalid started date.' }, { status: 400 })
+      }
     }
 
     if (payload.dateFinished !== undefined) {

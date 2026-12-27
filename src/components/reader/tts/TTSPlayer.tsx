@@ -113,7 +113,7 @@ export default function TTSPlayer({
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 50, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-        className="fixed bottom-14 sm:bottom-16 left-1/2 -translate-x-1/2 z-[115] w-[calc(100%-1.25rem)] max-w-xl select-none"
+        className="fixed bottom-[112px] md:bottom-16 left-1/2 -translate-x-1/2 z-[115] w-[calc(100%-1.25rem)] max-w-xl select-none"
       >
         <div className="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-2xl rounded-2xl sm:rounded-3xl p-1.5 sm:p-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.18)] border border-neutral-200/90 dark:border-zinc-800 ring-1 ring-black/5 flex items-center justify-between gap-1 sm:gap-2">
           {/* Left: Play / Pause button & Integrated Anterior/Siguiente controls */}

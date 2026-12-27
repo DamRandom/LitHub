@@ -372,3 +372,135 @@ describe('HTTP Runtime Integration: File Uploads & Private File Access Control',
     assert.equal(unauthGet.status, 401)
   })
 })
+
+describe('HTTP Runtime Integration: Full Book Metadata Editing & Safety', () => {
+  beforeEach(() => {
+    __resetMockDb()
+    __clearTestCookies()
+    resetRateLimitStore()
+  })
+
+  it('updates bibliographic metadata while preserving progress, file, and relations, and enforces validation & ownership', async () => {
+    const owner = await registerUser('metaOwner', 'PasswordA123!', '10.0.4.1')
+    const attacker = await registerUser('metaAttacker', 'PasswordB123!', '10.0.4.2')
+
+    actAs(owner.token)
+    const col1Res = await collectionsPOST(
+      jsonReq('http://localhost/api/collections', 'POST', { name: 'Blood and Moonlight' })
+    )
+    const col1 = (await col1Res.json()).collection
+
+    const bookRes = await booksPOST(
+      jsonReq('http://localhost/api/books', 'POST', {
+        title: 'Silence and Shadow',
+        author: 'Erin Beaty',
+        pages: 464,
+        format: 'epub',
+        fileUrl: '/api/files/metaOwner/books/sample.epub',
+        description: 'Initial synopsis',
+        tags: ['fantasy'],
+      })
+    )
+    assert.equal(bookRes.status, 201)
+    const book = (await bookRes.json()).book
+
+    // Seed reading progress, lastCfi, note, quote, and session
+    await bookByIdPUT(
+      jsonReq('http://localhost', 'PUT', {
+        status: 'reading',
+        progress: 41,
+        lastCfi: 'epubcfi(/6/12!/4/2/1:0)',
+        dateStarted: '2026-12-26',
+      }),
+      { params: Promise.resolve({ id: book.id }) }
+    )
+    await notesPOST(jsonReq('http://localhost/api/notes', 'POST', { bookId: book.id, text: 'Keep this note' }))
+    await quotesPOST(jsonReq('http://localhost/api/quotes', 'POST', { bookId: book.id, text: 'Keep this quote' }))
+    await sessionsPOST(jsonReq('http://localhost/api/sessions', 'POST', { bookId: book.id, minutes: 25, pagesRead: 20 }))
+
+    // Attacker cannot edit owner's book (404)
+    actAs(attacker.token)
+    const attackerEdit = await bookByIdPUT(
+      jsonReq('http://localhost', 'PUT', { title: 'Tampered Title' }),
+      { params: Promise.resolve({ id: book.id }) }
+    )
+    assert.equal(attackerEdit.status, 404)
+
+    // Attacker creates a collection; owner cannot attach attacker's collection (403)
+    const colAttackerRes = await collectionsPOST(
+      jsonReq('http://localhost/api/collections', 'POST', { name: 'Attacker Col' })
+    )
+    const colAttacker = (await colAttackerRes.json()).collection
+
+    actAs(owner.token)
+    const foreignColEdit = await bookByIdPUT(
+      jsonReq('http://localhost', 'PUT', { sagaId: colAttacker.id }),
+      { params: Promise.resolve({ id: book.id }) }
+    )
+    assert.equal(foreignColEdit.status, 403)
+
+    // Validation rejections: empty title, empty author, invalid pages, invalid dateStarted
+    assert.equal(
+      (await bookByIdPUT(jsonReq('http://localhost', 'PUT', { title: '   ' }), { params: Promise.resolve({ id: book.id }) })).status,
+      400
+    )
+    assert.equal(
+      (await bookByIdPUT(jsonReq('http://localhost', 'PUT', { author: '' }), { params: Promise.resolve({ id: book.id }) })).status,
+      400
+    )
+    assert.equal(
+      (await bookByIdPUT(jsonReq('http://localhost', 'PUT', { pages: -10 }), { params: Promise.resolve({ id: book.id }) })).status,
+      400
+    )
+    assert.equal(
+      (await bookByIdPUT(jsonReq('http://localhost', 'PUT', { dateStarted: 'not-a-date' }), { params: Promise.resolve({ id: book.id }) })).status,
+      400
+    )
+
+    // Full valid bibliographic edit (including forged usuario/id which must be ignored)
+    const editRes = await bookByIdPUT(
+      jsonReq('http://localhost', 'PUT', {
+        id: 'forged-id',
+        usuario: 'metaAttacker',
+        title: 'Silence and Shadow (Revised)',
+        author: 'Erin Beaty',
+        description: 'Updated synopsis for edition.',
+        sagaId: col1.id,
+        tags: ['fantasy', 'mystery', 'ya'],
+        pages: 480,
+        publisher: 'Macmillan',
+        isbn: '978-1250000000',
+        language: 'en',
+        dateStarted: '2026-12-20',
+      }),
+      { params: Promise.resolve({ id: book.id }) }
+    )
+    assert.equal(editRes.status, 200)
+    const updated = (await editRes.json()).book
+    assert.equal(updated.id, book.id)
+    assert.equal(updated.usuario, 'metaOwner')
+    assert.equal(updated.title, 'Silence and Shadow (Revised)')
+    assert.equal(updated.description, 'Updated synopsis for edition.')
+    assert.equal(updated.sagaId, col1.id)
+    assert.deepEqual(updated.tags, ['fantasy', 'mystery', 'ya'])
+    assert.equal(updated.pages, 480)
+    assert.equal(updated.publisher, 'Macmillan')
+    assert.equal(updated.isbn, '978-1250000000')
+    assert.equal(updated.language, 'en')
+    assert.equal(updated.dateStarted, '2026-12-20')
+
+    // Verify unmodified fields & relations are preserved via GET /api/books/[id]
+    const fetchedRes = await bookByIdGET(new Request('http://localhost'), {
+      params: Promise.resolve({ id: book.id }),
+    })
+    assert.equal(fetchedRes.status, 200)
+    const fetched = (await fetchedRes.json()).book
+    assert.equal(fetched.format, 'epub')
+    assert.equal(fetched.fileUrl, '/api/files/metaOwner/books/sample.epub')
+    assert.equal(fetched.progress, 41)
+    assert.equal(fetched.lastCfi, 'epubcfi(/6/12!/4/2/1:0)')
+    assert.equal(fetched.notes.length, 1)
+    assert.equal(fetched.quotes.length, 1)
+    assert.equal(fetched.sessions.length, 1)
+  })
+})

@@ -177,6 +177,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
   const [jumpInputOpen, setJumpInputOpen] = useState(false)
   const [jumpInputVal, setJumpInputVal] = useState('')
   const settingsRef = useRef<HTMLDivElement>(null)
+  const mobileSettingsRef = useRef<HTMLDivElement>(null)
 
   // Touch swipe & page turn animation state
   const [dragOffset, setDragOffset] = useState<number>(0)
@@ -209,7 +210,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
   useEffect(() => {
     if (!settingsOpen) return
     const handleClickOutside = (e: MouseEvent) => {
-      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      const inDesktop = settingsRef.current?.contains(target)
+      const inMobile = mobileSettingsRef.current?.contains(target)
+      if (!inDesktop && !inMobile) {
         setSettingsOpen(false)
       }
     }
@@ -274,7 +278,53 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           // Always append to head so it wins over epub.js dynamic stylesheets
           doc.head?.appendChild(styleTag)
         }
-        styleTag.textContent = `
+        const isMobileDoc = typeof window !== 'undefined' && window.innerWidth < 768
+        styleTag.textContent = isMobileDoc
+          ? `
+          html {
+            margin: 0 !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+            background-color: ${bg} !important;
+            color: ${color} !important;
+          }
+          body {
+            box-sizing: border-box !important;
+            background-color: ${bg} !important;
+            background: ${bg} !important;
+            color: ${color} !important;
+            font-family: Georgia, "Times New Roman", serif !important;
+            padding-top: 16px !important;
+            padding-bottom: 16px !important;
+            padding-left: 20px !important;
+            padding-right: 20px !important;
+          }
+          *, *::before, *::after {
+            color: ${color} !important;
+            max-width: 100% !important;
+          }
+          p, span, div, h1, h2, h3, h4, h5, h6, li, blockquote, dd, dt, em, strong, b, i, section, article {
+            background-color: transparent !important;
+            color: ${color} !important;
+          }
+          p {
+            line-height: 1.68 !important;
+            margin-bottom: 0.9em !important;
+            hyphens: auto !important;
+            -webkit-hyphens: auto !important;
+            word-break: break-word !important;
+          }
+          img, svg, image {
+            max-width: 100% !important;
+            max-height: 100% !important;
+            height: auto !important;
+            object-fit: contain !important;
+          }
+          a, a:link, a:visited {
+            color: ${linkColor} !important;
+          }
+        `
+          : `
           html {
             width: 100% !important;
             height: 100% !important;
@@ -1270,27 +1320,41 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
         const containerWidth = viewerRef.current.clientWidth || undefined
         const containerHeight = viewerRef.current.clientHeight || undefined
+        const initialIsMobile = typeof window !== 'undefined' && window.innerWidth < 768
 
         const rendition = epubBook.renderTo(viewerRef.current, {
           width: containerWidth || '100%',
           height: containerHeight || '100%',
           flow: 'paginated',
-          spread: 'auto',
+          manager: 'default',
+          spread: initialIsMobile ? 'none' : 'auto',
           minSpreadWidth: 860,
         })
         epubRenditionRef.current = rendition
 
-        // Re-calculate layout columns dynamically on container resize
+        try {
+          rendition.spread(initialIsMobile ? 'none' : 'auto', 860)
+        } catch {}
+
+        // Re-calculate layout columns & single/double spread dynamically on container resize
         let lastWidth = containerWidth || 0
         let lastHeight = containerHeight || 0
+        let lastIsMobile = initialIsMobile
 
         const handleResize = (w: number, h: number) => {
           if (!isMounted || !epubRenditionRef.current) return
-          if (w > 50 && h > 50 && (w !== lastWidth || h !== lastHeight)) {
+          const nowIsMobile = typeof window !== 'undefined' && window.innerWidth < 768
+          const crossedBreakpoint = nowIsMobile !== lastIsMobile
+          if (w > 50 && h > 50 && (w !== lastWidth || h !== lastHeight || crossedBreakpoint)) {
             lastWidth = w
             lastHeight = h
+            lastIsMobile = nowIsMobile
             try {
+              if (crossedBreakpoint) {
+                epubRenditionRef.current.spread(nowIsMobile ? 'none' : 'auto', 860)
+              }
               epubRenditionRef.current.resize(w, h)
+              applyThemeToRendition(themeRef.current)
             } catch (e) {
               console.warn('Rendition resize error:', e)
             }
@@ -1719,11 +1783,57 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               : 'bg-white text-gray-900'
           }`}
         >
-          {/* Streamlined, Minimal Header */}
+          {/* MOBILE MINIMAL HEADER (< md): Title + Author on left, Close on top-right */}
           {!isImmersive && (
             <header
               style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))' }}
-              className={`px-3 sm:px-6 pb-2 sm:py-2.5 border-b flex items-center justify-between gap-2 sm:gap-3 z-30 transition-colors shrink-0 ${
+              className={`md:hidden px-4 pb-2.5 border-b flex items-center justify-between gap-3 z-30 transition-colors shrink-0 ${
+                theme === 'dark'
+                  ? 'bg-zinc-950/90 border-zinc-800 text-zinc-100'
+                  : theme === 'sepia'
+                  ? 'bg-[#f4e4c2]/90 border-[#ecd9b5] text-[#5f4b32]'
+                  : 'bg-[#FBF9F7]/95 border-[#EAE4DE] text-[#38312B]'
+              } backdrop-blur-md`}
+            >
+              <div className="min-w-0 flex-1">
+                <h3 className="font-serif text-[16px] font-semibold truncate leading-snug">
+                  {currentBook.title}
+                </h3>
+                <p
+                  className={`text-[12.5px] truncate leading-tight mt-0.5 ${
+                    theme === 'dark'
+                      ? 'text-zinc-400'
+                      : theme === 'sepia'
+                      ? 'text-[#7c6548]'
+                      : 'text-[#81766D]'
+                  }`}
+                >
+                  {currentBook.author}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleModalClose}
+                aria-label="Close reader"
+                className={`min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl transition cursor-pointer shrink-0 ${
+                  theme === 'dark'
+                    ? 'text-zinc-400 active:bg-white/10 active:text-white'
+                    : theme === 'sepia'
+                    ? 'text-[#7c6548] active:bg-black/5'
+                    : 'text-[#81766D] active:bg-[#EFE9E2] active:text-[#38312B]'
+                }`}
+                title="Close reader (Esc)"
+              >
+                <X size={20} />
+              </button>
+            </header>
+          )}
+
+          {/* DESKTOP HEADER (>= md) — Preserved */}
+          {!isImmersive && (
+            <header
+              style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))' }}
+              className={`hidden md:flex px-6 py-2.5 border-b items-center justify-between gap-3 z-30 transition-colors shrink-0 ${
                 theme === 'dark'
                   ? 'bg-zinc-950/80 border-zinc-800'
                   : theme === 'sepia'
@@ -2081,7 +2191,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                     <div className="w-full h-full flex-1 min-h-0 flex flex-col overflow-hidden">
                       <div
                         ref={viewerRef}
-                        className={`w-full h-full flex-1 min-h-0 max-w-5xl mx-auto px-1 sm:px-4 md:px-8 overflow-hidden select-text transition-colors duration-200 ${
+                        className={`w-full h-full flex-1 min-h-0 max-w-5xl mx-auto px-0 md:px-8 overflow-hidden select-text transition-colors duration-200 ${
                           theme === 'dark'
                             ? 'bg-zinc-900 text-zinc-100'
                             : theme === 'sepia'
@@ -2393,11 +2503,322 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             </button>
           </main>
 
-          {/* Streamlined Bottom Bar: Clean Navigation & Progress */}
+          {/* MOBILE BOTTOM BAR (< md): Row 1 Progress + Row 2 Reading Controls (Font, TTS, Quotes, Fullscreen) */}
           {!isImmersive && (
             <footer
               style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))' }}
-              className={`px-3 sm:px-6 pt-2 sm:py-2.5 border-t flex items-center justify-between gap-2 sm:gap-4 z-30 transition-colors shrink-0 ${
+              className={`md:hidden border-t flex flex-col z-30 transition-colors shrink-0 relative ${
+                theme === 'dark'
+                  ? 'bg-zinc-950/95 border-zinc-800 text-zinc-100'
+                  : theme === 'sepia'
+                  ? 'bg-[#f4e4c2]/95 border-[#ecd9b5] text-[#5f4b32]'
+                  : 'bg-[#FBF9F7]/95 border-[#EAE4DE] text-[#38312B]'
+              } backdrop-blur-md`}
+            >
+              {/* Mobile Settings Popover (anchored above bottom bar) */}
+              <AnimatePresence>
+                {settingsOpen && (
+                  <motion.div
+                    ref={mobileSettingsRef}
+                    initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 10, scale: 0.98 }}
+                    transition={{ duration: 0.16, ease: 'easeOut' }}
+                    className="absolute bottom-full mb-2 left-3 right-3 bg-[#FFFFFF] dark:bg-zinc-900 border border-[#EAE4DE] dark:border-zinc-800 rounded-2xl shadow-[0_12px_32px_rgba(56,49,43,0.14)] p-4 z-50 space-y-4 text-[#38312B] dark:text-neutral-100"
+                  >
+                    <div>
+                      <span className="text-[10px] font-bold text-[#81766D] dark:text-neutral-400 uppercase tracking-wider block mb-2">
+                        Visual theme
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setTheme('light')}
+                          className={`flex items-center justify-center gap-1.5 min-h-[40px] py-2 px-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                            theme === 'light'
+                              ? 'bg-[#38312B] text-[#FBF9F7] border-[#38312B]'
+                              : 'bg-white text-[#38312B] border-[#EAE4DE]'
+                          }`}
+                        >
+                          <Sun size={13} />
+                          <span>Light</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTheme('sepia')}
+                          className={`flex items-center justify-center gap-1.5 min-h-[40px] py-2 px-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                            theme === 'sepia'
+                              ? 'bg-[#5f4b32] text-[#fbf0d9] border-[#5f4b32]'
+                              : 'bg-[#fbf0d9] text-[#5f4b32] border-[#ecd9b5]'
+                          }`}
+                        >
+                          <BookOpen size={13} />
+                          <span>Sepia</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTheme('dark')}
+                          className={`flex items-center justify-center gap-1.5 min-h-[40px] py-2 px-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                            theme === 'dark'
+                              ? 'bg-zinc-100 text-zinc-900 border-zinc-100'
+                              : 'bg-zinc-800 text-zinc-200 border-zinc-700'
+                          }`}
+                        >
+                          <Moon size={13} />
+                          <span>Dark</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {isEpub && (
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-[10px] font-bold text-[#81766D] dark:text-neutral-400 uppercase tracking-wider">
+                            Font size
+                          </span>
+                          <span className="text-xs font-mono font-bold text-[#38312B] dark:text-neutral-300">
+                            {fontSize}%
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 bg-[#F6F2EE] dark:bg-zinc-800 p-1 rounded-xl">
+                          <button
+                            type="button"
+                            onClick={() => setFontSize((s) => Math.max(70, s - 10))}
+                            className="flex-1 min-h-[38px] py-1.5 rounded-lg active:bg-white dark:active:bg-zinc-700 transition flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+                          >
+                            <ZoomOut size={13} />
+                            <span>A-</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFontSize(100)}
+                            className="px-3 min-h-[38px] text-[11px] font-semibold text-[#81766D] cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFontSize((s) => Math.min(180, s + 10))}
+                            className="flex-1 min-h-[38px] py-1.5 rounded-lg active:bg-white dark:active:bg-zinc-700 transition flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+                          >
+                            <ZoomIn size={13} />
+                            <span>A+</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="pt-2 border-t border-[#F0EAE4] dark:border-zinc-800 flex items-center justify-between text-[11px] text-[#81766D] dark:text-zinc-400">
+                      <span className="font-mono font-medium text-[#38312B] dark:text-zinc-200 flex items-center gap-1.5">
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            inactivityModalOpen ? 'bg-neutral-400' : 'bg-emerald-500 animate-pulse'
+                          }`}
+                        />
+                        {formatTime(secondsRead)}
+                      </span>
+                      {saveStatus === 'saving' ? (
+                        <span className="flex items-center gap-1 text-indigo-500 font-medium">
+                          <Loader2 size={11} className="animate-spin" /> Saving...
+                        </span>
+                      ) : saveStatus === 'saved' ? (
+                        <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                          <Check size={11} /> Saved
+                        </span>
+                      ) : (
+                        <span>Auto-save</span>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Row 1: Progress & Page Navigation */}
+              <div className="px-2.5 pt-1.5 pb-1 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => triggerPageTurn('prev')}
+                  disabled={currentPage <= 1}
+                  aria-label="Previous page"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer shrink-0 active:bg-black/5 dark:active:bg-white/10"
+                >
+                  <ChevronLeft size={19} />
+                </button>
+
+                <div className="flex-1 min-w-0 flex items-center gap-2">
+                  <div className="relative shrink-0">
+                    {jumpInputOpen ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          const p = parseInt(jumpInputVal)
+                          if (!isNaN(p)) {
+                            handlePageChange(p)
+                          }
+                          setJumpInputOpen(false)
+                        }}
+                      >
+                        <input
+                          type="number"
+                          min={1}
+                          max={totalPages}
+                          autoFocus
+                          value={jumpInputVal}
+                          onChange={(e) => setJumpInputVal(e.target.value)}
+                          onBlur={() => setJumpInputOpen(false)}
+                          className="w-12 text-center py-0.5 px-1 rounded-lg border border-[#EAE4DE] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-mono font-semibold focus:outline-none"
+                        />
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setJumpInputVal(String(currentPage))
+                          setJumpInputOpen(true)
+                        }}
+                        className="text-[12px] font-medium tabular-nums px-1.5 py-1 rounded-lg active:bg-black/5 dark:active:bg-white/10 cursor-pointer shrink-0"
+                        title="Jump to page"
+                      >
+                        <span>{currentPage}</span>
+                        <span className="opacity-55">/{totalPages}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={progress}
+                    aria-label="Reading progress"
+                    onChange={(e) => {
+                      const val = Number(e.target.value)
+                      const p = Math.max(1, Math.round((totalPages * val) / 100))
+                      setCurrentPage(p)
+                      setProgress(val)
+                      jumpToPercentage(val)
+                      triggerAutoSave(val, p)
+                    }}
+                    className={`flex-1 min-w-0 h-1.5 rounded-lg cursor-pointer ${
+                      theme === 'dark' ? 'accent-zinc-100' : 'accent-[#38312B]'
+                    }`}
+                  />
+
+                  <span className="text-[12px] font-mono font-medium opacity-75 w-9 text-right tabular-nums shrink-0">
+                    {progress}%
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => triggerPageTurn('next')}
+                  disabled={currentPage >= totalPages}
+                  aria-label="Next page"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer shrink-0 active:bg-black/5 dark:active:bg-white/10"
+                >
+                  <ChevronRight size={19} />
+                </button>
+              </div>
+
+              {/* Row 2: 4 Uniform Reading Controls (Font Settings, Read Aloud, Quotes, Fullscreen) */}
+              <div
+                className={`grid grid-cols-4 px-2 pt-0.5 border-t ${
+                  theme === 'dark'
+                    ? 'border-zinc-800/80'
+                    : theme === 'sepia'
+                    ? 'border-[#ecd9b5]/80'
+                    : 'border-[#EAE4DE]/80'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen((o) => !o)}
+                  aria-label="Font and reading settings"
+                  title="Font settings"
+                  className={`min-h-[44px] flex items-center justify-center rounded-xl transition cursor-pointer ${
+                    settingsOpen
+                      ? theme === 'dark'
+                        ? 'text-white bg-white/10'
+                        : 'text-[#38312B] bg-[#EFE9E2]/80'
+                      : theme === 'dark'
+                      ? 'text-zinc-400 active:text-white'
+                      : 'text-[#81766D] active:text-[#38312B]'
+                  }`}
+                >
+                  <span className="font-serif text-[16px] font-semibold tracking-tight leading-none">
+                    Aa
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleTTS}
+                  aria-label="Read aloud"
+                  title="Read aloud"
+                  className={`min-h-[44px] flex items-center justify-center rounded-xl transition cursor-pointer ${
+                    ttsOpen || tts.status === 'playing'
+                      ? theme === 'dark'
+                        ? 'text-indigo-400 bg-white/10'
+                        : 'text-[#38312B] bg-[#EFE9E2]/80'
+                      : theme === 'dark'
+                      ? 'text-zinc-400 active:text-white'
+                      : 'text-[#81766D] active:text-[#38312B]'
+                  }`}
+                >
+                  <Volume2
+                    size={18}
+                    className={tts.status === 'playing' ? 'animate-pulse' : ''}
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setNotesDrawerOpen(true)}
+                  aria-label="Quotes and notes"
+                  title="Quotes"
+                  className={`min-h-[44px] flex items-center justify-center rounded-xl transition cursor-pointer ${
+                    theme === 'dark'
+                      ? 'text-zinc-400 active:text-white'
+                      : 'text-[#81766D] active:text-[#38312B]'
+                  }`}
+                >
+                  <span className="relative inline-flex items-center justify-center">
+                    <QuoteIcon size={17} />
+                    {bookQuotes.length + bookNotes.length > 0 && (
+                      <span
+                        className={`absolute -top-1 -right-1.5 w-1.5 h-1.5 rounded-full ${
+                          theme === 'dark' ? 'bg-zinc-200' : 'bg-[#38312B]'
+                        }`}
+                      />
+                    )}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsOpen(false)
+                    setIsImmersive(true)
+                  }}
+                  aria-label="Fullscreen mode"
+                  title="Fullscreen"
+                  className={`min-h-[44px] flex items-center justify-center rounded-xl transition cursor-pointer ${
+                    theme === 'dark'
+                      ? 'text-zinc-400 active:text-white'
+                      : 'text-[#81766D] active:text-[#38312B]'
+                  }`}
+                >
+                  <Maximize2 size={17} />
+                </button>
+              </div>
+            </footer>
+          )}
+
+          {/* DESKTOP BOTTOM BAR (>= md) — Preserved */}
+          {!isImmersive && (
+            <footer
+              style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))' }}
+              className={`hidden md:flex px-6 py-2.5 border-t items-center justify-between gap-4 z-30 transition-colors shrink-0 ${
                 theme === 'dark'
                   ? 'bg-zinc-950/80 border-zinc-800'
                   : theme === 'sepia'
