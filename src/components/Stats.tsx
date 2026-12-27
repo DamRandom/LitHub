@@ -7,7 +7,11 @@ import { BookOpen, Clock, Calendar, Trophy } from 'lucide-react'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-export default function Stats() {
+interface StatsProps {
+  embeddedInTabs?: boolean
+}
+
+export default function Stats({ embeddedInTabs = false }: StatsProps) {
   const { data } = useApp()
   const [year, setYear] = useState(new Date().getFullYear())
 
@@ -45,60 +49,74 @@ export default function Stats() {
   }, [data, year])
 
   return (
-    <section className="py-2 sm:py-4 px-0 sm:px-2 max-w-4xl mx-auto space-y-6">
+    <section className="py-1 md:py-4 px-0 md:px-2 max-w-4xl mx-auto space-y-5 md:space-y-6">
       <header className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="font-serif md:font-sans text-xl sm:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">Statistics</h2>
-          <p className="text-[#81766D] md:text-neutral-500 text-[13px] mt-0.5">Your reading progress &amp; milestones</p>
-        </div>
+        {embeddedInTabs ? (
+          <>
+            <p className="md:hidden text-[13px] text-[#81766D]">Resumen de lectura</p>
+            <div className="hidden md:block">
+              <h2 className="text-2xl font-bold text-neutral-900 tracking-tight">Statistics</h2>
+              <p className="text-neutral-500 text-[13px] mt-0.5">Your reading progress &amp; milestones</p>
+            </div>
+          </>
+        ) : (
+          <div>
+            <h2 className="font-serif md:font-sans text-xl sm:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">Statistics</h2>
+            <p className="text-[#81766D] md:text-neutral-500 text-[13px] mt-0.5">Your reading progress &amp; milestones</p>
+          </div>
+        )}
         <select
           value={year}
           aria-label="Filter year"
           onChange={(e) => setYear(Number(e.target.value))}
-          className="min-h-[42px] bg-white border border-[#EAE4DE] md:border-neutral-200/90 text-sm font-medium md:font-semibold rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#A49A91] text-[#38312B] md:text-neutral-800 cursor-pointer"
+          className="min-h-[40px] bg-[#F4EFEA]/80 md:bg-white border border-[#EAE4DE] md:border-neutral-200/90 text-sm font-medium md:font-semibold rounded-xl px-3.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#A49A91] text-[#38312B] md:text-neutral-800 cursor-pointer"
         >
           {years.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
       </header>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EAE4DE] md:border-neutral-200/80 shadow-[0_2px_10px_rgba(56,49,43,0.03)] md:shadow-2xs flex flex-col items-center text-center">
-          <div className="w-10 h-10 md:w-11 md:h-11 rounded-xl md:rounded-2xl bg-[#F6F2EE] md:bg-amber-500/10 text-[#81766D] md:text-amber-600 border border-[#EAE4DE] md:border-amber-500/20 flex items-center justify-center mb-2.5">
+        <div className="bg-white/80 md:bg-white rounded-xl md:rounded-2xl p-3.5 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center text-center">
+          <Trophy size={16} className="text-[#81766D] md:hidden mb-1.5 stroke-[1.7]" />
+          <div className="hidden md:flex w-11 h-11 rounded-2xl bg-amber-500/10 text-amber-600 border border-amber-500/20 items-center justify-center mb-2.5">
             <Trophy size={18} className="stroke-[1.8]" />
           </div>
-          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-extrabold text-[#38312B] md:text-neutral-900 tracking-tight mb-1">{stats.booksRead}</p>
-          <p className="text-xs text-[#81766D] md:text-neutral-500 font-medium md:font-semibold uppercase tracking-wider">Books read</p>
+          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-extrabold text-[#38312B] md:text-neutral-900 tracking-tight mb-0.5">{stats.booksRead}</p>
+          <p className="text-[11.5px] md:text-xs text-[#81766D] md:text-neutral-500 font-medium md:font-semibold uppercase tracking-wider">Books read</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EAE4DE] md:border-neutral-200/80 shadow-[0_2px_10px_rgba(56,49,43,0.03)] md:shadow-2xs flex flex-col items-center text-center">
-          <div className="w-10 h-10 md:w-11 md:h-11 rounded-xl md:rounded-2xl bg-[#F6F2EE] md:bg-indigo-500/10 text-[#81766D] md:text-indigo-600 border border-[#EAE4DE] md:border-indigo-500/20 flex items-center justify-center mb-2.5">
+        <div className="bg-white/80 md:bg-white rounded-xl md:rounded-2xl p-3.5 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center text-center">
+          <BookOpen size={16} className="text-[#81766D] md:hidden mb-1.5 stroke-[1.7]" />
+          <div className="hidden md:flex w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 items-center justify-center mb-2.5">
             <BookOpen size={18} className="stroke-[1.8]" />
           </div>
-          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-extrabold text-[#38312B] md:text-neutral-900 tracking-tight mb-1">{stats.totalPages}</p>
-          <p className="text-xs text-[#81766D] md:text-neutral-500 font-medium md:font-semibold uppercase tracking-wider">Pages read</p>
+          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-extrabold text-[#38312B] md:text-neutral-900 tracking-tight mb-0.5">{stats.totalPages}</p>
+          <p className="text-[11.5px] md:text-xs text-[#81766D] md:text-neutral-500 font-medium md:font-semibold uppercase tracking-wider">Pages read</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EAE4DE] md:border-neutral-200/80 shadow-[0_2px_10px_rgba(56,49,43,0.03)] md:shadow-2xs flex flex-col items-center text-center">
-          <div className="w-10 h-10 md:w-11 md:h-11 rounded-xl md:rounded-2xl bg-[#DDE9DF] md:bg-emerald-500/10 text-[#4F6B56] md:text-emerald-600 border border-[#C7DCCB] md:border-emerald-500/20 flex items-center justify-center mb-2.5">
+        <div className="bg-white/80 md:bg-white rounded-xl md:rounded-2xl p-3.5 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center text-center">
+          <Clock size={16} className="text-[#4F6B56] md:hidden mb-1.5 stroke-[1.7]" />
+          <div className="hidden md:flex w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 items-center justify-center mb-2.5">
             <Clock size={18} className="stroke-[1.8]" />
           </div>
-          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-extrabold text-[#38312B] md:text-neutral-900 tracking-tight mb-1">{Math.floor(stats.totalMinutes / 60)}h {stats.totalMinutes % 60}m</p>
-          <p className="text-xs text-[#81766D] md:text-neutral-500 font-medium md:font-semibold uppercase tracking-wider">Total time</p>
+          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-extrabold text-[#38312B] md:text-neutral-900 tracking-tight mb-0.5">{Math.floor(stats.totalMinutes / 60)}h {stats.totalMinutes % 60}m</p>
+          <p className="text-[11.5px] md:text-xs text-[#81766D] md:text-neutral-500 font-medium md:font-semibold uppercase tracking-wider">Total time</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EAE4DE] md:border-neutral-200/80 shadow-[0_2px_10px_rgba(56,49,43,0.03)] md:shadow-2xs flex flex-col items-center text-center">
-          <div className="w-10 h-10 md:w-11 md:h-11 rounded-xl md:rounded-2xl bg-[#F6F2EE] md:bg-violet-500/10 text-[#81766D] md:text-violet-600 border border-[#EAE4DE] md:border-violet-500/20 flex items-center justify-center mb-2.5">
+        <div className="bg-white/80 md:bg-white rounded-xl md:rounded-2xl p-3.5 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center text-center">
+          <Calendar size={16} className="text-[#81766D] md:hidden mb-1.5 stroke-[1.7]" />
+          <div className="hidden md:flex w-11 h-11 rounded-2xl bg-violet-500/10 text-violet-600 border border-violet-500/20 items-center justify-center mb-2.5">
             <Calendar size={18} className="stroke-[1.8]" />
           </div>
-          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-extrabold text-[#38312B] md:text-neutral-900 tracking-tight mb-1">
+          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-extrabold text-[#38312B] md:text-neutral-900 tracking-tight mb-0.5">
              {stats.monthlyData.filter(m => m.minutes > 0).length}
           </p>
-          <p className="text-xs text-[#81766D] md:text-neutral-500 font-medium md:font-semibold uppercase tracking-wider">Active months</p>
+          <p className="text-[11.5px] md:text-xs text-[#81766D] md:text-neutral-500 font-medium md:font-semibold uppercase tracking-wider">Active months</p>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 border border-[#EAE4DE] md:border-neutral-200/80 shadow-[0_2px_10px_rgba(56,49,43,0.03)] md:shadow-2xs space-y-4 relative overflow-hidden">
-         <div className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 bg-amber-400/5 rounded-full blur-3xl" />
+      <div className="bg-white/80 md:bg-white rounded-xl md:rounded-3xl p-4 md:p-7 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs space-y-4 relative overflow-hidden">
+         <div className="hidden md:block pointer-events-none absolute -top-20 -right-20 w-56 h-56 bg-amber-400/5 rounded-full blur-3xl" />
          <div className="flex items-center justify-between relative">
             <div>
               <h3 className="text-base font-bold text-neutral-900 tracking-tight">Monthly reading time</h3>

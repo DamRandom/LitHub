@@ -28,12 +28,12 @@ export default function SearchInput({
         placeholder={placeholder}
         aria-label={placeholder}
         className="
-          min-h-[44px] pl-10 pr-3.5 py-2.5 text-sm font-medium
-          border border-neutral-200/90 rounded-xl
-          bg-white
-          focus:outline-none focus:ring-2 focus:ring-neutral-400 focus:border-neutral-400
-          text-neutral-800 placeholder-neutral-400
-          shadow-2xs
+          min-h-[42px] pl-10 pr-3.5 py-2 text-sm font-normal md:font-medium
+          border border-[#EAE4DE]/80 md:border-neutral-200/90 rounded-xl
+          bg-[#F4EFEA]/70 md:bg-white
+          focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400 focus:bg-white
+          text-[#38312B] md:text-neutral-800 placeholder-[#A49A91] md:placeholder-neutral-400
+          md:shadow-2xs
           transition-all
           w-full
         "

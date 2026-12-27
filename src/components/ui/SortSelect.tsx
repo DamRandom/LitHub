@@ -34,17 +34,17 @@ export default function SortSelect({ value, onChange, options }: SortSelectProps
         aria-expanded={open}
         aria-haspopup="listbox"
         className="
-          min-h-[44px] w-full sm:w-36
+          min-h-[40px] md:min-h-[44px] w-full sm:w-36
           flex items-center justify-between gap-2
-          text-[13px] font-semibold text-neutral-800
-          bg-white
-          border border-neutral-200/90 rounded-xl
-          px-3.5 py-2
-          shadow-2xs
+          text-[13px] font-medium md:font-semibold text-[#38312B] md:text-neutral-800
+          bg-[#F4EFEA]/70 md:bg-white
+          border border-[#EAE4DE]/80 md:border-neutral-200/90 rounded-xl
+          px-3 py-1.5 md:px-3.5 md:py-2
+          md:shadow-2xs
           cursor-pointer select-none
           transition-all
-          hover:bg-neutral-50 hover:border-neutral-300
-          focus:outline-none focus:ring-2 focus:ring-neutral-400
+          hover:bg-[#EFE9E2] md:hover:bg-neutral-50
+          focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400
         "
       >
         <span>{options.find((o) => o.value === value)?.label}</span>

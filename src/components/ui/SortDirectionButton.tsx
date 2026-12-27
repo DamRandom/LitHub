@@ -20,14 +20,13 @@ export default function SortDirectionButton({
       aria-label={`Sort ${label}`}
       title={`Sort ${label}`}
       className="
-        min-w-[44px] min-h-[44px]
+        min-w-[40px] min-h-[40px] md:min-w-[44px] md:min-h-[44px]
         flex items-center justify-center
-        border border-neutral-200/90 rounded-xl
-        bg-white
-        shadow-2xs
+        border border-[#EAE4DE]/80 md:border-neutral-200/90 rounded-xl
+        bg-[#F4EFEA]/70 md:bg-white
+        md:shadow-2xs
         transition-all
-        hover:bg-neutral-50 hover:border-neutral-300
-        active:bg-neutral-100
+        hover:bg-[#EFE9E2] md:hover:bg-neutral-50
         cursor-pointer flex-shrink-0
       "
     >
