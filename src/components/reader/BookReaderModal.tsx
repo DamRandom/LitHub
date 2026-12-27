@@ -30,6 +30,12 @@ import TTSPlayer from './tts/TTSPlayer'
 import { useSpeechSynthesis } from './tts/useSpeechSynthesis'
 import { extractSegmentsFromRendition } from './tts/epubTextExtractor'
 import { TTSSegment } from './tts/types'
+import {
+  classifyTouchGesture,
+  DEFAULT_GESTURE_THRESHOLDS,
+  detectMoveAxis,
+  findWordBoundaries,
+} from './readerGestures'
 
 interface Props {
   book: Book
@@ -174,37 +180,86 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
   // Streamlined Reader UI State
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [isImmersive, setIsImmersive] = useState(false)
+  const [mobileControlsVisible, setMobileControlsVisible] = useState(true)
   const [jumpInputOpen, setJumpInputOpen] = useState(false)
   const [jumpInputVal, setJumpInputVal] = useState('')
   const settingsRef = useRef<HTMLDivElement>(null)
   const mobileSettingsRef = useRef<HTMLDivElement>(null)
 
-  // Touch swipe & page turn animation state
+  // Touch swipe, long-press selection & page turn animation state
   const [dragOffset, setDragOffset] = useState<number>(0)
   const [isDragging, setIsDragging] = useState<boolean>(false)
   const [flipAnimation, setFlipAnimation] = useState<{
     direction: 'next' | 'prev'
   } | null>(null)
+  const lastPageTurnAtRef = useRef<number>(0)
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const activeSelectionDocRef = useRef<Document | null>(null)
+  const isMobileSelectingRef = useRef<boolean>(false)
 
   const touchStateRef = useRef<{
     startX: number
     startY: number
+    rawStartX: number
+    rawStartY: number
     startTime: number
     isSwiping: boolean
     isLockedVertical: boolean
+    longPressTriggered: boolean
+    hadSelectionAtStart: boolean
     active: boolean
+    doc: Document | null
+    iframeEl: HTMLElement | null
   }>({
     startX: 0,
     startY: 0,
+    rawStartX: 0,
+    rawStartY: 0,
     startTime: 0,
     isSwiping: false,
     isLockedVertical: false,
+    longPressTriggered: false,
+    hadSelectionAtStart: false,
     active: false,
+    doc: null,
+    iframeEl: null,
   })
 
-  const touchStartRef = useRef<((clientX: number, clientY: number, hasSelection?: boolean) => void) | null>(null)
+  const touchStartRef = useRef<
+    | ((
+        clientX: number,
+        clientY: number,
+        options?: {
+          hasSelection?: boolean
+          rawX?: number
+          rawY?: number
+          doc?: Document | null
+          iframeEl?: HTMLElement | null
+        }
+      ) => void)
+    | null
+  >(null)
   const touchMoveRef = useRef<((clientX: number, clientY: number, cancelEvent?: () => void) => void) | null>(null)
   const touchEndRef = useRef<((clientX: number, clientY?: number, cancel?: boolean) => void) | null>(null)
+
+  const clearMobileSelection = useCallback(() => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+    const selDoc = activeSelectionDocRef.current
+    if (selDoc) {
+      try {
+        selDoc.documentElement?.classList.remove('lithub-selecting')
+        selDoc.defaultView?.getSelection()?.removeAllRanges()
+      } catch {}
+      activeSelectionDocRef.current = null
+    }
+    isMobileSelectingRef.current = false
+    setSelectedText('')
+    setShowSelectionBar(false)
+    setSelectionPosition(null)
+  }, [])
 
   // Close settings popover when clicking outside
   useEffect(() => {
@@ -287,6 +342,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             box-sizing: border-box !important;
             background-color: ${bg} !important;
             color: ${color} !important;
+            -webkit-touch-callout: none !important;
+            -webkit-user-select: none !important;
+            user-select: none !important;
+            -webkit-tap-highlight-color: transparent !important;
           }
           body {
             box-sizing: border-box !important;
@@ -294,14 +353,27 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             background: ${bg} !important;
             color: ${color} !important;
             font-family: Georgia, "Times New Roman", serif !important;
-            padding-top: 16px !important;
-            padding-bottom: 16px !important;
+            padding-top: 20px !important;
+            padding-bottom: 20px !important;
             padding-left: 20px !important;
             padding-right: 20px !important;
+            -webkit-touch-callout: none !important;
+            -webkit-user-select: none !important;
+            user-select: none !important;
           }
           *, *::before, *::after {
             color: ${color} !important;
             max-width: 100% !important;
+            -webkit-touch-callout: none !important;
+            -webkit-user-select: none !important;
+            user-select: none !important;
+            -webkit-tap-highlight-color: transparent !important;
+          }
+          html.lithub-selecting,
+          html.lithub-selecting body,
+          html.lithub-selecting * {
+            -webkit-user-select: text !important;
+            user-select: text !important;
           }
           p, span, div, h1, h2, h3, h4, h5, h6, li, blockquote, dd, dt, em, strong, b, i, section, article {
             background-color: transparent !important;
@@ -608,10 +680,16 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     [totalPages, triggerAutoSave, jumpToPercentage, recordUserActivity]
   )
 
-  // Trigger page turn with realistic 3D book page flip animation
+  // Trigger page turn with realistic 3D book page flip animation (debounced to prevent double turns)
   const triggerPageTurn = useCallback(
     (direction: 'next' | 'prev') => {
       recordUserActivity()
+      const now = Date.now()
+      if (now - lastPageTurnAtRef.current < DEFAULT_GESTURE_THRESHOLDS.pageTurnDebounceMs) {
+        setDragOffset(0)
+        setIsDragging(false)
+        return
+      }
       if (direction === 'prev' && currentPage <= 1) {
         setDragOffset(0)
         setIsDragging(false)
@@ -622,6 +700,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         setIsDragging(false)
         return
       }
+      lastPageTurnAtRef.current = now
 
       // Start the 3D page flip animation
       setFlipAnimation({ direction })
@@ -978,18 +1057,97 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     handleModalClose()
   }, [handleModalClose])
 
-  // Unified touch gesture handlers for mobile page-turn swiping
+  // Unified touch gesture handlers: narrow edge taps, horizontal swipe, center control toggle, and long-press selection
   const onTouchStartGeneral = useCallback(
-    (clientX: number, clientY: number, hasSelection: boolean = false) => {
+    (
+      clientX: number,
+      clientY: number,
+      options?: {
+        hasSelection?: boolean
+        rawX?: number
+        rawY?: number
+        doc?: Document | null
+        iframeEl?: HTMLElement | null
+      }
+    ) => {
       recordUserActivity()
-      if (hasSelection) return
+      if (longPressTimerRef.current) {
+        clearTimeout(longPressTimerRef.current)
+        longPressTimerRef.current = null
+      }
+
+      const hadSelection = Boolean(options?.hasSelection || isMobileSelectingRef.current)
+      // If user taps while custom selection is active, allow them to clear it cleanly on tap end
+      const rawX = options?.rawX ?? clientX
+      const rawY = options?.rawY ?? clientY
+      const doc = options?.doc ?? null
+      const iframeEl = options?.iframeEl ?? null
+
       touchStateRef.current = {
         startX: clientX,
         startY: clientY,
+        rawStartX: rawX,
+        rawStartY: rawY,
         startTime: Date.now(),
         isSwiping: false,
         isLockedVertical: false,
+        longPressTriggered: false,
+        hadSelectionAtStart: hadSelection,
         active: true,
+        doc,
+        iframeEl,
+      }
+
+      // Intentional long-press text selection (mobile only, inside EPUB document)
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
+      if (isMobile && doc && !hadSelection) {
+        longPressTimerRef.current = setTimeout(() => {
+          const st = touchStateRef.current
+          if (!st.active || st.isSwiping || st.isLockedVertical) return
+
+          st.longPressTriggered = true
+          isMobileSelectingRef.current = true
+          activeSelectionDocRef.current = doc
+
+          try {
+            doc.documentElement?.classList.add('lithub-selecting')
+            let range: Range | null = null
+            const anyDoc = doc as Document & {
+              caretRangeFromPoint?: (x: number, y: number) => Range | null
+              caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+            }
+
+            if (typeof anyDoc.caretRangeFromPoint === 'function') {
+              range = anyDoc.caretRangeFromPoint(st.rawStartX, st.rawStartY)
+            } else if (typeof anyDoc.caretPositionFromPoint === 'function') {
+              const pos = anyDoc.caretPositionFromPoint(st.rawStartX, st.rawStartY)
+              if (pos?.offsetNode) {
+                range = doc.createRange()
+                range.setStart(pos.offsetNode, pos.offset)
+                range.collapse(true)
+              }
+            }
+
+            if (range && range.startContainer.nodeType === Node.TEXT_NODE) {
+              const textContent = range.startContainer.textContent || ''
+              const bounds = findWordBoundaries(textContent, range.startOffset)
+              if (bounds) {
+                const wordRange = doc.createRange()
+                wordRange.setStart(range.startContainer, bounds.start)
+                wordRange.setEnd(range.startContainer, bounds.end)
+                const win = doc.defaultView
+                const sel = win?.getSelection()
+                if (sel) {
+                  sel.removeAllRanges()
+                  sel.addRange(wordRange)
+                }
+                updateSelectionFromRangeRef.current?.(wordRange, st.iframeEl)
+              }
+            }
+          } catch (err) {
+            console.warn('Long-press selection error:', err)
+          }
+        }, DEFAULT_GESTURE_THRESHOLDS.longPressMs)
       }
     },
     [recordUserActivity]
@@ -1003,8 +1161,28 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       const dx = clientX - state.startX
       const dy = clientY - state.startY
 
-      if (!state.isSwiping) {
-        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+      // Cancel pending long-press as soon as finger moves past tap tolerance
+      if (
+        longPressTimerRef.current &&
+        (Math.abs(dx) > DEFAULT_GESTURE_THRESHOLDS.swipeLockPx ||
+          Math.abs(dy) > DEFAULT_GESTURE_THRESHOLDS.swipeLockPx)
+      ) {
+        clearTimeout(longPressTimerRef.current)
+        longPressTimerRef.current = null
+      }
+
+      // If user is actively selecting text via long-press, do not hijack touch for swipe
+      if (state.longPressTriggered || state.hadSelectionAtStart || isMobileSelectingRef.current) {
+        return
+      }
+
+      if (!state.isSwiping && !state.isLockedVertical) {
+        const axis = detectMoveAxis(dx, dy)
+        if (axis === 'vertical') {
+          state.isLockedVertical = true
+          return
+        }
+        if (axis === 'horizontal') {
           state.isSwiping = true
         }
       }
@@ -1028,41 +1206,65 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
   const onTouchEndGeneral = useCallback(
     (clientX: number, clientY?: number, cancel: boolean = false) => {
+      if (longPressTimerRef.current) {
+        clearTimeout(longPressTimerRef.current)
+        longPressTimerRef.current = null
+      }
+
       const state = touchStateRef.current
       if (cancel || !state.active) {
         state.active = false
         state.isSwiping = false
+        state.isLockedVertical = false
+        state.longPressTriggered = false
         setDragOffset(0)
         setIsDragging(false)
         return
       }
 
-      const dx = clientX - state.startX
-      const dy = clientY !== undefined ? clientY - state.startY : 0
-      const dt = Math.max(1, Date.now() - state.startTime)
-      const velocity = Math.abs(dx) / dt
-
-      const isSwipeNext = dx < -35 || (dx < -15 && velocity > 0.22)
-      const isSwipePrev = dx > 35 || (dx > 15 && velocity > 0.22)
-
+      const endY = clientY !== undefined ? clientY : state.startY
+      const durationMs = Math.max(1, Date.now() - state.startTime)
       const containerW =
         mainContainerRef.current?.offsetWidth || (typeof window !== 'undefined' ? window.innerWidth : 360)
-      const isTap = Math.abs(dx) < 15 && Math.abs(dy) < 15 && dt < 300
 
-      if (isSwipeNext) {
+      // If selection was active before this tap and user did a clean tap, dismiss selection cleanly
+      if (
+        state.hadSelectionAtStart &&
+        !state.longPressTriggered &&
+        Math.abs(clientX - state.startX) <= DEFAULT_GESTURE_THRESHOLDS.tapMaxMovePx &&
+        Math.abs(endY - state.startY) <= DEFAULT_GESTURE_THRESHOLDS.tapMaxMovePx
+      ) {
+        clearMobileSelection()
+        state.active = false
+        setDragOffset(0)
+        setIsDragging(false)
+        return
+      }
+
+      const action = classifyTouchGesture({
+        startX: state.startX,
+        startY: state.startY,
+        endX: clientX,
+        endY,
+        durationMs,
+        containerWidth: containerW,
+        isSwiping: state.isSwiping,
+        isLockedVertical: state.isLockedVertical,
+        longPressTriggered: state.longPressTriggered,
+        hasActiveSelection: state.hadSelectionAtStart || isMobileSelectingRef.current,
+      })
+
+      if (action.type === 'page-next') {
         triggerPageTurn('next')
-      } else if (isSwipePrev) {
+      } else if (action.type === 'page-prev') {
         triggerPageTurn('prev')
-      } else if (isTap) {
-        // Tap on page edges to turn page
-        if (clientX > containerW * 0.75) {
-          triggerPageTurn('next')
-        } else if (clientX < containerW * 0.25) {
-          triggerPageTurn('prev')
-        } else {
-          setDragOffset(0)
-          setIsDragging(false)
-        }
+      } else if (action.type === 'toggle-controls') {
+        setMobileControlsVisible((prev) => {
+          if (prev) setSettingsOpen(false)
+          return !prev
+        })
+        setDragOffset(0)
+        setIsDragging(false)
       } else {
         setDragOffset(0)
         setIsDragging(false)
@@ -1070,8 +1272,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
       state.active = false
       state.isSwiping = false
+      state.isLockedVertical = false
+      state.longPressTriggered = false
     },
-    [triggerPageTurn]
+    [triggerPageTurn, clearMobileSelection]
   )
 
   useEffect(() => {
@@ -1177,8 +1381,9 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     return () => window.removeEventListener('resize', handleResize)
   }, [showSelectionBar])
 
-  // Handle selection outside iframe (e.g. PDF or container text)
+  // Handle selection outside iframe (desktop only; mobile uses controlled long-press)
   const handleContainerMouseUp = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return
     const sel = window.getSelection()
     const text = sel?.toString()?.trim()
     if (sel && text && text.length > 1 && sel.rangeCount > 0) {
@@ -1191,9 +1396,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
   const handleSaveAsQuote = async () => {
     if (!selectedText.trim()) return
     const textToSave = selectedText.trim()
-    setSelectedText('')
-    setShowSelectionBar(false)
-    setSelectionPosition(null)
+    clearMobileSelection()
 
     await addQuote({
       bookId: currentBook.id,
@@ -1218,8 +1421,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
     setNoteModalOpen(false)
     setNoteInput('')
-    setSelectedText('')
-    setSelectionPosition(null)
+    clearMobileSelection()
 
     await addNote({
       bookId: currentBook.id,
@@ -1274,6 +1476,8 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     let isMounted = true
     let resizeObserver: ResizeObserver | null = null
     let removeResizeListeners: (() => void) | null = null
+    const docCleanups: Array<() => void> = []
+    const boundDocs = new WeakSet<Document>()
     setEpubLoading(true)
     setEpubError(null)
 
@@ -1397,54 +1601,47 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         applyThemeToRendition(themeRef.current)
         rendition.themes.fontSize(`${fontSize}%`)
 
-        // Touch gestures directly on rendition
-        rendition.on('touchstart', (e: TouchEvent) => {
-          if (!isMounted) return
-          if (e.touches && e.touches[0]) {
-            touchStartRef.current?.(e.touches[0].clientX, e.touches[0].clientY)
-          }
-        })
-
-        rendition.on('touchmove', (e: TouchEvent) => {
-          if (!isMounted) return
-          if (e.touches && e.touches[0]) {
-            touchMoveRef.current?.(e.touches[0].clientX, e.touches[0].clientY, () => {
-              if (e.cancelable) e.preventDefault()
-            })
-          }
-        })
-
-        rendition.on('touchend', (e: TouchEvent) => {
-          if (!isMounted) return
-          const t = e.changedTouches?.[0]
-          touchEndRef.current?.(t ? t.clientX : 0, t ? t.clientY : undefined)
-        })
-
-        rendition.on('touchcancel', () => {
-          if (!isMounted) return
-          touchEndRef.current?.(0, undefined, true)
-        })
-
-        // Capture text selection on mouseup inside the EPUB iframe and position toolbar directly above it
+        // Centralized iframe event listeners (prevents duplicate rendition + doc firing and cleans up cleanly)
         rendition.hooks.content.register((contents: any) => {
           applyThemeToRendition(themeRef.current)
-          const doc = contents.document
-          if (!doc) return
+          const doc = contents.document as Document | undefined
+          if (!doc || boundDocs.has(doc)) return
+          boundDocs.add(doc)
 
-          doc.addEventListener('mouseup', () => {
+          const getIframeEl = () =>
+            (doc.defaultView?.frameElement as HTMLElement | null) ||
+            (viewerRef.current?.querySelector('iframe') as HTMLElement | null)
+
+          const toContainerCoords = (rawX: number, rawY: number) => {
+            const iframeEl = getIframeEl()
+            const iframeRect = iframeEl?.getBoundingClientRect()
+            const containerRect = mainContainerRef.current?.getBoundingClientRect()
+            if (iframeRect && containerRect) {
+              return {
+                x: iframeRect.left + rawX - containerRect.left,
+                y: iframeRect.top + rawY - containerRect.top,
+                iframeEl,
+              }
+            }
+            return { x: rawX, y: rawY, iframeEl }
+          }
+
+          const handleMouseUp = () => {
             if (!isMounted) return
+            // Desktop mouse selection only; mobile uses controlled long-press
+            if (typeof window !== 'undefined' && window.innerWidth < 768) return
             recordActivityRef.current?.()
             const win = contents.window
             const sel = win?.getSelection()
             if (sel && sel.rangeCount > 0 && sel.toString()?.trim()?.length > 1) {
               const range = sel.getRangeAt(0)
-              const iframeEl = doc.defaultView?.frameElement || viewerRef.current?.querySelector('iframe')
-              updateSelectionFromRangeRef.current?.(range, iframeEl)
+              updateSelectionFromRangeRef.current?.(range, getIframeEl())
             }
-          })
+          }
 
-          doc.addEventListener('mousedown', () => {
+          const handleMouseDown = () => {
             if (!isMounted) return
+            if (typeof window !== 'undefined' && window.innerWidth < 768) return
             recordActivityRef.current?.()
             const win = contents.window
             const sel = win?.getSelection()
@@ -1452,54 +1649,93 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               setShowSelectionBar(false)
               setSelectionPosition(null)
             }
-          })
+          }
 
-          // Touch gestures for mobile page-turn animation inside EPUB iframe
-          doc.addEventListener(
-            'touchstart',
-            (e: TouchEvent) => {
-              if (!isMounted) return
-              const win = contents.window
-              const sel = win?.getSelection()
-              const hasSel = !!(sel && sel.toString()?.trim()?.length > 1)
-              if (e.touches && e.touches[0]) {
-                touchStartRef.current?.(e.touches[0].clientX, e.touches[0].clientY, hasSel)
-              }
-            },
-            { passive: true }
-          )
+          const handleContextMenu = (e: Event) => {
+            if (typeof window !== 'undefined' && window.innerWidth < 768) {
+              e.preventDefault()
+            }
+          }
 
-          doc.addEventListener(
-            'touchmove',
-            (e: TouchEvent) => {
-              if (!isMounted) return
-              if (e.touches && e.touches[0]) {
-                touchMoveRef.current?.(e.touches[0].clientX, e.touches[0].clientY, () => {
-                  if (e.cancelable) e.preventDefault()
-                })
-              }
-            },
-            { passive: false }
-          )
+          const handleSelectionChange = () => {
+            if (!isMounted) return
+            if (typeof window !== 'undefined' && window.innerWidth < 768 && !isMobileSelectingRef.current) {
+              return
+            }
+            const win = contents.window
+            const sel = win?.getSelection()
+            if (sel && sel.rangeCount > 0 && sel.toString()?.trim()?.length > 0) {
+              const range = sel.getRangeAt(0)
+              updateSelectionFromRangeRef.current?.(range, getIframeEl())
+            }
+          }
 
-          doc.addEventListener(
-            'touchend',
-            (e: TouchEvent) => {
-              if (!isMounted) return
-              const t = e.changedTouches?.[0]
-              touchEndRef.current?.(t ? t.clientX : 0, t ? t.clientY : undefined)
-            },
-            { passive: true }
-          )
-
-          doc.addEventListener(
-            'touchcancel',
-            () => {
-              if (!isMounted) return
+          const handleTouchStart = (e: TouchEvent) => {
+            if (!isMounted) return
+            if (e.touches.length !== 1) {
               touchEndRef.current?.(0, undefined, true)
-            },
-            { passive: true }
-          )
+              return
+            }
+            const t = e.touches[0]
+            const { x, y, iframeEl } = toContainerCoords(t.clientX, t.clientY)
+            const sel = contents.window?.getSelection()
+            const hasSel = !!(sel && sel.toString()?.trim()?.length > 0)
+            touchStartRef.current?.(x, y, {
+              hasSelection: hasSel,
+              rawX: t.clientX,
+              rawY: t.clientY,
+              doc,
+              iframeEl,
+            })
+          }
+
+          const handleTouchMove = (e: TouchEvent) => {
+            if (!isMounted) return
+            if (!e.touches || !e.touches[0]) return
+            const t = e.touches[0]
+            const { x, y } = toContainerCoords(t.clientX, t.clientY)
+            touchMoveRef.current?.(x, y, () => {
+              if (e.cancelable) e.preventDefault()
+            })
+          }
+
+          const handleTouchEnd = (e: TouchEvent) => {
+            if (!isMounted) return
+            const t = e.changedTouches?.[0]
+            if (!t) {
+              touchEndRef.current?.(0, undefined, true)
+              return
+            }
+            const { x, y } = toContainerCoords(t.clientX, t.clientY)
+            touchEndRef.current?.(x, y)
+          }
+
+          const handleTouchCancel = () => {
+            if (!isMounted) return
+            touchEndRef.current?.(0, undefined, true)
+          }
+
+          doc.addEventListener('mouseup', handleMouseUp)
+          doc.addEventListener('mousedown', handleMouseDown)
+          doc.addEventListener('contextmenu', handleContextMenu)
+          doc.addEventListener('selectionchange', handleSelectionChange)
+          doc.addEventListener('touchstart', handleTouchStart, { passive: true })
+          doc.addEventListener('touchmove', handleTouchMove, { passive: false })
+          doc.addEventListener('touchend', handleTouchEnd, { passive: true })
+          doc.addEventListener('touchcancel', handleTouchCancel, { passive: true })
+
+          docCleanups.push(() => {
+            try {
+              doc.removeEventListener('mouseup', handleMouseUp)
+              doc.removeEventListener('mousedown', handleMouseDown)
+              doc.removeEventListener('contextmenu', handleContextMenu)
+              doc.removeEventListener('selectionchange', handleSelectionChange)
+              doc.removeEventListener('touchstart', handleTouchStart)
+              doc.removeEventListener('touchmove', handleTouchMove)
+              doc.removeEventListener('touchend', handleTouchEnd)
+              doc.removeEventListener('touchcancel', handleTouchCancel)
+            } catch {}
+          })
         })
 
         // Also re-apply theme on rendered event
@@ -1508,9 +1744,12 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           applyThemeToRendition(themeRef.current)
         })
 
-        // Also listen to rendition.on('selected') as fallback
+        // Desktop fallback for epub.js selected event (mobile uses controlled long-press)
         rendition.on('selected', (_cfiRange: string, contents: any) => {
           if (!isMounted) return
+          if (typeof window !== 'undefined' && window.innerWidth < 768 && !isMobileSelectingRef.current) {
+            return
+          }
           const sel = contents?.window?.getSelection()
           if (sel && sel.rangeCount > 0 && sel.toString()?.trim()?.length > 1) {
             const range = sel.getRangeAt(0)
@@ -1519,9 +1758,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           }
         })
 
-        // Clear selection popup when clicking outside selection
+        // Clear selection popup when clicking outside selection (desktop)
         rendition.on('click', () => {
           if (!isMounted) return
+          if (typeof window !== 'undefined' && window.innerWidth < 768) return
           setShowSelectionBar(false)
           setSelectionPosition(null)
         })
@@ -1671,6 +1911,12 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     return () => {
       isMounted = false
       clearTimeout(timer)
+      if (longPressTimerRef.current) {
+        clearTimeout(longPressTimerRef.current)
+        longPressTimerRef.current = null
+      }
+      docCleanups.forEach((cleanup) => cleanup())
+      docCleanups.length = 0
       if (resizeObserver) {
         resizeObserver.disconnect()
       }
@@ -1783,15 +2029,19 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               : 'bg-white text-gray-900'
           }`}
         >
-          {/* MOBILE MINIMAL HEADER (< md): Title + Author on left, Close on top-right */}
+          {/* MOBILE MINIMAL OVERLAY HEADER (< md): Toggles smoothly on center tap without layout shift */}
           {!isImmersive && (
             <header
               style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))' }}
-              className={`md:hidden px-4 pb-2.5 border-b flex items-center justify-between gap-3 z-30 transition-colors shrink-0 ${
+              className={`md:hidden absolute top-0 inset-x-0 px-4 pb-2.5 border-b flex items-center justify-between gap-3 z-30 transition-all duration-200 ease-out ${
+                mobileControlsVisible
+                  ? 'translate-y-0 opacity-100'
+                  : '-translate-y-full opacity-0 pointer-events-none'
+              } ${
                 theme === 'dark'
-                  ? 'bg-zinc-950/90 border-zinc-800 text-zinc-100'
+                  ? 'bg-zinc-950/92 border-zinc-800 text-zinc-100'
                   : theme === 'sepia'
-                  ? 'bg-[#f4e4c2]/90 border-[#ecd9b5] text-[#5f4b32]'
+                  ? 'bg-[#f4e4c2]/94 border-[#ecd9b5] text-[#5f4b32]'
                   : 'bg-[#FBF9F7]/95 border-[#EAE4DE] text-[#38312B]'
               } backdrop-blur-md`}
             >
@@ -2097,22 +2347,39 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             onMouseDown={recordUserActivity}
             onMouseUp={handleContainerMouseUp}
             onTouchStart={(e) => {
+              if (isEpub) return
               if (e.touches && e.touches[0]) {
                 const sel = window.getSelection()
                 const hasSel = !!(sel && sel.toString()?.trim()?.length > 1)
-                onTouchStartGeneral(e.touches[0].clientX, e.touches[0].clientY, hasSel)
+                const rect = mainContainerRef.current?.getBoundingClientRect()
+                const x = rect ? e.touches[0].clientX - rect.left : e.touches[0].clientX
+                const y = rect ? e.touches[0].clientY - rect.top : e.touches[0].clientY
+                onTouchStartGeneral(x, y, { hasSelection: hasSel })
               }
             }}
             onTouchMove={(e) => {
+              if (isEpub) return
               if (e.touches && e.touches[0]) {
-                onTouchMoveGeneral(e.touches[0].clientX, e.touches[0].clientY)
+                const rect = mainContainerRef.current?.getBoundingClientRect()
+                const x = rect ? e.touches[0].clientX - rect.left : e.touches[0].clientX
+                const y = rect ? e.touches[0].clientY - rect.top : e.touches[0].clientY
+                onTouchMoveGeneral(x, y)
               }
             }}
             onTouchEnd={(e) => {
+              if (isEpub) return
               const t = e.changedTouches?.[0]
-              onTouchEndGeneral(t ? t.clientX : 0, t ? t.clientY : undefined)
+              if (!t) {
+                onTouchEndGeneral(0, undefined, true)
+                return
+              }
+              const rect = mainContainerRef.current?.getBoundingClientRect()
+              const x = rect ? t.clientX - rect.left : t.clientX
+              const y = rect ? t.clientY - rect.top : t.clientY
+              onTouchEndGeneral(x, y)
             }}
             onTouchCancel={() => {
+              if (isEpub) return
               onTouchEndGeneral(0, undefined, true)
             }}
             className={`flex-1 min-h-0 w-full relative flex flex-col overflow-hidden select-text transition-colors duration-200 touch-none ${
@@ -2456,9 +2723,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                       e.stopPropagation()
                     }}
                     onClick={() => {
-                      setSelectedText('')
-                      setShowSelectionBar(false)
-                      setSelectionPosition(null)
+                      clearMobileSelection()
                     }}
                     className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition shrink-0 ml-0.5 cursor-pointer"
                     title="Close"
@@ -2503,11 +2768,15 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             </button>
           </main>
 
-          {/* MOBILE BOTTOM BAR (< md): Row 1 Progress + Row 2 Reading Controls (Font, TTS, Quotes, Fullscreen) */}
+          {/* MOBILE OVERLAY BOTTOM BAR (< md): Row 1 Progress + Row 2 Reading Controls, toggles cleanly on center tap */}
           {!isImmersive && (
             <footer
               style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))' }}
-              className={`md:hidden border-t flex flex-col z-30 transition-colors shrink-0 relative ${
+              className={`md:hidden absolute bottom-0 inset-x-0 border-t flex flex-col z-30 transition-all duration-200 ease-out ${
+                mobileControlsVisible
+                  ? 'translate-y-0 opacity-100'
+                  : 'translate-y-full opacity-0 pointer-events-none'
+              } ${
                 theme === 'dark'
                   ? 'bg-zinc-950/95 border-zinc-800 text-zinc-100'
                   : theme === 'sepia'
