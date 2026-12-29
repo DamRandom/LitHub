@@ -8,6 +8,7 @@ import {
   Quote,
   Note,
   ReadingSession,
+  LoanRecord,
 } from './store'
 import { useAuth } from './auth-context'
 import { getGuestInitialData } from './sample-books'
@@ -34,6 +35,14 @@ interface AppContextValue {
   addSession: (s: Omit<ReadingSession, 'id'>) => Promise<ReadingSession | null>
   updateSession: (id: string, updates: Partial<ReadingSession>) => Promise<void>
   deleteSession: (id: string) => Promise<void>
+  addLoan: (
+    loan: Omit<LoanRecord, 'id' | 'createdAt' | 'updatedAt'>
+  ) => Promise<{ ok: boolean; loan?: LoanRecord; error?: string }>
+  updateLoan: (
+    id: string,
+    updates: Partial<LoanRecord>
+  ) => Promise<{ ok: boolean; loan?: LoanRecord; error?: string }>
+  deleteLoan: (id: string) => Promise<{ ok: boolean; error?: string }>
   activeReaderBook: Book | null
   openReader: (book: Book) => Promise<void>
   closeReader: () => void
@@ -56,6 +65,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     quotes: [],
     notes: [],
     sessions: [],
+    loans: [],
   })
   const [isLoadingData, setIsLoadingData] = useState<boolean>(true)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -85,6 +95,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               quotes: parsed.quotes || [],
               notes: parsed.notes || [],
               sessions: parsed.sessions || [],
+              loans: parsed.loans || [],
             })
             return
           }
@@ -100,16 +111,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       if (!isAuthenticated || !currentUser) {
-        setData({ books: [], collections: [], quotes: [], notes: [], sessions: [] })
+        setData({ books: [], collections: [], quotes: [], notes: [], sessions: [], loans: [] })
         return
       }
 
-      const [booksRes, colsRes, quotesRes, notesRes, sessionsRes] = await Promise.all([
+      const [booksRes, colsRes, quotesRes, notesRes, sessionsRes, loansRes] = await Promise.all([
         fetch('/api/books', { cache: 'no-store' }),
         fetch('/api/collections', { cache: 'no-store' }),
         fetch('/api/quotes', { cache: 'no-store' }),
         fetch('/api/notes', { cache: 'no-store' }),
         fetch('/api/sessions', { cache: 'no-store' }),
+        fetch('/api/loans', { cache: 'no-store' }),
       ])
 
       const booksData = booksRes.ok ? await booksRes.json() : { books: [] }
@@ -117,6 +129,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const quotesData = quotesRes.ok ? await quotesRes.json() : { quotes: [] }
       const notesData = notesRes.ok ? await notesRes.json() : { notes: [] }
       const sessionsData = sessionsRes.ok ? await sessionsRes.json() : { sessions: [] }
+      const loansData = loansRes.ok ? await loansRes.json() : { loans: [] }
 
       setData({
         books: booksData.books || [],
@@ -124,6 +137,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         quotes: quotesData.quotes || [],
         notes: notesData.notes || [],
         sessions: sessionsData.sessions || [],
+        loans: loansData.loans || [],
       })
     } catch (err) {
       console.error('Error synchronizing data with server:', err)
@@ -729,6 +743,148 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const addLoan = async (
+    loan: Omit<LoanRecord, 'id' | 'createdAt' | 'updatedAt'>
+  ): Promise<{ ok: boolean; loan?: LoanRecord; error?: string }> => {
+    if (isGuest) {
+      if (loan.status === 'on_loan') {
+        const duplicate = data.loans.some((l) => l.bookId === loan.bookId && l.status === 'on_loan')
+        if (duplicate) {
+          return { ok: false, error: 'This book already has an active loan.' }
+        }
+      }
+      const now = new Date().toISOString()
+      const newLoan: LoanRecord = {
+        ...loan,
+        id: `guest-loan-${Date.now()}`,
+        createdAt: now,
+        updatedAt: now,
+      }
+      setData((prev) => {
+        const updated = { ...prev, loans: [newLoan, ...prev.loans] }
+        persistGuestData(updated)
+        return updated
+      })
+      return { ok: true, loan: newLoan }
+    }
+
+    try {
+      const res = await fetch('/api/loans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(loan),
+      })
+      const result = await res.json().catch(() => ({}))
+      if (res.ok && result.success && result.loan) {
+        setData((prev) => ({
+          ...prev,
+          loans: [result.loan, ...prev.loans],
+        }))
+        return { ok: true, loan: result.loan }
+      }
+      const errMsg = result.message || 'Failed to save loan record.'
+      reportSaveError(errMsg)
+      return { ok: false, error: errMsg }
+    } catch (error) {
+      console.error('Error adding loan record:', error)
+      const errMsg = 'Network error while saving loan record.'
+      reportSaveError(errMsg)
+      return { ok: false, error: errMsg }
+    }
+  }
+
+  const updateLoan = async (
+    id: string,
+    updates: Partial<LoanRecord>
+  ): Promise<{ ok: boolean; loan?: LoanRecord; error?: string }> => {
+    if (isGuest) {
+      const target = data.loans.find((l) => l.id === id)
+      if (!target) return { ok: false, error: 'Loan record not found.' }
+      const nextBookId = updates.bookId ?? target.bookId
+      const nextStatus = updates.status ?? target.status
+      if (nextStatus === 'on_loan') {
+        const duplicate = data.loans.some(
+          (l) => l.id !== id && l.bookId === nextBookId && l.status === 'on_loan'
+        )
+        if (duplicate) {
+          return { ok: false, error: 'This book already has an active loan.' }
+        }
+      }
+      const merged: LoanRecord = {
+        ...target,
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      }
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          loans: prev.loans.map((l) => (l.id === id ? merged : l)),
+        }
+        persistGuestData(updated)
+        return updated
+      })
+      return { ok: true, loan: merged }
+    }
+
+    try {
+      const res = await fetch(`/api/loans/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      })
+      const result = await res.json().catch(() => ({}))
+      if (res.ok && result.success && result.loan) {
+        setData((prev) => ({
+          ...prev,
+          loans: prev.loans.map((l) => (l.id === id ? result.loan : l)),
+        }))
+        return { ok: true, loan: result.loan }
+      }
+      const errMsg = result.message || 'Failed to update loan record.'
+      reportSaveError(errMsg)
+      return { ok: false, error: errMsg }
+    } catch (error) {
+      console.error('Error updating loan record:', error)
+      const errMsg = 'Network error while updating loan record.'
+      reportSaveError(errMsg)
+      return { ok: false, error: errMsg }
+    }
+  }
+
+  const deleteLoan = async (id: string): Promise<{ ok: boolean; error?: string }> => {
+    if (isGuest) {
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          loans: prev.loans.filter((l) => l.id !== id),
+        }
+        persistGuestData(updated)
+        return updated
+      })
+      return { ok: true }
+    }
+
+    try {
+      const res = await fetch(`/api/loans/${id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        const errMsg = errBody.message || 'Failed to delete loan record.'
+        reportSaveError(errMsg)
+        return { ok: false, error: errMsg }
+      }
+      setData((prev) => ({
+        ...prev,
+        loans: prev.loans.filter((l) => l.id !== id),
+      }))
+      return { ok: true }
+    } catch (error) {
+      console.error('Error deleting loan record:', error)
+      const errMsg = 'Network error while deleting loan record.'
+      reportSaveError(errMsg)
+      return { ok: false, error: errMsg }
+    }
+  }
+
   const closeReader = () => {
     setActiveReaderBook(null)
   }
@@ -756,6 +912,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addSession,
         updateSession,
         deleteSession,
+        addLoan,
+        updateLoan,
+        deleteLoan,
         activeReaderBook,
         openReader,
         closeReader,

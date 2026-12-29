@@ -73,12 +73,27 @@ export interface ReadingSession {
   endedAt?: string | null
 }
 
+export interface LoanRecord {
+  id: string
+  usuario?: string
+  bookId: string
+  borrowerName: string
+  loanDate: string              // YYYY-MM-DD
+  dueDate?: string | null       // Optional estimated return YYYY-MM-DD
+  returnedAt?: string | null    // Actual return date YYYY-MM-DD
+  status: 'on_loan' | 'returned'
+  notes?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
 export interface AppData {
   books: Book[]
   collections: Collection[]
   quotes: Quote[]
   notes: Note[]
   sessions: ReadingSession[]
+  loans: LoanRecord[]
 }
 
 const STORE_KEY = 'lithub_data'
@@ -90,6 +105,7 @@ export function getDefaultData(): AppData {
     quotes: [],
     notes: [],
     sessions: [],
+    loans: [],
   }
 }
 

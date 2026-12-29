@@ -181,5 +181,6 @@ export function getGuestInitialData(): AppData {
     quotes: [],
     notes: [],
     sessions: [],
+    loans: [],
   }
 }

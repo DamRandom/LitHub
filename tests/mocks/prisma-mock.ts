@@ -9,6 +9,7 @@ interface InMemoryDB {
   quotes: Row[]
   notes: Row[]
   sessions: Row[]
+  loans: Row[]
 }
 
 const db: InMemoryDB = {
@@ -18,6 +19,7 @@ const db: InMemoryDB = {
   quotes: [],
   notes: [],
   sessions: [],
+  loans: [],
 }
 
 export function __resetMockDb() {
@@ -27,6 +29,7 @@ export function __resetMockDb() {
   db.quotes = []
   db.notes = []
   db.sessions = []
+  db.loans = []
 }
 
 function cuid(): string {
@@ -301,6 +304,43 @@ export const prisma = {
       const idx = db.sessions.findIndex((s) => matchesWhere(s, where))
       if (idx === -1) throw new Error('ReadingSession not found')
       return db.sessions.splice(idx, 1)[0]
+    },
+  },
+
+  loanRecord: {
+    async findMany({ where }: { where?: Record<string, unknown> }) {
+      return db.loans.filter((l) => matchesWhere(l, where)).map((l) => ({ ...l }))
+    },
+    async findFirst({ where, select }: { where: Record<string, unknown>; select?: Record<string, boolean> }) {
+      const found = db.loans.find((l) => matchesWhere(l, where)) ?? null
+      return applySelect(found ? { ...found } : null, select)
+    },
+    async create({ data }: { data: Row }) {
+      const now = new Date()
+      const row: Row = {
+        id: cuid(),
+        dueDate: null,
+        returnedAt: null,
+        status: 'on_loan',
+        notes: '',
+        createdAt: now,
+        updatedAt: now,
+        ...data,
+      }
+      db.loans.push(row)
+      return { ...row }
+    },
+    async update({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) {
+      const row = db.loans.find((l) => matchesWhere(l, where))
+      if (!row) throw new Error('LoanRecord not found')
+      applyUpdateData(row, data)
+      row.updatedAt = new Date()
+      return { ...row }
+    },
+    async delete({ where }: { where: Record<string, unknown> }) {
+      const idx = db.loans.findIndex((l) => matchesWhere(l, where))
+      if (idx === -1) throw new Error('LoanRecord not found')
+      return db.loans.splice(idx, 1)[0]
     },
   },
 }

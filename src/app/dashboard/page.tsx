@@ -6,6 +6,8 @@ import { useAuth } from '@/lib/auth-context'
 import { useApp } from '@/lib/context'
 import Navbar from '@/components/Navbar'
 import ContinueReading from '@/components/ContinueReading'
+import ReadingStreakSection from '@/components/ReadingStreakSection'
+import LoanRecordsSection from '@/components/LoanRecordsSection'
 import BooksToReadLater from '@/components/BooksToReadLater'
 import TabsSection from '@/components/TabsSection'
 import Footer from '@/components/Footer'
@@ -68,6 +70,10 @@ export default function DashboardPage() {
       )}
       <main className="flex-1 w-full pt-16 md:pt-20 pb-24 md:pb-8">
         <ContinueReading />
+        <div className="px-4 sm:px-6 pt-5 md:pt-7 max-w-5xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+          <ReadingStreakSection />
+          <LoanRecordsSection />
+        </div>
         <BooksToReadLater />
         <TabsSection />
       </main>
