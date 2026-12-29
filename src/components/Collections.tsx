@@ -1,31 +1,120 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { FolderPlus, BookOpen, Plus } from 'lucide-react'
+import {
+  FolderPlus,
+  BookOpen,
+  Plus,
+  SlidersHorizontal,
+  ArrowLeft,
+  ChevronRight,
+  Check,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-react'
 import SearchInput from './ui/SearchInput'
-import SortDirectionButton from './ui/SortDirectionButton'
-import SortSelect from './ui/SortSelect'
+import BookDetailModal from './BookDetailModal'
 import { useApp } from '@/lib/context'
-
-type SortField = 'name' | 'added' | 'author'
+import { useAuth } from '@/lib/auth-context'
+import type { Book, Collection } from '@/lib/store'
+import {
+  filterAndSortCollections,
+  getBooksForCollection,
+  getCollectionAuthorsLabel,
+  type CollectionSortDirection,
+  type CollectionSortField,
+} from '@/lib/collections'
 
 interface CollectionsProps {
   embeddedInTabs?: boolean
 }
 
+const SORT_OPTIONS: { label: string; value: CollectionSortField }[] = [
+  { label: 'Name', value: 'name' },
+  { label: 'Date created', value: 'added' },
+  { label: 'Books count', value: 'books' },
+  { label: 'Author', value: 'author' },
+]
+
 export default function Collections({ embeddedInTabs = false }: CollectionsProps) {
-  const { data, addCollection } = useApp()
+  const { data, addCollection, openReader } = useApp()
+  const { isAuthenticated } = useAuth()
+
   const [search, setSearch] = useState('')
-  const [sortField, setSortField] = useState<SortField>('name')
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+  const [sortField, setSortField] = useState<CollectionSortField>('name')
+  const [sortDir, setSortDir] = useState<CollectionSortDirection>('asc')
+  const [filterOpen, setFilterOpen] = useState(false)
+  const filterPopoverRef = useRef<HTMLDivElement>(null)
+
   const [newColName, setNewColName] = useState('')
   const [showAdd, setShowAdd] = useState(false)
+
+  // Dedicated collection detail state (preserves list search & sort when navigating back)
+  const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null)
+  const [remoteBooks, setRemoteBooks] = useState<Book[] | null>(null)
+  const [loadingDetail, setLoadingDetail] = useState(false)
+  const [selectedBook, setSelectedBook] = useState<Book | null>(null)
 
   const books = data.books
   const collections = data.collections
   const organizedCount = books.filter((b) => b.sagaId).length
+
+  const activeCollection: Collection | null = useMemo(
+    () => (activeCollectionId ? collections.find((c) => c.id === activeCollectionId) ?? null : null),
+    [activeCollectionId, collections]
+  )
+
+  // Close filter popover on outside click or Escape
+  useEffect(() => {
+    if (!filterOpen) return
+    const handleOutside = (e: MouseEvent) => {
+      if (filterPopoverRef.current && !filterPopoverRef.current.contains(e.target as Node)) {
+        setFilterOpen(false)
+      }
+    }
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFilterOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [filterOpen])
+
+  // Verify & sync books for the opened collection via secure GET /api/collections/[id]
+  useEffect(() => {
+    if (!activeCollectionId || !isAuthenticated) {
+      setRemoteBooks(null)
+      setLoadingDetail(false)
+      return
+    }
+
+    let cancelled = false
+    setLoadingDetail(true)
+
+    fetch(`/api/collections/${encodeURIComponent(activeCollectionId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (cancelled) return
+        if (payload?.success && Array.isArray(payload.books)) {
+          setRemoteBooks(payload.books as Book[])
+        }
+      })
+      .catch(() => {
+        // Gracefully fall back to already-loaded user books in context
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDetail(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [activeCollectionId, isAuthenticated])
 
   const handleCreateCollection = (e: React.FormEvent) => {
     e.preventDefault()
@@ -35,54 +124,162 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
     setShowAdd(false)
   }
 
-  const filteredAndSortedCollections = useMemo(() => {
-    const getBooks = (id: string) => books.filter((b) => b.sagaId === id)
-    let result = [...collections]
+  const handleOpenCollection = (col: Collection) => {
+    setFilterOpen(false)
+    setRemoteBooks(null)
+    setActiveCollectionId(col.id)
+  }
 
-    const q = search.trim().toLowerCase()
-    if (q !== '') {
-      result = result.filter((col) => {
-        if (col.name.toLowerCase().includes(q)) return true
-        const colBooks = getBooks(col.id)
-        if (colBooks.some((b) => b.author?.toLowerCase().includes(q))) return true
-        if (colBooks.some((b) => (b.tags || []).some((tag) => tag.toLowerCase().includes(q)))) return true
-        return false
-      })
-    }
+  const handleBackToCollections = () => {
+    setActiveCollectionId(null)
+    setRemoteBooks(null)
+    setSelectedBook(null)
+  }
 
-    result.sort((a, b) => {
-      const aBooks = getBooks(a.id)
-      const bBooks = getBooks(b.id)
+  const filteredAndSortedCollections = useMemo(
+    () => filterAndSortCollections(collections, books, { search, sortField, sortDir }),
+    [collections, books, search, sortField, sortDir]
+  )
 
-      let valA = ''
-      let valB = ''
+  // Dedicated Collection Detail View
+  if (activeCollection) {
+    const contextBooks = getBooksForCollection(books, activeCollection.id)
+    // Prefer context books so live edits (progress/status/delete/collection change) reflect immediately;
+    // use server-verified remoteBooks if context hasn't populated yet.
+    const collectionBooks = contextBooks.length > 0 || !remoteBooks ? contextBooks : remoteBooks
 
-      switch (sortField) {
-        case 'name':
-          valA = a.name
-          valB = b.name
-          break
-        case 'author':
-          valA = aBooks[0]?.author ?? ''
-          valB = bBooks[0]?.author ?? ''
-          break
-        case 'added':
-          valA = a.createdAt ?? ''
-          valB = b.createdAt ?? ''
-          break
-      }
+    return (
+      <section className="py-1 md:py-4 px-0 md:px-2 max-w-4xl mx-auto space-y-5">
+        <header className="space-y-3">
+          <button
+            type="button"
+            onClick={handleBackToCollections}
+            className="inline-flex items-center gap-1.5 min-h-[40px] -ml-1.5 px-1.5 text-[13.5px] font-medium text-[#81766D] hover:text-[#38312B] md:text-neutral-500 md:hover:text-neutral-900 transition-colors cursor-pointer"
+          >
+            <ArrowLeft size={16} className="stroke-[1.9]" />
+            <span>Collections</span>
+          </button>
 
-      if (sortDir === 'asc') return valA.localeCompare(valB)
-      return valB.localeCompare(valA)
-    })
+          <div>
+            <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
+              {activeCollection.name}
+            </h1>
+            <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 tabular-nums">
+              {collectionBooks.length} {collectionBooks.length === 1 ? 'book' : 'books'}
+            </p>
+          </div>
+        </header>
 
-    return result
-  }, [collections, search, sortField, sortDir, books])
+        {loadingDetail && collectionBooks.length === 0 ? (
+          <div className="py-12 flex items-center justify-center">
+            <div className="w-6 h-6 border-2 border-[#38312B] border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : collectionBooks.length === 0 ? (
+          <div className="text-center py-12 px-4 border-t border-[#EAE4DE] md:border md:border-dashed md:border-neutral-200 md:rounded-2xl md:bg-neutral-50/50">
+            <BookOpen size={24} className="text-[#A49A91] mx-auto mb-2.5 stroke-[1.6]" />
+            <h2 className="font-serif md:font-sans text-[17px] font-semibold text-[#38312B] md:text-neutral-900">
+              No books in this collection
+            </h2>
+            <p className="text-[13.5px] text-[#81766D] md:text-neutral-500 max-w-xs mx-auto mt-1 leading-relaxed">
+              Assign books to <span className="text-[#38312B] font-medium">{activeCollection.name}</span> from any book&apos;s details.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[#EAE4DE] md:divide-y-0 md:grid md:grid-cols-2 md:gap-4">
+            {collectionBooks.map((book) => {
+              const validCover = book.coverImage && book.coverImage.trim() !== '' ? book.coverImage : null
+              const statusLabel =
+                book.status === 'finished'
+                  ? 'Finished'
+                  : book.status === 'reading'
+                  ? book.progress > 0
+                    ? `Reading · ${book.progress}%`
+                    : 'Reading'
+                  : 'Want to read'
+              const canReadDigital =
+                (book.format === 'epub' || book.format === 'pdf') && Boolean(book.fileUrl)
+
+              return (
+                <div
+                  key={book.id}
+                  className="py-4 md:p-4 md:bg-white md:border md:border-neutral-200/80 md:rounded-2xl md:shadow-2xs flex items-center gap-4"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBook(book)}
+                    className="flex items-center gap-4 flex-1 min-w-0 text-left cursor-pointer group"
+                  >
+                    <div className="relative w-14 h-[84px] rounded-md overflow-hidden bg-[#F6F2EE] md:bg-neutral-100 shrink-0 shadow-[0_3px_10px_rgba(56,49,43,0.12)]">
+                      {validCover ? (
+                        <Image
+                          src={validCover}
+                          alt={book.title}
+                          fill
+                          sizes="64px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
+                          <BookOpen size={16} />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <h2 className="font-serif md:font-sans text-[17.5px] md:text-[15.5px] font-semibold text-[#38312B] md:text-neutral-900 leading-snug line-clamp-2 group-hover:underline decoration-[#C4BBB2]">
+                        {book.title}
+                      </h2>
+                      {book.author && (
+                        <p className="text-[13.5px] text-[#81766D] md:text-neutral-500 truncate mt-0.5">
+                          {book.author}
+                        </p>
+                      )}
+                      <p className="text-[12px] text-[#A49A91] md:text-neutral-400 mt-1 tabular-nums">
+                        {statusLabel}
+                      </p>
+                    </div>
+                  </button>
+
+                  {canReadDigital ? (
+                    <button
+                      type="button"
+                      onClick={() => openReader(book)}
+                      className="shrink-0 min-h-[38px] px-3.5 rounded-xl bg-[#38312B] hover:bg-[#2B2520] md:bg-neutral-900 md:hover:bg-neutral-800 text-[#FBF9F7] md:text-white text-[12.5px] font-medium transition-colors cursor-pointer"
+                    >
+                      {book.progress > 0 ? 'Continue' : 'Read'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBook(book)}
+                      aria-label={`Open ${book.title} details`}
+                      className="shrink-0 w-9 h-9 flex items-center justify-center text-[#A49A91] hover:text-[#38312B] transition-colors cursor-pointer"
+                    >
+                      <ChevronRight size={17} />
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {selectedBook && (
+          <BookDetailModal
+            book={books.find((b) => b.id === selectedBook.id) || selectedBook}
+            onClose={() => setSelectedBook(null)}
+          />
+        )}
+      </section>
+    )
+  }
+
+  const isNonDefaultSort = sortField !== 'name' || sortDir !== 'asc'
 
   return (
     <section className="py-1 md:py-4 px-0 md:px-2 max-w-4xl mx-auto space-y-4 md:space-y-5">
-      <header className="space-y-3">
-        {/* Compact metadata bar on mobile when embedded in Tabs; full title on standalone or desktop */}
+      <header className="space-y-3.5">
+        {/* Compact metadata bar on mobile when embedded in Tabs; full editorial title on standalone or desktop */}
         <div className="flex items-center justify-between gap-3">
           {embeddedInTabs ? (
             <>
@@ -102,7 +299,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
                   </span>
                 </div>
                 <p className="text-neutral-500 text-[13px] mt-0.5">
-                  {organizedCount} books organized
+                  {organizedCount} {organizedCount === 1 ? 'book' : 'books'} organized
                 </p>
               </div>
             </>
@@ -134,9 +331,9 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
           </button>
         </div>
 
-        {/* Light, flat Search + compact Sort controls */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div className="flex-1">
+        {/* Single-row Search + compact Sliders filter popover */}
+        <div className="flex items-center gap-2">
+          <div className="flex-1 min-w-0">
             <SearchInput
               value={search}
               onChange={setSearch}
@@ -144,22 +341,112 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="md:hidden text-xs text-[#A49A91] flex-shrink-0">Sort:</span>
-            <SortSelect
-              value={sortField}
-              onChange={(val) => setSortField(val as SortField)}
-              options={[
-                { label: 'Name', value: 'name' },
-                { label: 'Author', value: 'author' },
-                { label: 'Date', value: 'added' },
-              ]}
-            />
+          <div className="relative shrink-0" ref={filterPopoverRef}>
+            <button
+              type="button"
+              onClick={() => setFilterOpen((o) => !o)}
+              aria-label="Sort and filter collections"
+              aria-expanded={filterOpen}
+              aria-haspopup="menu"
+              className={`relative w-[42px] h-[42px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                filterOpen || isNonDefaultSort
+                  ? 'bg-[#EFE9E2] md:bg-neutral-100 border-[#D8CFC6] md:border-neutral-300 text-[#38312B] md:text-neutral-900'
+                  : 'bg-[#F4EFEA]/70 md:bg-white border-[#EAE4DE]/80 md:border-neutral-200/90 text-[#81766D] md:text-neutral-600 hover:bg-[#EFE9E2] md:hover:bg-neutral-50'
+              }`}
+            >
+              <SlidersHorizontal size={16} className="stroke-[1.8]" />
+              {isNonDefaultSort && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#38312B] md:bg-neutral-900"
+                />
+              )}
+            </button>
 
-            <SortDirectionButton
-              direction={sortDir}
-              onToggle={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
-            />
+            {filterOpen && (
+              <div
+                role="menu"
+                aria-label="Sort options"
+                className="absolute right-0 top-full mt-2 w-56 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200/90 rounded-2xl shadow-[0_12px_32px_rgba(56,49,43,0.12)] p-2 z-40 animate-fadeIn"
+              >
+                <div className="px-2.5 pt-1 pb-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A49A91] md:text-neutral-400">
+                    Sort by
+                  </p>
+                </div>
+
+                <div className="space-y-0.5">
+                  {SORT_OPTIONS.map((opt) => {
+                    const active = sortField === opt.value
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        onClick={() => {
+                          setSortField(opt.value)
+                          setFilterOpen(false)
+                        }}
+                        className={`w-full min-h-[38px] px-2.5 py-1.5 rounded-xl text-[13.5px] flex items-center justify-between transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#F4EFEA] md:bg-neutral-100 text-[#38312B] md:text-neutral-900 font-semibold'
+                            : 'text-[#81766D] md:text-neutral-600 hover:bg-[#FAF7F4] md:hover:bg-neutral-50 font-normal'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {active && <Check size={14} className="text-[#38312B] md:text-neutral-900" />}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <div className="my-2 border-t border-[#F0EAE4] md:border-neutral-100" />
+
+                <div className="px-2.5 pb-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A49A91] md:text-neutral-400">
+                    Order
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5 px-1 pb-1">
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={sortDir === 'asc'}
+                    onClick={() => {
+                      setSortDir('asc')
+                      setFilterOpen(false)
+                    }}
+                    className={`min-h-[36px] px-2.5 rounded-xl text-[12.5px] flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                      sortDir === 'asc'
+                        ? 'bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white font-medium'
+                        : 'bg-[#F4EFEA]/70 md:bg-neutral-100 text-[#81766D] md:text-neutral-600 hover:bg-[#EFE9E2]'
+                    }`}
+                  >
+                    <ArrowUp size={13} />
+                    <span>Ascending</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={sortDir === 'desc'}
+                    onClick={() => {
+                      setSortDir('desc')
+                      setFilterOpen(false)
+                    }}
+                    className={`min-h-[36px] px-2.5 rounded-xl text-[12.5px] flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                      sortDir === 'desc'
+                        ? 'bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white font-medium'
+                        : 'bg-[#F4EFEA]/70 md:bg-neutral-100 text-[#81766D] md:text-neutral-600 hover:bg-[#EFE9E2]'
+                    }`}
+                  >
+                    <ArrowDown size={13} />
+                    <span>Descending</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -199,98 +486,86 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
         <div className="text-center py-10 px-4 md:bg-neutral-50/60 md:rounded-3xl md:border md:border-dashed md:border-neutral-200">
           <BookOpen size={24} className="text-[#A49A91] md:text-amber-700 mx-auto mb-2.5 stroke-[1.6]" />
           <h3 className="font-serif md:font-sans text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900">
-            No collections created
+            {search.trim() ? 'No matching collections' : 'No collections created'}
           </h3>
           <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
-            Create collections or series to organize your books by themes or sagas.
+            {search.trim()
+              ? 'Try a different collection name or author.'
+              : 'Create collections or series to organize your books by themes or sagas.'}
           </p>
-          <button
-            type="button"
-            onClick={() => setShowAdd(true)}
-            className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-sm font-medium transition cursor-pointer"
-          >
-            <FolderPlus size={15} />
-            <span>Create my first collection</span>
-          </button>
+          {!search.trim() && (
+            <button
+              type="button"
+              onClick={() => setShowAdd(true)}
+              className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-sm font-medium transition cursor-pointer"
+            >
+              <FolderPlus size={15} />
+              <span>Create my first collection</span>
+            </button>
+          )}
         </div>
       ) : (
-        /* Mobile: clean flat editorial rows with fine dividers; Desktop (md+): preserved cards */
-        <div className="divide-y divide-[#EAE4DE] md:divide-y-0 md:space-y-3.5">
+        /* Mobile: clean light editorial rows with subtle dividers; Desktop (md+): interactive cards */
+        <div className="divide-y divide-[#EAE4DE] md:divide-y-0 md:space-y-3">
           {filteredAndSortedCollections.map((col) => {
-            const colBooks = books.filter((b) => b.sagaId === col.id)
-            const sample = colBooks[0]
-            const mainAuthor = sample?.author ?? ''
-            const covers = colBooks.slice(0, 3)
+            const colBooks = getBooksForCollection(books, col.id)
+            const authorsLabel = getCollectionAuthorsLabel(colBooks)
+            const primaryBook = colBooks.find((b) => b.coverImage && b.coverImage.trim() !== '') || colBooks[0]
+            const coverSrc =
+              primaryBook?.coverImage && primaryBook.coverImage.trim() !== ''
+                ? primaryBook.coverImage
+                : null
 
             return (
               <motion.div
                 key={col.id}
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25 }}
-                className="py-4 md:p-5 bg-transparent md:bg-white md:hover:bg-neutral-50 md:rounded-2xl md:border md:border-neutral-200/80 md:shadow-2xs md:hover:shadow-md transition-all duration-200 grid grid-cols-[76px_1fr] md:grid-cols-[100px_1fr] gap-4 md:gap-5 items-center overflow-hidden"
+                transition={{ duration: 0.2 }}
               >
-                <div className="relative h-24 md:h-28 w-full flex items-center justify-center">
-                  {covers.length > 0 ? (
-                    covers.map((book, i) => {
-                      const validSrc = book.coverImage && book.coverImage.trim() !== '' ? book.coverImage : null
-                      const rotations = ['-4deg', '0deg', '4deg']
-                      const offsets = ['-7px', '0px', '7px']
-
-                      return (
-                        <div
-                          key={book.id}
-                          className="absolute w-14 h-21 md:w-16 md:h-24 rounded-md overflow-hidden shadow-[0_3px_10px_rgba(56,49,43,0.12)] md:shadow-md"
-                          style={{
-                            transform: `rotate(${rotations[i]}) translateX(${offsets[i]})`,
-                            zIndex: 10 - i,
-                          }}
-                        >
-                          {validSrc ? (
-                            <Image
-                              src={validSrc}
-                              alt={book.title}
-                              fill
-                              sizes="72px"
-                              className="object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full bg-[#F6F2EE] md:bg-neutral-200 flex items-center justify-center text-[#A49A91]">
-                              <BookOpen size={15} />
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })
-                  ) : (
-                    <div className="w-14 h-21 md:w-16 md:h-24 bg-[#F6F2EE] md:bg-neutral-100 rounded-md border border-dashed border-[#D8CFC6] md:border-neutral-300 flex items-center justify-center text-[#A49A91] text-[11px]">
-                      Empty
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-baseline justify-between gap-2.5">
-                    <h3 className="font-serif md:font-sans text-[17px] md:text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight leading-snug truncate">
-                      {col.name}
-                    </h3>
-                    <span className="flex-shrink-0 text-xs text-[#A49A91] md:text-neutral-600 md:bg-neutral-100 md:border md:border-neutral-200/70 md:px-2.5 md:py-0.5 md:rounded-full font-medium">
-                      {colBooks.length} {colBooks.length === 1 ? 'book' : 'books'}
-                    </span>
+                <button
+                  type="button"
+                  onClick={() => handleOpenCollection(col)}
+                  className="w-full text-left py-4 md:p-4 bg-transparent md:bg-white md:hover:bg-neutral-50 md:rounded-2xl md:border md:border-neutral-200/80 md:shadow-2xs md:hover:shadow-sm transition-all duration-150 flex items-center gap-4 cursor-pointer active:opacity-80 group"
+                >
+                  {/* Representative Cover (consistent 2:3 ratio) */}
+                  <div className="relative w-14 h-[84px] md:w-16 md:h-24 rounded-md overflow-hidden shrink-0 bg-[#F6F2EE] md:bg-neutral-100 shadow-[0_3px_10px_rgba(56,49,43,0.12)] md:shadow-sm">
+                    {coverSrc ? (
+                      <Image
+                        src={coverSrc}
+                        alt={col.name}
+                        fill
+                        sizes="72px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full border border-dashed border-[#D8CFC6] md:border-neutral-300 rounded-md flex items-center justify-center text-[#A49A91]">
+                        <BookOpen size={16} className="stroke-[1.6]" />
+                      </div>
+                    )}
                   </div>
 
-                  {mainAuthor && (
-                    <p className="text-[13px] text-[#81766D] md:text-neutral-600 truncate">by {mainAuthor}</p>
-                  )}
+                  {/* Vertically centered editorial text block + right-aligned book count */}
+                  <div className="flex-1 min-w-0 flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="font-serif md:font-sans text-[18px] md:text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight leading-snug line-clamp-2 group-hover:underline decoration-[#C4BBB2]">
+                        {col.name}
+                      </h2>
+                      {authorsLabel && (
+                        <p className="text-[13.5px] text-[#81766D] md:text-neutral-500 mt-0.5 truncate">
+                          {authorsLabel}
+                        </p>
+                      )}
+                    </div>
 
-                  {col.description ? (
-                    <p className="text-[13px] text-[#81766D] md:text-neutral-600 leading-relaxed line-clamp-2 max-w-[48ch]">
-                      {col.description}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-[#A49A91] md:text-neutral-400 italic">No description added.</p>
-                  )}
-                </div>
+                    <div className="shrink-0 flex items-center gap-1 text-[12.5px] text-[#81766D] md:text-neutral-500 tabular-nums">
+                      <span>
+                        {colBooks.length} {colBooks.length === 1 ? 'book' : 'books'}
+                      </span>
+                      <ChevronRight size={15} className="text-[#C4BBB2] md:text-neutral-400" />
+                    </div>
+                  </div>
+                </button>
               </motion.div>
             )
           })}

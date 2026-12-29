@@ -1,7 +1,52 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
-import { asOptionalString, isNonEmptyString } from '@/lib/validation'
+import { asOptionalString, isNonEmptyString, safeParseTags } from '@/lib/validation'
+
+export async function GET(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const user = await getSessionUser()
+    if (!user) {
+      return NextResponse.json({ success: false, message: 'Unauthorized.' }, { status: 401 })
+    }
+
+    const { id } = await params
+    const existing = await prisma.collection.findFirst({
+      where: { id, usuario: user.usuario },
+    })
+
+    if (!existing) {
+      return NextResponse.json({ success: false, message: 'Collection not found.' }, { status: 404 })
+    }
+
+    const rawBooks = await prisma.book.findMany({
+      where: { sagaId: existing.id, usuario: user.usuario },
+      orderBy: { createdAt: 'desc' },
+    })
+
+    const books = rawBooks.map((b) => ({
+      ...b,
+      tags: safeParseTags(b.tags),
+    }))
+
+    return NextResponse.json({
+      success: true,
+      collection: {
+        id: existing.id,
+        name: existing.name,
+        createdAt: existing.createdAt,
+        usuario: existing.usuario,
+      },
+      books,
+    })
+  } catch (error) {
+    console.error('Error fetching collection detail:', error)
+    return NextResponse.json({ success: false, message: 'Internal server error.' }, { status: 500 })
+  }
+}
 
 export async function PUT(
   req: Request,
