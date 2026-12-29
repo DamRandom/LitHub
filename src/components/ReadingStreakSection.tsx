@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Flame } from 'lucide-react'
+import 'iconimotion/styles.css'
+import { FlameIcon } from 'iconimotion/general'
 import { useApp } from '@/lib/context'
 import { computeReadingStreak } from '@/lib/reading-streak'
 
@@ -13,38 +14,44 @@ export default function ReadingStreakSection() {
   return (
     <section
       aria-labelledby="reading-streak-heading"
-      className="bg-[#FFFFFF] md:lithub-card rounded-2xl border border-[#EAE4DE] md:border-neutral-200/80 px-4 py-4 sm:px-5 sm:py-4 flex flex-col justify-between gap-3.5"
+      className="bg-[#FFFFFF] md:lithub-card rounded-2xl border border-[#EAE4DE] md:border-neutral-200/80 px-4 py-4 sm:px-5 sm:py-4 flex flex-col justify-between gap-4"
     >
-      {/* Top block: Flame + Streak title + prominent days count */}
+      {/* Two-column editorial header: large Flame left spanning Streak + days right */}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <Flame
-              size={18}
-              strokeWidth={1.9}
-              className="text-[#C47B52] shrink-0"
-              aria-hidden="true"
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div
+            className="w-16 h-16 shrink-0 flex items-center justify-center"
+            aria-hidden="true"
+          >
+            <FlameIcon
+              size={64}
+              variant="duotone"
+              color="#C86D4B"
+              secondaryColor="#DF9270"
+              secondaryOpacity={0.36}
+              strokeWidth={1.55}
+              accent="sway"
+              accentDuration={1800}
+              trigger={['loop', 'hover']}
+              reducedMotion="user"
             />
+          </div>
+
+          <div className="flex flex-col justify-center min-w-0">
             <h2
               id="reading-streak-heading"
-              className="font-serif text-[19px] font-semibold text-[#38312B] md:text-neutral-900 leading-tight tracking-tight"
+              className="font-serif text-[30px] sm:text-[32px] font-semibold text-[#38312B] md:text-neutral-900 leading-[1.08] tracking-tight"
             >
               Streak
             </h2>
-          </div>
-
-          <div className="flex items-baseline gap-1.5 pl-0.5">
-            <span className="font-serif text-[32px] font-semibold text-[#38312B] md:text-neutral-900 leading-none tabular-nums">
-              {streak.currentStreak}
-            </span>
-            <span className="text-[14px] text-[#81766D] md:text-neutral-500 font-normal">
-              {streak.currentStreak === 1 ? 'day' : 'days'}
-            </span>
+            <p className="text-[16px] text-[#81766D] md:text-neutral-500 font-normal leading-snug mt-0.5 tabular-nums">
+              {streak.currentStreak} {streak.currentStreak === 1 ? 'day' : 'days'}
+            </p>
           </div>
         </div>
 
         {streak.bestStreak > 0 && (
-          <p className="text-[11.5px] text-[#81766D] md:text-neutral-500 tabular-nums pt-1 shrink-0">
+          <p className="text-[11.5px] text-[#A49A91] md:text-neutral-400 tabular-nums pt-1 shrink-0">
             Best {streak.bestStreak} {streak.bestStreak === 1 ? 'day' : 'days'}
           </p>
         )}

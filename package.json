@@ -23,6 +23,7 @@
     "epub2": "^3.0.2",
     "epubjs": "^0.3.93",
     "framer-motion": "^12.12.1",
+    "iconimotion": "^2.5.0",
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.487.0",
     "next": "^15.5.24",
