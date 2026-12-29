@@ -26,6 +26,11 @@ import {
 } from 'lucide-react'
 import { Book } from '@/lib/store'
 import { useApp } from '@/lib/context'
+import {
+  formatLocalDateKey,
+  MIN_STREAK_PAGES_READ,
+  MIN_STREAK_READING_SECONDS,
+} from '@/lib/reading-streak'
 import TTSPlayer from './tts/TTSPlayer'
 import { useSpeechSynthesis } from './tts/useSpeechSynthesis'
 import { extractSegmentsFromRendition } from './tts/epubTextExtractor'
@@ -895,12 +900,40 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     ttsOpenRef.current = false
   }, [tts])
 
+  // Reset reading session counters whenever modal opens for a fresh stint
+  useEffect(() => {
+    if (!open) return
+    setSecondsRead(0)
+    secondsReadRef.current = 0
+    persistedSecondsRef.current = 0
+    activeSessionIdRef.current = null
+    inactivitySecondsRef.current = 0
+    setInactivityModalOpen(false)
+    ttsWasPlayingOnInactivityRef.current = false
+    initialPageRef.current = currentPageRef.current
+    sessionStartedAtRef.current = new Date().toISOString()
+  }, [open, currentBook.id])
+
   // Flush accumulated reading session (preserving exact seconds and updating in-place)
   const flushReadingSession = useCallback(
     async (isFinal = false) => {
       const targetBookId = currentBookIdRef.current
       const currentSeconds = secondsReadRef.current
-      if (!targetBookId || currentSeconds <= 0) return
+      const pagesRead = Math.max(0, currentPageRef.current - initialPageRef.current)
+      const hasQualifiedReading =
+        currentSeconds >= MIN_STREAK_READING_SECONDS || pagesRead >= MIN_STREAK_PAGES_READ
+
+      // Never persist a brand-new session unless real verifiable reading occurred
+      // (at least 60s of active reading or at least 1 page effectively advanced).
+      if (!targetBookId || (!activeSessionIdRef.current && !hasQualifiedReading)) {
+        if (isFinal) {
+          activeSessionIdRef.current = null
+          persistedSecondsRef.current = 0
+          initialPageRef.current = currentPageRef.current
+          sessionStartedAtRef.current = new Date().toISOString()
+        }
+        return
+      }
 
       // Don't issue redundant update if seconds haven't changed since last persist and not final
       if (currentSeconds === persistedSecondsRef.current && !isFinal) return
@@ -908,9 +941,9 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       sessionFlushInFlightRef.current = true
 
       const calculatedMinutes = Math.floor(currentSeconds / 60)
-      const pagesRead = Math.max(1, currentPageRef.current - initialPageRef.current)
-      const nowIso = new Date().toISOString()
-      const sessionDate = nowIso.slice(0, 10)
+      const now = new Date()
+      const nowIso = now.toISOString()
+      const sessionDate = formatLocalDateKey(now)
 
       try {
         if (!activeSessionIdRef.current) {
@@ -970,11 +1003,11 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     if (!open) return
 
     const interval = setInterval(() => {
-      // Pause if browser tab is hidden or inactivity modal is currently displayed
+      // Pause if browser tab is hidden, book is still loading, or inactivity modal is displayed
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
         return
       }
-      if (inactivityModalOpen) {
+      if (inactivityModalOpen || epubLoading) {
         return
       }
 
@@ -1008,7 +1041,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     }, 1000)
 
     return () => clearInterval(interval)
-  }, [open, inactivityModalOpen])
+  }, [open, inactivityModalOpen, epubLoading])
 
   // Protect reading session against abrupt browser closure or backgrounding
   useEffect(() => {

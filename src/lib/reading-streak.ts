@@ -1,8 +1,12 @@
 import type { ReadingSession } from './store'
 
+export const MIN_STREAK_READING_SECONDS = 60
+export const MIN_STREAK_PAGES_READ = 1
+
 export interface StreakWeekDay {
   dateKey: string
   shortLabel: string
+  abbrLabel: string
   dayName: string
   completed: boolean
   isToday: boolean
@@ -18,6 +22,7 @@ export interface ReadingStreakSummary {
 }
 
 const WEEK_SHORT_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+const WEEK_ABBR_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const WEEK_DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 export function formatLocalDateKey(date: Date): string {
@@ -56,7 +61,8 @@ function diffDaysLocal(aKey: string, bKey: string): number {
 
 export function isValidReadingActivity(session: ReadingSession): boolean {
   const secs = session.seconds !== undefined ? session.seconds : session.minutes * 60
-  return secs > 0 || (session.pagesRead ?? 0) > 0
+  const pages = session.pagesRead ?? 0
+  return secs >= MIN_STREAK_READING_SECONDS || pages >= MIN_STREAK_PAGES_READ
 }
 
 export function getSessionLocalDateKey(session: ReadingSession): string | null {
@@ -135,6 +141,7 @@ export function computeReadingStreak(
     return {
       dateKey,
       shortLabel,
+      abbrLabel: WEEK_ABBR_LABELS[idx],
       dayName: WEEK_DAY_NAMES[idx],
       completed: activeDates.has(dateKey),
       isToday: dateKey === todayKey,
