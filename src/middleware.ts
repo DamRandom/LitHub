@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server'
 const AUTH_COOKIE_NAME = 'lithub_session_token'
 
 // Pages that strictly require an authenticated session (not accessible in guest mode)
-const AUTH_ONLY_PATHS = ['/profile']
+const AUTH_ONLY_PATHS = ['/profile', '/settings']
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl

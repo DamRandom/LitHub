@@ -28,6 +28,37 @@ const STATUS_COLORS: Record<Book['status'], string> = {
   abandoned: 'bg-red-100 text-red-700',
 }
 
+const LANGUAGE_LABELS: Record<string, string> = {
+  en: 'English',
+  es: 'Spanish',
+  fr: 'French',
+  de: 'German',
+  it: 'Italian',
+  pt: 'Portuguese',
+}
+
+function formatEditorialDate(dateStr?: string | null): string {
+  if (!dateStr) return '—'
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr.trim())
+  if (isoMatch) {
+    const year = Number(isoMatch[1])
+    const month = Number(isoMatch[2]) - 1
+    const day = Number(isoMatch[3])
+    const d = new Date(year, month, day)
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    }
+  }
+  return dateStr.slice(0, 10)
+}
+
+function formatLanguageLabel(lang?: string | null): string {
+  if (!lang) return ''
+  const trimmed = lang.trim()
+  const lower = trimmed.toLowerCase()
+  return LANGUAGE_LABELS[lower] || trimmed
+}
+
 type Tab = 'info' | 'notes' | 'quotes' | 'sessions'
 
 interface EditFormState {
@@ -508,80 +539,64 @@ export default function BookDetailModal({ book, onClose }: Props) {
           ) : (
             <>
               {/* MOBILE EDITORIAL HEADER (< md) */}
-              <div className="md:hidden p-4 pb-4 border-b border-[#EAE4DE] bg-[#FFFFFF] shrink-0">
-                <div className="flex gap-4 items-start">
-                  {/* Left column: Cover + Continue action directly beneath */}
-                  <div className="w-[104px] flex-shrink-0 flex flex-col gap-2.5">
-                    <div className="w-full aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/80 shadow-[0_4px_14px_rgba(56,49,43,0.1)]">
-                      {currentBook.coverImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={currentBook.coverImage} alt={currentBook.title} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center p-2 text-center bg-[#F6F2EE]">
-                          <span className="font-serif text-xs text-[#81766D] line-clamp-3">{currentBook.title}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose()
-                        openReader(currentBook)
-                      }}
-                      className="w-full min-h-[42px] px-3 py-2 bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] rounded-xl text-[13px] font-medium transition-colors flex items-center justify-center cursor-pointer"
-                    >
-                      Continue
-                    </button>
+              <div className="md:hidden px-4 pt-3.5 pb-4 border-b border-[#EAE4DE] bg-[#FFFFFF] shrink-0">
+                <div className="flex gap-3.5 items-start">
+                  {/* Left: Cover image */}
+                  <div className="w-[92px] flex-shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/80 shadow-[0_4px_14px_rgba(56,49,43,0.1)]">
+                    {currentBook.coverImage ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={currentBook.coverImage} alt={currentBook.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center p-2 text-center bg-[#F6F2EE]">
+                        <span className="font-serif text-xs text-[#81766D] line-clamp-3">{currentBook.title}</span>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Right column: Actions + Editorial Hierarchy (Title > Collection > Author) + Plain Status + Read-only Progress */}
+                  {/* Right: Upper-right controls above, full-width book info + status/progress below */}
                   <div className="flex-1 min-w-0 flex flex-col">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <h2 className="font-serif text-[20px] font-semibold text-[#38312B] leading-snug tracking-tight line-clamp-2">
-                          {currentBook.title}
-                        </h2>
-                        {collection && (
-                          <p className="text-[14.5px] font-medium text-[#5A5047] mt-1 leading-snug truncate">
-                            {collection.name}
-                          </p>
-                        )}
-                        <p className="text-[13px] font-normal text-[#81766D] mt-0.5 truncate">
-                          {currentBook.author}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-0.5 flex-shrink-0 -mr-1 -mt-1">
-                        <button
-                          type="button"
-                          onClick={handleToggleFavorite}
-                          aria-label={currentBook.favorite ? 'Remove from favorites' : 'Add to favorites'}
-                          className={`min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full transition cursor-pointer ${
-                            currentBook.favorite ? 'text-red-500' : 'text-[#A49A91] active:text-[#38312B]'
-                          }`}
-                        >
-                          <Heart size={17} fill={currentBook.favorite ? 'currentColor' : 'none'} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={onClose}
-                          aria-label="Close"
-                          className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full text-[#A49A91] active:text-[#38312B] transition cursor-pointer"
-                        >
-                          <X size={18} />
-                        </button>
-                      </div>
+                    <div className="flex items-center justify-end gap-0.5 -mt-1 -mr-1.5 mb-0.5">
+                      <button
+                        type="button"
+                        onClick={handleToggleFavorite}
+                        aria-label={currentBook.favorite ? 'Remove from favorites' : 'Add to favorites'}
+                        className={`min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full transition cursor-pointer ${
+                          currentBook.favorite ? 'text-red-500' : 'text-[#A49A91] active:text-[#38312B]'
+                        }`}
+                      >
+                        <Heart size={17} fill={currentBook.favorite ? 'currentColor' : 'none'} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close"
+                        className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full text-[#A49A91] active:text-[#38312B] transition cursor-pointer"
+                      >
+                        <X size={18} />
+                      </button>
                     </div>
 
-                    {/* Plain text status (no pill, no border, no button look) */}
-                    <p className="text-[13px] font-medium text-[#38312B] mt-3">
-                      {STATUS_LABELS[currentBook.status]}
-                    </p>
+                    <div className="min-w-0">
+                      <h2 className="font-serif text-[21px] font-semibold text-[#38312B] leading-snug tracking-tight">
+                        {currentBook.title}
+                      </h2>
+                      {collection && (
+                        <p className="text-[14.5px] font-medium text-[#5A5047] mt-0.5 leading-snug">
+                          {collection.name}
+                        </p>
+                      )}
+                      <p className="text-[13px] font-normal text-[#81766D] mt-0.5 leading-snug">
+                        {currentBook.author}
+                      </p>
+                    </div>
 
-                    {/* Read-only reading progress (no pencil, no manual edit) */}
-                    {currentBook.status === 'reading' && (
-                      <div className="mt-2.5 space-y-1.5">
+                    {/* Plain text status + compact progress tightly grouped */}
+                    <div className="mt-2.5 space-y-1.5">
+                      <p className="text-[12.5px] font-medium text-[#38312B] leading-none">
+                        {STATUS_LABELS[currentBook.status]}
+                      </p>
+
+                      {currentBook.status === 'reading' && (
                         <div className="flex items-center gap-2.5">
                           <div className="flex-1 bg-[#EAE4DE] rounded-full h-1.5 overflow-hidden">
                             <div
@@ -593,32 +608,43 @@ export default function BookDetailModal({ book, onClose }: Props) {
                             {currentBook.progress}%
                           </span>
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Rating (when finished) */}
-                    {currentBook.status === 'finished' && (
-                      <div className="flex items-center gap-1 mt-2.5">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            type="button"
-                            key={star}
-                            onClick={() => updateBook(currentBook.id, { rating: star })}
-                            aria-label={`Rate ${star} out of 5`}
-                            className={`p-0.5 transition cursor-pointer ${
-                              (currentBook.rating || 0) >= star ? 'text-[#38312B]' : 'text-[#DDD5CC]'
-                            }`}
-                          >
-                            <Star size={14} fill="currentColor" />
-                          </button>
-                        ))}
-                        <span className="text-[11.5px] text-[#81766D] ml-1">
-                          {currentBook.rating ? `${currentBook.rating}/5` : 'Not rated'}
-                        </span>
-                      </div>
-                    )}
+                      {currentBook.status === 'finished' && (
+                        <div className="flex items-center gap-1 pt-0.5">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              type="button"
+                              key={star}
+                              onClick={() => updateBook(currentBook.id, { rating: star })}
+                              aria-label={`Rate ${star} out of 5`}
+                              className={`p-0.5 transition cursor-pointer ${
+                                (currentBook.rating || 0) >= star ? 'text-[#38312B]' : 'text-[#DDD5CC]'
+                              }`}
+                            >
+                              <Star size={14} fill="currentColor" />
+                            </button>
+                          ))}
+                          <span className="text-[11.5px] text-[#81766D] ml-1">
+                            {currentBook.rating ? `${currentBook.rating}/5` : 'Not rated'}
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
+
+                {/* Primary reading action positioned naturally below book info */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose()
+                    openReader(currentBook)
+                  }}
+                  className="mt-3.5 w-full min-h-[44px] px-4 py-2.5 bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] rounded-xl text-[13.5px] font-medium transition-colors flex items-center justify-center cursor-pointer"
+                >
+                  Continue
+                </button>
               </div>
 
               {/* DESKTOP HEADER (>= md) — Preserved */}
@@ -804,65 +830,70 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       </div>
                     )}
 
-                    {/* MOBILE (< md): Compact single horizontal row for Pages | Format | Started */}
-                    <div className="md:hidden space-y-2.5">
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-2 py-2 min-w-0">
-                          <p className="text-[11px] text-[#81766D] leading-tight">Pages</p>
-                          <p className="text-[12.5px] font-semibold text-[#38312B] leading-tight tabular-nums whitespace-nowrap mt-0.5">
-                            {currentBook.pages > 0 ? currentBook.pages : '—'}
-                          </p>
-                        </div>
-                        <div className="bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-2 py-2 min-w-0">
-                          <p className="text-[11px] text-[#81766D] leading-tight">Format</p>
-                          <p className="text-[12.5px] font-semibold text-[#38312B] leading-tight whitespace-nowrap mt-0.5">
-                            {formattedFormat}
-                          </p>
-                        </div>
-                        <div className="bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-2 py-2 min-w-0">
-                          <p className="text-[11px] text-[#81766D] leading-tight">Started</p>
-                          <p className="text-[12px] font-semibold text-[#38312B] leading-tight tabular-nums whitespace-nowrap mt-0.5">
-                            {currentBook.dateStarted ? currentBook.dateStarted.slice(0, 10) : '—'}
-                          </p>
-                        </div>
-                      </div>
+                    {/* MOBILE (< md): Editorial Book Details (no individual cards, no input-like borders) */}
+                    <div className="md:hidden pt-4 border-t border-[#EAE4DE] space-y-3.5">
+                      <h3 className="text-[11px] font-semibold text-[#81766D] uppercase tracking-wider">
+                        Book details
+                      </h3>
 
-                      {(currentBook.dateFinished || currentBook.publisher || currentBook.isbn || currentBook.language) && (
-                        <div className="grid grid-cols-2 gap-2">
-                          {currentBook.dateFinished && (
-                            <div className="bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-2.5 py-2">
-                              <p className="text-[11px] text-[#81766D]">Finished</p>
-                              <p className="text-[12.5px] font-semibold text-[#38312B] tabular-nums mt-0.5">
-                                {currentBook.dateFinished.slice(0, 10)}
-                              </p>
-                            </div>
-                          )}
+                      <dl className="space-y-3">
+                        <div className="grid grid-cols-3 gap-x-3 gap-y-3">
+                          <div className="min-w-0">
+                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Pages</dt>
+                            <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
+                              {currentBook.pages > 0 ? currentBook.pages : '—'}
+                            </dd>
+                          </div>
+                          <div className="min-w-0">
+                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Format</dt>
+                            <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug mt-0.5">
+                              {formattedFormat}
+                            </dd>
+                          </div>
+                          <div className="min-w-0">
+                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Started</dt>
+                            <dd className="text-[13px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
+                              {formatEditorialDate(currentBook.dateStarted)}
+                            </dd>
+                          </div>
+
                           {currentBook.language && (
-                            <div className="bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-2.5 py-2">
-                              <p className="text-[11px] text-[#81766D]">Language</p>
-                              <p className="text-[12.5px] font-semibold text-[#38312B] uppercase mt-0.5">
-                                {currentBook.language}
-                              </p>
+                            <div className="min-w-0">
+                              <dt className="text-[11.5px] text-[#81766D] leading-tight">Language</dt>
+                              <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug mt-0.5">
+                                {formatLanguageLabel(currentBook.language)}
+                              </dd>
                             </div>
                           )}
-                          {currentBook.publisher && (
-                            <div className="bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-2.5 py-2 col-span-2">
-                              <p className="text-[11px] text-[#81766D]">Publisher</p>
-                              <p className="text-[12.5px] font-semibold text-[#38312B] mt-0.5 truncate">
-                                {currentBook.publisher}
-                              </p>
-                            </div>
-                          )}
-                          {currentBook.isbn && (
-                            <div className="bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-2.5 py-2 col-span-2">
-                              <p className="text-[11px] text-[#81766D]">ISBN</p>
-                              <p className="text-[12.5px] font-medium text-[#38312B]/90 tabular-nums mt-0.5 truncate">
-                                {currentBook.isbn}
-                              </p>
+
+                          {currentBook.dateFinished && (
+                            <div className="min-w-0 col-span-2">
+                              <dt className="text-[11.5px] text-[#81766D] leading-tight">Finished</dt>
+                              <dd className="text-[13px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
+                                {formatEditorialDate(currentBook.dateFinished)}
+                              </dd>
                             </div>
                           )}
                         </div>
-                      )}
+
+                        {currentBook.publisher && (
+                          <div>
+                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Publisher</dt>
+                            <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug mt-0.5">
+                              {currentBook.publisher}
+                            </dd>
+                          </div>
+                        )}
+
+                        {currentBook.isbn && (
+                          <div>
+                            <dt className="text-[11.5px] text-[#81766D] leading-tight">ISBN</dt>
+                            <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
+                              {currentBook.isbn}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
                     </div>
 
                     {/* DESKTOP (>= md): Preserved metadata grid */}

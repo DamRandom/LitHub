@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
-import { Plus, User, LogOut, LogIn } from 'lucide-react'
+import { Plus, Settings, LogOut, LogIn } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import AddBookModal from './AddBookModal'
 import { useAuth } from '@/lib/auth-context'
@@ -28,6 +28,7 @@ export default function Navbar() {
   const router = useRouter()
 
   const { currentUser, isAuthenticated, isGuest, logout } = useAuth()
+  const isOnSettings = pathname === '/settings'
 
   useEffect(() => {
     const handleScroll = () => {
@@ -103,11 +104,22 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen((o) => !o)}
-                  className="w-10 h-10 rounded-full bg-[#F3EDE7] border border-[#E2D9D0] text-[#38312B] font-medium text-[13px] flex items-center justify-center active:bg-[#EAE2D9] transition-colors cursor-pointer"
-                  aria-label="User profile"
+                  className="w-10 h-10 rounded-full overflow-hidden bg-[#F3EDE7] border border-[#E2D9D0] text-[#38312B] font-medium text-[13px] flex items-center justify-center active:bg-[#EAE2D9] transition-colors cursor-pointer"
+                  aria-label="Account menu"
                 >
-                  {currentUser.nombre.charAt(0)}
-                  {currentUser.apellido.charAt(0)}
+                  {currentUser.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={currentUser.avatar}
+                      alt={`${currentUser.nombre} ${currentUser.apellido}`}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <>
+                      {currentUser.nombre.charAt(0)}
+                      {currentUser.apellido.charAt(0)}
+                    </>
+                  )}
                 </button>
               ) : isGuest ? (
                 <button
@@ -147,17 +159,19 @@ export default function Navbar() {
                             @{currentUser.usuario}
                           </p>
                         </div>
-                        <div className="py-1">
-                          <Link
-                            href="/profile"
-                            onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-medium text-[#38312B] active:bg-[#FBF9F7]"
-                          >
-                            <User size={16} className="text-[#81766D]" />
-                            <span>My Profile</span>
-                          </Link>
-                        </div>
-                        <div className="border-t border-[#F0EAE4] pt-1">
+                        {!isOnSettings && (
+                          <div className="py-1">
+                            <Link
+                              href="/settings"
+                              onClick={() => setUserDropdownOpen(false)}
+                              className="flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-medium text-[#38312B] active:bg-[#FBF9F7]"
+                            >
+                              <Settings size={16} className="text-[#81766D]" />
+                              <span>Settings</span>
+                            </Link>
+                          </div>
+                        )}
+                        <div className={`${!isOnSettings ? 'border-t border-[#F0EAE4] pt-1' : 'pt-1'}`}>
                           <button
                             type="button"
                             onClick={handleLogout}
@@ -259,9 +273,20 @@ export default function Navbar() {
                   className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-full bg-white/80 hover:bg-white border border-neutral-200/80 hover:border-neutral-300 shadow-2xs transition-all text-neutral-800 cursor-pointer"
                   aria-label="User profile"
                 >
-                  <div className="w-7 h-7 rounded-full bg-neutral-900 text-white font-bold text-xs flex items-center justify-center shadow-xs">
-                    {currentUser.nombre.charAt(0)}
-                    {currentUser.apellido.charAt(0)}
+                  <div className="w-7 h-7 rounded-full overflow-hidden bg-neutral-900 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                    {currentUser.avatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={currentUser.avatar}
+                        alt={`${currentUser.nombre} ${currentUser.apellido}`}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <>
+                        {currentUser.nombre.charAt(0)}
+                        {currentUser.apellido.charAt(0)}
+                      </>
+                    )}
                   </div>
                   <span className="text-xs font-semibold max-w-[100px] truncate text-neutral-900">
                     {currentUser.nombre}
@@ -311,17 +336,19 @@ export default function Navbar() {
                             {currentUser.rol || 'user'}
                           </span>
                         </div>
-                        <div className="py-1">
-                          <Link
-                            href="/profile"
-                            onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition"
-                          >
-                            <User className="w-4 h-4 text-gray-400" />
-                            <span>My Profile</span>
-                          </Link>
-                        </div>
-                        <div className="border-t border-gray-100 pt-1">
+                        {!isOnSettings && (
+                          <div className="py-1">
+                            <Link
+                              href="/settings"
+                              onClick={() => setUserDropdownOpen(false)}
+                              className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition"
+                            >
+                              <Settings className="w-4 h-4 text-gray-400" />
+                              <span>Settings</span>
+                            </Link>
+                          </div>
+                        )}
+                        <div className={`${!isOnSettings ? 'border-t border-gray-100 pt-1' : 'pt-1'}`}>
                           <button
                             type="button"
                             onClick={handleLogout}

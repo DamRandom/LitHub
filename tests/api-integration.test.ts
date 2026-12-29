@@ -127,6 +127,27 @@ describe('HTTP Runtime Integration: Auth, Revocation & Password Change', () => {
     // New rotated token works
     actAs(rotatedToken)
     assert.equal((await meGET()).status, 200)
+
+    // Profile avatar rejects SVG XSS payloads (400) and persists genuine PNG data URLs
+    const svgAvatarRes = await profilePUT(
+      jsonReq('http://localhost/api/auth/profile', 'PUT', {
+        avatar: 'data:image/svg+xml;base64,PHN2Zy8+',
+      })
+    )
+    assert.equal(svgAvatarRes.status, 400)
+
+    const validPngB64 = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    ]).toString('base64')
+    const validAvatarDataUrl = `data:image/png;base64,${validPngB64}`
+    const goodAvatarRes = await profilePUT(
+      jsonReq('http://localhost/api/auth/profile', 'PUT', {
+        avatar: validAvatarDataUrl,
+      })
+    )
+    assert.equal(goodAvatarRes.status, 200)
+    const meWithAvatar = await (await meGET()).json()
+    assert.equal(meWithAvatar.user.avatar, validAvatarDataUrl)
   })
 })
 

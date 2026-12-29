@@ -10,6 +10,7 @@ import { prisma } from '@/lib/prisma'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import {
   asOptionalString,
+  detectSafeCoverImage,
   parseBoundedInt,
   validatePasswordForNewOrChange,
 } from '@/lib/validation'
@@ -47,7 +48,7 @@ export async function PUT(req: Request) {
       return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
     }
 
-    const { nombre, apellido, edad, sexo, bio, password, currentPassword } = body as Record<
+    const { nombre, apellido, edad, sexo, bio, avatar, password, currentPassword } = body as Record<
       string,
       unknown
     >
@@ -105,6 +106,35 @@ export async function PUT(req: Request) {
         )
       }
       dataToUpdate.bio = bio.trim()
+    }
+
+    if (avatar !== undefined) {
+      if (avatar === null || avatar === '') {
+        dataToUpdate.avatar = ''
+      } else if (typeof avatar === 'string') {
+        const trimmedAvatar = avatar.trim()
+        const match = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/i.exec(trimmedAvatar)
+        if (!match || trimmedAvatar.length > 700_000) {
+          return NextResponse.json(
+            { success: false, message: 'Profile picture must be a valid JPEG, PNG, or WebP image under 500 KB.' },
+            { status: 400 }
+          )
+        }
+        const buf = Buffer.from(match[2], 'base64')
+        const detected = detectSafeCoverImage(buf)
+        if (buf.length === 0 || buf.length > 512 * 1024 || !detected) {
+          return NextResponse.json(
+            { success: false, message: 'Invalid image content for profile picture.' },
+            { status: 400 }
+          )
+        }
+        dataToUpdate.avatar = trimmedAvatar
+      } else {
+        return NextResponse.json(
+          { success: false, message: 'Invalid profile picture format.' },
+          { status: 400 }
+        )
+      }
     }
 
     let passwordChanged = false
