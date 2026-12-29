@@ -1,8 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import 'iconimotion/styles.css'
-import { FlameIcon } from 'iconimotion/general'
 import { useApp } from '@/lib/context'
 import { computeReadingStreak } from '@/lib/reading-streak'
 
@@ -23,18 +21,22 @@ export default function ReadingStreakSection() {
             className="w-16 h-16 shrink-0 flex items-center justify-center"
             aria-hidden="true"
           >
-            <FlameIcon
-              size={64}
-              variant="duotone"
-              color="#C86D4B"
-              secondaryColor="#DF9270"
-              secondaryOpacity={0.36}
-              strokeWidth={1.55}
-              accent="sway"
-              accentDuration={1800}
-              trigger={['loop', 'hover']}
-              reducedMotion="user"
-            />
+            <picture className="w-16 h-16 block">
+              <source
+                srcSet="/assets/noto-fire-static.svg"
+                media="(prefers-reduced-motion: reduce)"
+              />
+              <source srcSet="/assets/noto-fire.webp" type="image/webp" />
+              <img
+                src="/assets/noto-fire.gif"
+                alt=""
+                width={64}
+                height={64}
+                decoding="async"
+                draggable={false}
+                className="w-16 h-16 object-contain select-none pointer-events-none"
+              />
+            </picture>
           </div>
 
           <div className="flex flex-col justify-center min-w-0">
