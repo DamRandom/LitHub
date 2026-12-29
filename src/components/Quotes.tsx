@@ -48,10 +48,10 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
       <header className="space-y-3">
         {!embeddedInTabs ? (
           <div>
-            <h2 className="font-serif md:font-sans text-xl md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">
+            <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
               Your Quotes
-            </h2>
-            <p className="text-[#81766D] md:text-neutral-500 text-[13px] mt-0.5">
+            </h1>
+            <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 md:mt-0.5 leading-snug">
               Collection of your favorite excerpts &amp; reflections
             </p>
           </div>

@@ -313,7 +313,7 @@ export default function SettingsPage() {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className={`fixed top-18 md:top-20 left-4 right-4 md:left-auto md:right-6 z-[80] md:max-w-sm px-4 py-3 rounded-xl shadow-lg border flex items-center gap-2.5 text-xs font-medium ${
+            className={`fixed top-4 md:top-20 left-4 right-4 md:left-auto md:right-6 z-[80] md:max-w-sm px-4 py-3 rounded-xl shadow-lg border flex items-center gap-2.5 text-xs font-medium ${
               toast.type === 'success'
                 ? 'bg-[#38312B] text-[#FBF9F7] border-[#4A4139]'
                 : 'bg-[#8A2C2C] text-white border-[#A33A3A]'
@@ -329,7 +329,7 @@ export default function SettingsPage() {
         )}
       </AnimatePresence>
 
-      <main className="flex-1 w-full pt-18 md:pt-24 pb-24 md:pb-12 px-4 sm:px-6">
+      <main className="flex-1 w-full pt-5 md:pt-24 pb-24 md:pb-12 px-4 sm:px-6">
         <div className="max-w-2xl mx-auto space-y-6 md:lithub-card md:rounded-3xl md:p-8">
           {/* Page Title */}
           <header>

@@ -28,7 +28,7 @@ export default function CollectionsPage() {
   return (
     <div className="min-h-screen w-full flex flex-col">
       <Navbar />
-      <main className="flex-1 w-full pt-18 md:pt-24 pb-24 md:pb-12 px-4 sm:px-6">
+      <main className="flex-1 w-full pt-5 md:pt-24 pb-24 md:pb-12 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto min-h-[70vh] md:lithub-card md:rounded-3xl md:p-8 md:ring-1 md:ring-black/[0.03]">
           <Collections />
         </div>

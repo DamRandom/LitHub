@@ -68,7 +68,15 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
-      <main className="flex-1 w-full pt-16 md:pt-20 pb-24 md:pb-8">
+      <main className="flex-1 w-full pt-5 md:pt-20 pb-24 md:pb-8">
+        <header className="md:hidden px-4 sm:px-6 pt-1 pb-2 max-w-5xl mx-auto w-full">
+          <h1 className="font-serif text-[28px] font-semibold text-[#38312B] leading-[1.15] tracking-tight">
+            Welcome back.
+          </h1>
+          <p className="text-[14.5px] text-[#81766D] font-normal mt-1 leading-snug">
+            What will you read next?
+          </p>
+        </header>
         <ContinueReading />
         <BooksToReadLater />
         <div className="px-4 sm:px-6 pt-5 md:pt-7 max-w-5xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">

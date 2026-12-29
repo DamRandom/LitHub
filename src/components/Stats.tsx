@@ -61,8 +61,12 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
           </>
         ) : (
           <div>
-            <h2 className="font-serif md:font-sans text-xl sm:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">Statistics</h2>
-            <p className="text-[#81766D] md:text-neutral-500 text-[13px] mt-0.5">Your reading progress &amp; milestones</p>
+            <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
+              Statistics
+            </h1>
+            <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 md:mt-0.5 leading-snug">
+              Your reading progress &amp; milestones
+            </p>
           </div>
         )}
         <select

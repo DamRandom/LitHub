@@ -108,16 +108,16 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             </>
           ) : (
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-serif md:font-sans text-xl md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">
+              <div className="flex items-baseline md:items-center gap-2">
+                <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
                   Collections
-                </h2>
-                <span className="text-xs font-medium text-[#81766D] md:text-neutral-700 md:bg-neutral-900/5 md:px-2.5 md:py-0.5 md:rounded-full md:border md:border-neutral-200/60">
+                </h1>
+                <span className="text-[13px] md:text-xs font-medium text-[#81766D] md:text-neutral-700 md:bg-neutral-900/5 md:px-2.5 md:py-0.5 md:rounded-full md:border md:border-neutral-200/60 tabular-nums">
                   ({collections.length})
                 </span>
               </div>
-              <p className="text-[#81766D] md:text-neutral-500 text-[13px] mt-0.5">
-                {organizedCount} books organized
+              <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 md:mt-0.5 leading-snug">
+                {organizedCount} {organizedCount === 1 ? 'book' : 'books'} organized
               </p>
             </div>
           )}

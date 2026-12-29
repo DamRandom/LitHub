@@ -23,7 +23,6 @@ export default function Navbar() {
   const [addOpen, setAddOpen] = useState(false)
   const lastScroll = useRef(0)
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const mobileDropdownRef = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
   const router = useRouter()
 
@@ -64,9 +63,7 @@ export default function Navbar() {
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node
-      const inDesktop = dropdownRef.current?.contains(target)
-      const inMobile = mobileDropdownRef.current?.contains(target)
-      if (!inDesktop && !inMobile) {
+      if (!dropdownRef.current?.contains(target)) {
         setUserDropdownOpen(false)
       }
     }
@@ -82,135 +79,7 @@ export default function Navbar() {
 
   return (
     <>
-      {/* MOBILE COMPACT EDITORIAL HEADER (< md) */}
-      <header
-        className="md:hidden fixed top-0 inset-x-0 z-50 bg-[#FBF9F7]/95 backdrop-blur-md border-b border-[#EAE4DE]"
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-      >
-        <div className="flex items-center justify-between h-14 px-4">
-          <Link
-            href={isAuthenticated || isGuest ? '/dashboard' : '/'}
-            className="flex items-center gap-2 min-h-[44px] flex-shrink-0"
-            aria-label="LitHub Home"
-          >
-            <span className="font-serif text-[23px] font-semibold tracking-tight text-[#38312B] leading-none">
-              LitHub
-            </span>
-          </Link>
-
-          <div className="flex items-center">
-            <div className="relative" ref={mobileDropdownRef}>
-              {isAuthenticated && currentUser ? (
-                <button
-                  type="button"
-                  onClick={() => setUserDropdownOpen((o) => !o)}
-                  className="w-10 h-10 rounded-full overflow-hidden bg-[#F3EDE7] border border-[#E2D9D0] text-[#38312B] font-medium text-[13px] flex items-center justify-center active:bg-[#EAE2D9] transition-colors cursor-pointer"
-                  aria-label="Account menu"
-                >
-                  {currentUser.avatar ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={currentUser.avatar}
-                      alt={`${currentUser.nombre} ${currentUser.apellido}`}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <>
-                      {currentUser.nombre.charAt(0)}
-                      {currentUser.apellido.charAt(0)}
-                    </>
-                  )}
-                </button>
-              ) : isGuest ? (
-                <button
-                  type="button"
-                  onClick={() => setUserDropdownOpen((o) => !o)}
-                  className="min-w-[42px] h-10 px-3 rounded-full bg-[#F3EDE7] border border-[#E2D9D0] text-[#38312B] font-medium text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                  aria-label="Guest account"
-                >
-                  <span aria-hidden="true" className="text-[#81766D]">✦</span>
-                  <span>Guest</span>
-                </button>
-              ) : (
-                <Link
-                  href="/"
-                  className="inline-flex items-center justify-center min-h-[42px] px-3.5 rounded-xl bg-[#38312B] text-[#FBF9F7] text-xs font-medium"
-                >
-                  Sign In
-                </Link>
-              )}
-
-              <AnimatePresence>
-                {userDropdownOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.96, y: 6 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.96, y: 6 }}
-                    transition={{ duration: 0.14 }}
-                    className="absolute right-0 top-full mt-2 w-60 bg-[#FFFFFF] rounded-2xl shadow-[0_12px_30px_rgba(56,49,43,0.08)] border border-[#EAE4DE] py-2 text-[#38312B] z-50 overflow-hidden"
-                  >
-                    {currentUser ? (
-                      <>
-                        <div className="px-4 py-3 border-b border-[#F0EAE4] bg-[#FBF9F7]">
-                          <p className="text-sm font-semibold text-[#38312B] truncate">
-                            {currentUser.nombre} {currentUser.apellido}
-                          </p>
-                          <p className="text-xs font-mono text-[#81766D] truncate mt-0.5">
-                            @{currentUser.usuario}
-                          </p>
-                        </div>
-                        {!isOnSettings && (
-                          <div className="py-1">
-                            <Link
-                              href="/settings"
-                              onClick={() => setUserDropdownOpen(false)}
-                              className="flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-medium text-[#38312B] active:bg-[#FBF9F7]"
-                            >
-                              <Settings size={16} className="text-[#81766D]" />
-                              <span>Settings</span>
-                            </Link>
-                          </div>
-                        )}
-                        <div className={`${!isOnSettings ? 'border-t border-[#F0EAE4] pt-1' : 'pt-1'}`}>
-                          <button
-                            type="button"
-                            onClick={handleLogout}
-                            className="w-full flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-medium text-red-700 active:bg-red-50/70 text-left"
-                          >
-                            <LogOut size={16} className="text-red-500" />
-                            <span>Sign Out</span>
-                          </button>
-                        </div>
-                      </>
-                    ) : isGuest ? (
-                      <>
-                        <div className="px-4 py-3 border-b border-[#F0EAE4] bg-[#FBF9F7]">
-                          <p className="text-sm font-semibold text-[#38312B]">Guest mode</p>
-                          <p className="text-xs text-[#81766D] mt-0.5 leading-relaxed">
-                            Sign in to sync your library across devices.
-                          </p>
-                        </div>
-                        <div className="py-1">
-                          <button
-                            type="button"
-                            onClick={handleLogout}
-                            className="w-full flex items-center gap-2.5 px-4 min-h-[44px] text-sm font-semibold text-[#38312B] active:bg-[#FBF9F7] text-left"
-                          >
-                            <LogIn size={16} className="text-[#81766D]" />
-                            <span>Sign In / Register</span>
-                          </button>
-                        </div>
-                      </>
-                    ) : null}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* DESKTOP FLOATING NAVBAR (>= md) — Preserved */}
+      {/* DESKTOP FLOATING NAVBAR (>= md) — Mobile uses per-section editorial headers + MobileBottomNav */}
       <motion.nav
         animate={{
           y: visible ? 0 : -60,
