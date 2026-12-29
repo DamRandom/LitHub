@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Heart, Search, Book, Pencil, Trash2, Check, X } from 'lucide-react'
+import { Heart, Search, Book, Pencil, Trash2, Check, X, AlertCircle } from 'lucide-react'
 import { useApp } from '@/lib/context'
+import { resolveAsyncViewState } from '@/lib/ui-state'
 import Image from 'next/image'
 
 interface QuotesProps {
@@ -11,7 +12,7 @@ interface QuotesProps {
 }
 
 export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
-  const { data, updateQuote, deleteQuote } = useApp()
+  const { data, isLoadingData, hasLoadedData, loadError, refresh, updateQuote, deleteQuote } = useApp()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'all' | 'favorites'>('all')
   const [editId, setEditId] = useState<string | null>(null)
@@ -108,16 +109,54 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
         </div>
       </header>
 
-      {quotes.length === 0 ? (
-        <div className="text-center py-10 px-4 md:bg-neutral-50/60 md:rounded-3xl md:border md:border-dashed md:border-neutral-200">
-          <h3 className="font-serif md:font-sans text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900">
-            No quotes to display
-          </h3>
-          <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 leading-relaxed">
-            Save your favorite passages directly while reading to revisit them anytime.
-          </p>
-        </div>
-      ) : (
+      {(() => {
+        const viewState = resolveAsyncViewState({
+          isLoading: isLoadingData,
+          hasLoaded: hasLoadedData,
+          error: loadError,
+          itemCount: quotes.length,
+        })
+        if (viewState === 'loading') {
+          return (
+            <div className="py-12 flex flex-col items-center justify-center gap-2.5">
+              <div className="w-6 h-6 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
+              <p className="text-xs text-[#81766D] md:text-neutral-500">Loading quotes…</p>
+            </div>
+          )
+        }
+        if (viewState === 'error') {
+          return (
+            <div className="text-center py-10 px-4 md:bg-neutral-50/60 md:rounded-3xl md:border md:border-neutral-200">
+              <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
+              <h3 className="font-serif md:font-sans text-base font-semibold text-[#38312B] md:text-neutral-900">
+                Could not load quotes
+              </h3>
+              <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4">
+                {loadError}
+              </p>
+              <button
+                type="button"
+                onClick={() => refresh()}
+                className="min-h-[40px] px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-xs font-medium cursor-pointer"
+              >
+                Try again
+              </button>
+            </div>
+          )
+        }
+        if (viewState === 'empty') {
+          return (
+            <div className="text-center py-10 px-4 md:bg-neutral-50/60 md:rounded-3xl md:border md:border-dashed md:border-neutral-200">
+              <h3 className="font-serif md:font-sans text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900">
+                No quotes to display
+              </h3>
+              <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 leading-relaxed">
+                Save your favorite passages directly while reading to revisit them anytime.
+              </p>
+            </div>
+          )
+        }
+        return (
         /* Mobile: editorial divider-separated quotes; Desktop (md+): preserved 2-column cards */
         <div className="divide-y divide-[#EAE4DE] md:divide-y-0 md:grid md:grid-cols-2 md:gap-4">
           <AnimatePresence>
@@ -230,7 +269,8 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
             })}
           </AnimatePresence>
         </div>
-      )}
+        )
+      })()}
     </section>
   )
 }

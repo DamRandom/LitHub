@@ -6,9 +6,12 @@ import Navbar from '@/components/Navbar'
 import Collections from '@/components/Collections'
 import Footer from '@/components/Footer'
 import { useAuth } from '@/lib/auth-context'
+import { useApp } from '@/lib/context'
+import { combineLoadingFlags } from '@/lib/ui-state'
 
 export default function CollectionsPage() {
   const { isAuthenticated, isGuest, isLoading } = useAuth()
+  const { isLoadingData, hasLoadedData } = useApp()
   const router = useRouter()
 
   useEffect(() => {
@@ -17,10 +20,16 @@ export default function CollectionsPage() {
     }
   }, [isAuthenticated, isGuest, isLoading, router])
 
-  if (isLoading || (!isAuthenticated && !isGuest)) {
+  if (
+    combineLoadingFlags(isLoading, isLoadingData && !hasLoadedData) ||
+    (!isAuthenticated && !isGuest)
+  ) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-[3px] border-neutral-900 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3">
+        <div className="w-8 h-8 border-[3px] border-[#38312B] md:border-neutral-900 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-[#81766D] md:text-neutral-500 font-medium tracking-wide">
+          Loading collections...
+        </p>
       </div>
     )
   }

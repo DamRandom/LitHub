@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import {
@@ -13,6 +13,7 @@ import {
   Check,
   ArrowUp,
   ArrowDown,
+  AlertCircle,
 } from 'lucide-react'
 import SearchInput from './ui/SearchInput'
 import BookDetailModal from './BookDetailModal'
@@ -26,6 +27,7 @@ import {
   type CollectionSortDirection,
   type CollectionSortField,
 } from '@/lib/collections'
+import { resolveAsyncViewState } from '@/lib/ui-state'
 
 interface CollectionsProps {
   embeddedInTabs?: boolean
@@ -39,7 +41,7 @@ const SORT_OPTIONS: { label: string; value: CollectionSortField }[] = [
 ]
 
 export default function Collections({ embeddedInTabs = false }: CollectionsProps) {
-  const { data, addCollection, openReader } = useApp()
+  const { data, isLoadingData, hasLoadedData, loadError, refresh, addCollection } = useApp()
   const { isAuthenticated } = useAuth()
 
   const [search, setSearch] = useState('')
@@ -54,7 +56,10 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
   // Dedicated collection detail state (preserves list search & sort when navigating back)
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null)
   const [remoteBooks, setRemoteBooks] = useState<Book[] | null>(null)
-  const [loadingDetail, setLoadingDetail] = useState(false)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detailLoaded, setDetailLoaded] = useState(false)
+  const [detailError, setDetailError] = useState<string | null>(null)
+  const detailReqSeqRef = useRef<number>(0)
   const [selectedBook, setSelectedBook] = useState<Book | null>(null)
 
   const books = data.books
@@ -85,36 +90,64 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
     }
   }, [filterOpen])
 
-  // Verify & sync books for the opened collection via secure GET /api/collections/[id]
-  useEffect(() => {
-    if (!activeCollectionId || !isAuthenticated) {
-      setRemoteBooks(null)
-      setLoadingDetail(false)
-      return
-    }
+  const fetchCollectionDetail = useCallback(
+    async (collectionId: string) => {
+      if (!isAuthenticated) {
+        setRemoteBooks(null)
+        setDetailLoading(false)
+        setDetailLoaded(true)
+        setDetailError(null)
+        return
+      }
 
-    let cancelled = false
-    setLoadingDetail(true)
+      const reqId = ++detailReqSeqRef.current
+      setDetailLoading(true)
+      setDetailError(null)
 
-    fetch(`/api/collections/${encodeURIComponent(activeCollectionId)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((payload) => {
-        if (cancelled) return
+      try {
+        const res = await fetch(`/api/collections/${encodeURIComponent(collectionId)}`, {
+          cache: 'no-store',
+        })
+        if (reqId !== detailReqSeqRef.current) return
+        if (!res.ok) {
+          setDetailError('Could not load books for this collection.')
+          setDetailLoaded(true)
+          setDetailLoading(false)
+          return
+        }
+        const payload = await res.json()
+        if (reqId !== detailReqSeqRef.current) return
         if (payload?.success && Array.isArray(payload.books)) {
           setRemoteBooks(payload.books as Book[])
+          setDetailError(null)
+        } else {
+          setDetailError('Could not load books for this collection.')
         }
-      })
-      .catch(() => {
-        // Gracefully fall back to already-loaded user books in context
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingDetail(false)
-      })
+      } catch {
+        if (reqId !== detailReqSeqRef.current) return
+        setDetailError('Network error while loading collection books.')
+      } finally {
+        if (reqId === detailReqSeqRef.current) {
+          setDetailLoaded(true)
+          setDetailLoading(false)
+        }
+      }
+    },
+    [isAuthenticated]
+  )
 
-    return () => {
-      cancelled = true
+  // Verify & sync books for the opened collection via secure GET /api/collections/[id]
+  useEffect(() => {
+    if (!activeCollectionId) {
+      detailReqSeqRef.current += 1
+      setRemoteBooks(null)
+      setDetailLoading(false)
+      setDetailLoaded(false)
+      setDetailError(null)
+      return
     }
-  }, [activeCollectionId, isAuthenticated])
+    fetchCollectionDetail(activeCollectionId)
+  }, [activeCollectionId, fetchCollectionDetail])
 
   const handleCreateCollection = (e: React.FormEvent) => {
     e.preventDefault()
@@ -147,6 +180,12 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
     // Prefer context books so live edits (progress/status/delete/collection change) reflect immediately;
     // use server-verified remoteBooks if context hasn't populated yet.
     const collectionBooks = contextBooks.length > 0 || !remoteBooks ? contextBooks : remoteBooks
+    const detailViewState = resolveAsyncViewState({
+      isLoading: isLoadingData || detailLoading,
+      hasLoaded: hasLoadedData && (!isAuthenticated || detailLoaded || contextBooks.length > 0),
+      error: detailError || loadError,
+      itemCount: collectionBooks.length,
+    })
 
     return (
       <section className="py-1 md:py-4 px-0 md:px-2 max-w-4xl mx-auto space-y-5">
@@ -164,17 +203,34 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
               {activeCollection.name}
             </h1>
-            <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 tabular-nums">
-              {collectionBooks.length} {collectionBooks.length === 1 ? 'book' : 'books'}
-            </p>
+            {detailViewState !== 'loading' && (
+              <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 tabular-nums">
+                {collectionBooks.length} {collectionBooks.length === 1 ? 'book' : 'books'}
+              </p>
+            )}
           </div>
         </header>
 
-        {loadingDetail && collectionBooks.length === 0 ? (
-          <div className="py-12 flex items-center justify-center">
-            <div className="w-6 h-6 border-2 border-[#38312B] border-t-transparent rounded-full animate-spin" />
+        {detailViewState === 'loading' ? (
+          <div className="py-14 flex flex-col items-center justify-center gap-2.5">
+            <div className="w-6 h-6 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
+            <p className="text-xs text-[#81766D] md:text-neutral-500">Loading books…</p>
           </div>
-        ) : collectionBooks.length === 0 ? (
+        ) : detailViewState === 'error' ? (
+          <div className="text-center py-12 px-4 border-t border-[#EAE4DE] md:border md:border-neutral-200 md:rounded-2xl">
+            <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
+            <p className="text-sm font-medium text-[#38312B] md:text-neutral-900">
+              {detailError || loadError || 'Could not load this collection.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => fetchCollectionDetail(activeCollection.id)}
+              className="mt-4 min-h-[40px] px-4 py-2 rounded-xl bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white text-xs font-medium cursor-pointer"
+            >
+              Try again
+            </button>
+          </div>
+        ) : detailViewState === 'empty' ? (
           <div className="text-center py-12 px-4 border-t border-[#EAE4DE] md:border md:border-dashed md:border-neutral-200 md:rounded-2xl md:bg-neutral-50/50">
             <BookOpen size={24} className="text-[#A49A91] mx-auto mb-2.5 stroke-[1.6]" />
             <h2 className="font-serif md:font-sans text-[17px] font-semibold text-[#38312B] md:text-neutral-900">
@@ -196,69 +252,44 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
                     ? `Reading · ${book.progress}%`
                     : 'Reading'
                   : 'Want to read'
-              const canReadDigital =
-                (book.format === 'epub' || book.format === 'pdf') && Boolean(book.fileUrl)
 
               return (
-                <div
+                <button
                   key={book.id}
-                  className="py-4 md:p-4 md:bg-white md:border md:border-neutral-200/80 md:rounded-2xl md:shadow-2xs flex items-center gap-4"
+                  type="button"
+                  onClick={() => setSelectedBook(book)}
+                  className="w-full py-4 md:p-4 md:bg-white md:hover:bg-neutral-50 md:border md:border-neutral-200/80 md:rounded-2xl md:shadow-2xs flex items-center gap-4 text-left cursor-pointer active:opacity-80 transition-all group"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedBook(book)}
-                    className="flex items-center gap-4 flex-1 min-w-0 text-left cursor-pointer group"
-                  >
-                    <div className="relative w-14 h-[84px] rounded-md overflow-hidden bg-[#F6F2EE] md:bg-neutral-100 shrink-0 shadow-[0_3px_10px_rgba(56,49,43,0.12)]">
-                      {validCover ? (
-                        <Image
-                          src={validCover}
-                          alt={book.title}
-                          fill
-                          sizes="64px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
-                          <BookOpen size={16} />
-                        </div>
-                      )}
-                    </div>
+                  <div className="relative w-14 h-[84px] rounded-md overflow-hidden bg-[#F6F2EE] md:bg-neutral-100 shrink-0 shadow-[0_3px_10px_rgba(56,49,43,0.12)]">
+                    {validCover ? (
+                      <Image
+                        src={validCover}
+                        alt={book.title}
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
+                        <BookOpen size={16} />
+                      </div>
+                    )}
+                  </div>
 
-                    <div className="min-w-0 flex-1">
-                      <h2 className="font-serif md:font-sans text-[17.5px] md:text-[15.5px] font-semibold text-[#38312B] md:text-neutral-900 leading-snug line-clamp-2 group-hover:underline decoration-[#C4BBB2]">
-                        {book.title}
-                      </h2>
-                      {book.author && (
-                        <p className="text-[13.5px] text-[#81766D] md:text-neutral-500 truncate mt-0.5">
-                          {book.author}
-                        </p>
-                      )}
-                      <p className="text-[12px] text-[#A49A91] md:text-neutral-400 mt-1 tabular-nums">
-                        {statusLabel}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-serif md:font-sans text-[18px] md:text-[15.5px] font-semibold text-[#38312B] md:text-neutral-900 leading-snug truncate group-hover:underline decoration-[#C4BBB2]">
+                      {book.title}
+                    </h2>
+                    {book.author && (
+                      <p className="text-[13.5px] text-[#81766D] md:text-neutral-500 truncate mt-0.5">
+                        {book.author}
                       </p>
-                    </div>
-                  </button>
-
-                  {canReadDigital ? (
-                    <button
-                      type="button"
-                      onClick={() => openReader(book)}
-                      className="shrink-0 min-h-[38px] px-3.5 rounded-xl bg-[#38312B] hover:bg-[#2B2520] md:bg-neutral-900 md:hover:bg-neutral-800 text-[#FBF9F7] md:text-white text-[12.5px] font-medium transition-colors cursor-pointer"
-                    >
-                      {book.progress > 0 ? 'Continue' : 'Read'}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedBook(book)}
-                      aria-label={`Open ${book.title} details`}
-                      className="shrink-0 w-9 h-9 flex items-center justify-center text-[#A49A91] hover:text-[#38312B] transition-colors cursor-pointer"
-                    >
-                      <ChevronRight size={17} />
-                    </button>
-                  )}
-                </div>
+                    )}
+                    <p className="text-[12px] text-[#A49A91] md:text-neutral-400 mt-1 tabular-nums">
+                      {statusLabel}
+                    </p>
+                  </div>
+                </button>
               )
             })}
           </div>
@@ -275,6 +306,12 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
   }
 
   const isNonDefaultSort = sortField !== 'name' || sortDir !== 'asc'
+  const listViewState = resolveAsyncViewState({
+    isLoading: isLoadingData,
+    hasLoaded: hasLoadedData,
+    error: loadError,
+    itemCount: filteredAndSortedCollections.length,
+  })
 
   return (
     <section className="py-1 md:py-4 px-0 md:px-2 max-w-4xl mx-auto space-y-4 md:space-y-5">
@@ -482,7 +519,29 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
         </form>
       )}
 
-      {filteredAndSortedCollections.length === 0 ? (
+      {listViewState === 'loading' ? (
+        <div className="py-14 flex flex-col items-center justify-center gap-2.5">
+          <div className="w-6 h-6 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
+          <p className="text-xs text-[#81766D] md:text-neutral-500">Loading collections…</p>
+        </div>
+      ) : listViewState === 'error' ? (
+        <div className="text-center py-12 px-4 md:bg-neutral-50/60 md:rounded-3xl md:border md:border-neutral-200">
+          <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
+          <h3 className="font-serif md:font-sans text-base font-semibold text-[#38312B] md:text-neutral-900">
+            Could not load collections
+          </h3>
+          <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
+            {loadError}
+          </p>
+          <button
+            type="button"
+            onClick={() => refresh()}
+            className="min-h-[40px] inline-flex items-center px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-xs font-medium transition cursor-pointer"
+          >
+            Try again
+          </button>
+        </div>
+      ) : listViewState === 'empty' ? (
         <div className="text-center py-10 px-4 md:bg-neutral-50/60 md:rounded-3xl md:border md:border-dashed md:border-neutral-200">
           <BookOpen size={24} className="text-[#A49A91] md:text-amber-700 mx-auto mb-2.5 stroke-[1.6]" />
           <h3 className="font-serif md:font-sans text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900">

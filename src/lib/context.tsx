@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react'
 import {
   AppData,
   Book,
@@ -17,6 +17,8 @@ import BookReaderModal from '@/components/reader/BookReaderModal'
 interface AppContextValue {
   data: AppData
   isLoadingData: boolean
+  hasLoadedData: boolean
+  loadError: string | null
   saveError: string | null
   clearSaveError: () => void
   refresh: () => Promise<void>
@@ -68,9 +70,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     loans: [],
   })
   const [isLoadingData, setIsLoadingData] = useState<boolean>(true)
+  const [hasLoadedData, setHasLoadedData] = useState<boolean>(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [activeReaderBook, setActiveReaderBook] = useState<Book | null>(null)
-  const { currentUser, isAuthenticated, isGuest } = useAuth()
+  const requestSeqRef = useRef<number>(0)
+  const { currentUser, isAuthenticated, isGuest, isLoading: isAuthLoading } = useAuth()
 
   const reportSaveError = useCallback((msg: string) => {
     setSaveError(msg)
@@ -82,13 +87,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const clearSaveError = useCallback(() => setSaveError(null), [])
 
   const refresh = useCallback(async () => {
+    // Wait for auth session resolution before concluding there is no user or data.
+    if (isAuthLoading) {
+      setIsLoadingData(true)
+      return
+    }
+
+    const reqId = ++requestSeqRef.current
     setIsLoadingData(true)
+    setLoadError(null)
+
     try {
       if (isGuest) {
         try {
           const stored = typeof window !== 'undefined' ? localStorage.getItem('lithub_guest_data') : null
           if (stored) {
             const parsed = JSON.parse(stored)
+            if (reqId !== requestSeqRef.current) return
             setData({
               books: parsed.books || [],
               collections: parsed.collections || [],
@@ -97,21 +112,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
               sessions: parsed.sessions || [],
               loans: parsed.loans || [],
             })
+            setHasLoadedData(true)
+            setIsLoadingData(false)
             return
           }
         } catch {
           /* fallback to default */
         }
         const initial = getGuestInitialData()
+        if (reqId !== requestSeqRef.current) return
         setData(initial)
         if (typeof window !== 'undefined') {
           persistGuestData(initial)
         }
+        setHasLoadedData(true)
+        setIsLoadingData(false)
         return
       }
 
       if (!isAuthenticated || !currentUser) {
+        if (reqId !== requestSeqRef.current) return
         setData({ books: [], collections: [], quotes: [], notes: [], sessions: [], loans: [] })
+        setHasLoadedData(false)
+        setIsLoadingData(false)
         return
       }
 
@@ -124,12 +147,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
         fetch('/api/loans', { cache: 'no-store' }),
       ])
 
-      const booksData = booksRes.ok ? await booksRes.json() : { books: [] }
-      const colsData = colsRes.ok ? await colsRes.json() : { collections: [] }
-      const quotesData = quotesRes.ok ? await quotesRes.json() : { quotes: [] }
-      const notesData = notesRes.ok ? await notesRes.json() : { notes: [] }
-      const sessionsData = sessionsRes.ok ? await sessionsRes.json() : { sessions: [] }
-      const loansData = loansRes.ok ? await loansRes.json() : { loans: [] }
+      if (reqId !== requestSeqRef.current) return
+
+      const allResponses = [booksRes, colsRes, quotesRes, notesRes, sessionsRes, loansRes]
+      if (allResponses.some((r) => !r.ok)) {
+        setLoadError('Could not load your library data. Please try again.')
+        setHasLoadedData(true)
+        setIsLoadingData(false)
+        return
+      }
+
+      const [booksData, colsData, quotesData, notesData, sessionsData, loansData] = await Promise.all([
+        booksRes.json(),
+        colsRes.json(),
+        quotesRes.json(),
+        notesRes.json(),
+        sessionsRes.json(),
+        loansRes.json(),
+      ])
+
+      if (reqId !== requestSeqRef.current) return
 
       setData({
         books: booksData.books || [],
@@ -139,13 +176,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
         sessions: sessionsData.sessions || [],
         loans: loansData.loans || [],
       })
+      setLoadError(null)
+      setHasLoadedData(true)
+      setIsLoadingData(false)
     } catch (err) {
+      if (reqId !== requestSeqRef.current) return
       console.error('Error synchronizing data with server:', err)
+      setLoadError('Could not synchronize library data with the server.')
       reportSaveError('Could not synchronize library data with the server.')
-    } finally {
+      setHasLoadedData(true)
       setIsLoadingData(false)
     }
-  }, [currentUser, isAuthenticated, isGuest, reportSaveError])
+  }, [currentUser, isAuthenticated, isGuest, isAuthLoading, reportSaveError])
 
   useEffect(() => {
     refresh()
@@ -894,6 +936,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         data,
         isLoadingData,
+        hasLoadedData,
+        loadError,
         saveError,
         clearSaveError,
         refresh,

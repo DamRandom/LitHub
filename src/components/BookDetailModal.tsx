@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Star, BookOpen, Heart, Trash2, Pencil, Plus, Loader2 } from 'lucide-react'
 import { useApp } from '@/lib/context'
+import { getBookReadActionLabel } from '@/lib/ui-state'
 import { Book } from '@/lib/store'
 import NotesList from './NotesList'
 import QuotesList from './QuotesList'
@@ -643,7 +644,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                   }}
                   className="mt-3.5 w-full min-h-[44px] px-4 py-2.5 bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] rounded-xl text-[13.5px] font-medium transition-colors flex items-center justify-center cursor-pointer"
                 >
-                  Continue
+                  {getBookReadActionLabel(currentBook.status)}
                 </button>
               </div>
 
@@ -754,7 +755,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       className="flex items-center gap-2 px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white rounded-xl text-xs font-semibold shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
                     >
                       <BookOpen size={13} />
-                      <span>{currentBook.progress > 0 ? 'Continue' : 'Read book'}</span>
+                      <span>{getBookReadActionLabel(currentBook.status)}</span>
                     </button>
                   </div>
                 </div>

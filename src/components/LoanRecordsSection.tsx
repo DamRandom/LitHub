@@ -2,8 +2,9 @@
 
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, X, Check, Pencil, Trash2, Loader2 } from 'lucide-react'
+import { Plus, X, Check, Pencil, Trash2, Loader2, AlertCircle } from 'lucide-react'
 import { useApp } from '@/lib/context'
+import { resolveAsyncViewState } from '@/lib/ui-state'
 import { Book, LoanRecord } from '@/lib/store'
 import { formatLocalDateKey } from '@/lib/reading-streak'
 
@@ -39,7 +40,7 @@ function getEmptyLoanForm(defaultBookId = ''): LoanFormState {
 }
 
 export default function LoanRecordsSection() {
-  const { data, addLoan, updateLoan, deleteLoan } = useApp()
+  const { data, isLoadingData, hasLoadedData, loadError, refresh, addLoan, updateLoan, deleteLoan } = useApp()
 
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyFilter, setHistoryFilter] = useState<'all' | 'on_loan' | 'returned'>('all')
@@ -223,13 +224,47 @@ export default function LoanRecordsSection() {
           </div>
         </div>
 
-        {recentLoans.length === 0 ? (
-          <div className="py-3 border-t border-[#F0EAE4] md:border-neutral-100">
-            <p className="text-[13px] text-[#81766D] md:text-neutral-500 leading-relaxed">
-              Keep track of physical or digital books you lend to friends and family.
-            </p>
-          </div>
-        ) : (
+        {(() => {
+          const loanViewState = resolveAsyncViewState({
+            isLoading: isLoadingData,
+            hasLoaded: hasLoadedData,
+            error: loadError,
+            itemCount: recentLoans.length,
+          })
+          if (loanViewState === 'loading') {
+            return (
+              <div className="py-5 border-t border-[#F0EAE4] md:border-neutral-100 flex items-center justify-center">
+                <div className="w-5 h-5 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
+              </div>
+            )
+          }
+          if (loanViewState === 'error') {
+            return (
+              <div className="py-4 border-t border-[#F0EAE4] md:border-neutral-100 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs text-[#8A2C2C]">
+                  <AlertCircle size={15} className="shrink-0" />
+                  <span>Could not load loan records.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => refresh()}
+                  className="text-xs font-medium text-[#38312B] underline cursor-pointer shrink-0"
+                >
+                  Retry
+                </button>
+              </div>
+            )
+          }
+          if (loanViewState === 'empty') {
+            return (
+              <div className="py-3 border-t border-[#F0EAE4] md:border-neutral-100">
+                <p className="text-[13px] text-[#81766D] md:text-neutral-500 leading-relaxed">
+                  Keep track of physical or digital books you lend to friends and family.
+                </p>
+              </div>
+            )
+          }
+          return (
           <ul className="divide-y divide-[#F0EAE4] md:divide-neutral-100 border-t border-[#F0EAE4] md:border-neutral-100">
             {recentLoans.map((loan) => {
               const book = booksById.get(loan.bookId)
@@ -275,7 +310,8 @@ export default function LoanRecordsSection() {
               )
             })}
           </ul>
-        )}
+          )
+        })()}
       </section>
 
       {/* Full Loan History Modal */}

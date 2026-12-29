@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { useApp } from '@/lib/context'
+import { combineLoadingFlags } from '@/lib/ui-state'
 import Navbar from '@/components/Navbar'
 import ContinueReading from '@/components/ContinueReading'
 import ReadingStreakSection from '@/components/ReadingStreakSection'
@@ -14,7 +15,7 @@ import Footer from '@/components/Footer'
 
 export default function DashboardPage() {
   const { isAuthenticated, isGuest, isLoading, logout } = useAuth()
-  const { isLoadingData } = useApp()
+  const { isLoadingData, hasLoadedData } = useApp()
   const router = useRouter()
 
   const handleGuestSignUp = async () => {
@@ -28,7 +29,10 @@ export default function DashboardPage() {
     }
   }, [isAuthenticated, isGuest, isLoading, router])
 
-  if (isLoading || (!isAuthenticated && !isGuest) || isLoadingData) {
+  if (
+    combineLoadingFlags(isLoading, isLoadingData && !hasLoadedData) ||
+    (!isAuthenticated && !isGuest)
+  ) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3">
         <div className="w-9 h-9 border-[3px] border-neutral-800 border-t-transparent rounded-full animate-spin" />

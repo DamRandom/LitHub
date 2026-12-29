@@ -3,7 +3,8 @@
 import { useState, useMemo } from 'react'
 import { useApp } from '@/lib/context'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
-import { BookOpen, Clock, Calendar, Trophy } from 'lucide-react'
+import { BookOpen, Clock, Calendar, Trophy, AlertCircle } from 'lucide-react'
+import { resolveAsyncViewState } from '@/lib/ui-state'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -12,7 +13,7 @@ interface StatsProps {
 }
 
 export default function Stats({ embeddedInTabs = false }: StatsProps) {
-  const { data } = useApp()
+  const { data, isLoadingData, hasLoadedData, loadError, refresh } = useApp()
   const [year, setYear] = useState(new Date().getFullYear())
 
   const years = useMemo(() => {
@@ -47,6 +48,41 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
 
     return { totalMinutes, totalPages, booksRead: booksRead.length, monthlyData }
   }, [data, year])
+
+  const statsViewState = resolveAsyncViewState({
+    isLoading: isLoadingData,
+    hasLoaded: hasLoadedData,
+    error: loadError,
+    itemCount: data.books.length + data.sessions.length,
+  })
+
+  if (statsViewState === 'loading') {
+    return (
+      <section className="py-12 max-w-4xl mx-auto flex flex-col items-center justify-center gap-2.5">
+        <div className="w-6 h-6 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-[#81766D] md:text-neutral-500">Loading statistics…</p>
+      </section>
+    )
+  }
+
+  if (statsViewState === 'error') {
+    return (
+      <section className="py-12 max-w-4xl mx-auto text-center px-4">
+        <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
+        <h3 className="font-serif md:font-sans text-base font-semibold text-[#38312B] md:text-neutral-900">
+          Could not load statistics
+        </h3>
+        <p className="text-[13px] text-[#81766D] md:text-neutral-500 mt-1 mb-4">{loadError}</p>
+        <button
+          type="button"
+          onClick={() => refresh()}
+          className="min-h-[40px] px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-xs font-medium cursor-pointer"
+        >
+          Try again
+        </button>
+      </section>
+    )
+  }
 
   return (
     <section className="py-1 md:py-4 px-0 md:px-2 max-w-4xl mx-auto space-y-5 md:space-y-6">

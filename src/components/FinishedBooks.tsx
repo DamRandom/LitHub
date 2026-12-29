@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { CheckCircle2, Star, RotateCcw } from 'lucide-react'
+import { CheckCircle2, Star, RotateCcw, AlertCircle } from 'lucide-react'
 import { useApp } from '@/lib/context'
+import { resolveAsyncViewState } from '@/lib/ui-state'
 import { Book } from '@/lib/store'
 import BookDetailModal from './BookDetailModal'
 
@@ -12,7 +13,7 @@ interface FinishedBooksProps {
 }
 
 export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksProps) {
-  const { data, openReader, updateBook } = useApp()
+  const { data, isLoadingData, hasLoadedData, loadError, refresh, openReader, updateBook } = useApp()
   const [selectedBook, setSelectedBook] = useState<Book | null>(null)
 
   const finishedBooks = data.books.filter((b) => b.status === 'finished')
@@ -61,17 +62,50 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
         )}
       </header>
 
-      {finishedBooks.length === 0 ? (
-        <div className="py-6 md:py-10 px-2 md:px-4 text-left md:text-center md:bg-neutral-50/60 md:rounded-3xl md:border md:border-dashed md:border-neutral-200">
-          <CheckCircle2 size={24} className="hidden md:block text-emerald-700 mx-auto mb-2.5 stroke-[1.6]" />
-          <p className="font-serif md:font-sans text-[15px] md:text-base font-medium md:font-bold text-[#38312B] md:text-neutral-900">
-            No finished books yet
-          </p>
-          <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm md:mx-auto mt-1 leading-relaxed">
-            Books you complete will appear here.
-          </p>
-        </div>
-      ) : (
+      {(() => {
+        const viewState = resolveAsyncViewState({
+          isLoading: isLoadingData,
+          hasLoaded: hasLoadedData,
+          error: loadError,
+          itemCount: finishedBooks.length,
+        })
+        if (viewState === 'loading') {
+          return (
+            <div className="py-10 flex flex-col items-center justify-center gap-2">
+              <div className="w-6 h-6 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
+              <p className="text-xs text-[#81766D] md:text-neutral-500">Loading finished books…</p>
+            </div>
+          )
+        }
+        if (viewState === 'error') {
+          return (
+            <div className="py-8 px-4 text-center">
+              <AlertCircle size={20} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
+              <p className="text-xs text-[#81766D] md:text-neutral-500 mb-3">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => refresh()}
+                className="min-h-[38px] px-4 py-1.5 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-xs font-medium cursor-pointer"
+              >
+                Try again
+              </button>
+            </div>
+          )
+        }
+        if (viewState === 'empty') {
+          return (
+            <div className="py-6 md:py-10 px-2 md:px-4 text-left md:text-center md:bg-neutral-50/60 md:rounded-3xl md:border md:border-dashed md:border-neutral-200">
+              <CheckCircle2 size={24} className="hidden md:block text-emerald-700 mx-auto mb-2.5 stroke-[1.6]" />
+              <p className="font-serif md:font-sans text-[15px] md:text-base font-medium md:font-bold text-[#38312B] md:text-neutral-900">
+                No finished books yet
+              </p>
+              <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm md:mx-auto mt-1 leading-relaxed">
+                Books you complete will appear here.
+              </p>
+            </div>
+          )
+        }
+        return (
         <>
           {/* MOBILE (< md): Compact, discreet 3-column shelf with small covers, no nested cards */}
           <div className="md:hidden grid grid-cols-3 gap-3.5">
@@ -182,7 +216,8 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
             ))}
           </div>
         </>
-      )}
+        )
+      })()}
 
       {selectedBook && (
         <BookDetailModal book={selectedBook} onClose={() => setSelectedBook(null)} />
