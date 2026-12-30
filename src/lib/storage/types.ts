@@ -1,4 +1,4 @@
-export type FileCategory = 'books' | 'covers'
+export type FileCategory = 'books' | 'covers' | 'quotes'
 
 export interface StoredFileResult {
   /** Logical storage key: <usuario>/<category>/<filename> */

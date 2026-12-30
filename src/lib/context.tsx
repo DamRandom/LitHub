@@ -30,6 +30,8 @@ interface AppContextValue {
   deleteCollection: (id: string) => Promise<void>
   addQuote: (q: Omit<Quote, 'id' | 'createdAt'>) => Promise<Quote | null>
   updateQuote: (id: string, updates: Partial<Quote>) => Promise<void>
+  markQuoteAsRead: (id: string) => Promise<void>
+  resetQuoteReadCount: (id: string) => Promise<void>
   deleteQuote: (id: string) => Promise<void>
   addNote: (n: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Note | null>
   updateNote: (id: string, updates: Partial<Note>) => Promise<void>
@@ -497,10 +499,111 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const errBody = await res.json().catch(() => ({}))
         reportSaveError(errBody.message || 'Failed to update quote.')
         await refresh()
+      } else {
+        const result = await res.json().catch(() => null)
+        if (result?.quote) {
+          setData((prev) => ({
+            ...prev,
+            quotes: prev.quotes.map((q) => (q.id === id ? { ...q, ...result.quote } : q)),
+          }))
+        }
       }
     } catch (error) {
       console.error('Error updating quote:', error)
       reportSaveError('Network error while updating quote.')
+      await refresh()
+    }
+  }
+
+  const markQuoteAsRead = async (id: string): Promise<void> => {
+    if (isGuest) {
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          quotes: prev.quotes.map((q) =>
+            q.id === id ? { ...q, readCount: (q.readCount ?? 0) + 1 } : q
+          ),
+        }
+        persistGuestData(updated)
+        return updated
+      })
+      return
+    }
+
+    // Optimistic increment followed by authoritative atomic server value
+    setData((prev) => ({
+      ...prev,
+      quotes: prev.quotes.map((q) =>
+        q.id === id ? { ...q, readCount: (q.readCount ?? 0) + 1 } : q
+      ),
+    }))
+
+    try {
+      const res = await fetch(`/api/quotes/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'increment_read' }),
+      })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to mark quote as read.')
+        await refresh()
+        return
+      }
+      const result = await res.json().catch(() => null)
+      if (result?.quote) {
+        setData((prev) => ({
+          ...prev,
+          quotes: prev.quotes.map((q) => (q.id === id ? { ...q, ...result.quote } : q)),
+        }))
+      }
+    } catch (error) {
+      console.error('Error incrementing quote read count:', error)
+      reportSaveError('Network error while updating read count.')
+      await refresh()
+    }
+  }
+
+  const resetQuoteReadCount = async (id: string): Promise<void> => {
+    if (isGuest) {
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          quotes: prev.quotes.map((q) => (q.id === id ? { ...q, readCount: 0 } : q)),
+        }
+        persistGuestData(updated)
+        return updated
+      })
+      return
+    }
+
+    setData((prev) => ({
+      ...prev,
+      quotes: prev.quotes.map((q) => (q.id === id ? { ...q, readCount: 0 } : q)),
+    }))
+
+    try {
+      const res = await fetch(`/api/quotes/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reset_read' }),
+      })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        reportSaveError(errBody.message || 'Failed to reset read count.')
+        await refresh()
+        return
+      }
+      const result = await res.json().catch(() => null)
+      if (result?.quote) {
+        setData((prev) => ({
+          ...prev,
+          quotes: prev.quotes.map((q) => (q.id === id ? { ...q, ...result.quote } : q)),
+        }))
+      }
+    } catch (error) {
+      console.error('Error resetting quote read count:', error)
+      reportSaveError('Network error while resetting read count.')
       await refresh()
     }
   }
@@ -949,6 +1052,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deleteCollection,
         addQuote,
         updateQuote,
+        markQuoteAsRead,
+        resetQuoteReadCount,
         deleteQuote,
         addNote,
         updateNote,

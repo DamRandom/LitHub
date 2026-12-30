@@ -27,7 +27,7 @@ export function buildUserStorageKey(
   if (!SAFE_SEGMENT_RE.test(usuario) || usuario.includes('..')) {
     throw new Error('Invalid username for storage key.')
   }
-  if (category !== 'books' && category !== 'covers') {
+  if (category !== 'books' && category !== 'covers' && category !== 'quotes') {
     throw new Error('Invalid file category.')
   }
   if (!SAFE_SEGMENT_RE.test(filename) || filename.includes('..')) {
@@ -41,7 +41,7 @@ export function parseAndValidateStorageKey(
 ): { usuario: string; category: FileCategory; filename: string; key: string } | null {
   if (segments.length !== 3) return null
   const [usuario, category, filename] = segments
-  if (category !== 'books' && category !== 'covers') return null
+  if (category !== 'books' && category !== 'covers' && category !== 'quotes') return null
   if (
     !SAFE_SEGMENT_RE.test(usuario) ||
     !SAFE_SEGMENT_RE.test(filename) ||

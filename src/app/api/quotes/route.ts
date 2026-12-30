@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
-import { isNonEmptyString, parseOptionalPositiveInt } from '@/lib/validation'
+import { isOwnedPrivateOrPublicUrl } from '@/lib/storage'
+import { isNonEmptyString, isSafeUrl, parseOptionalPositiveInt } from '@/lib/validation'
 
 export async function GET() {
   try {
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
     }
 
-    const { bookId, text, page, favorite } = body as Record<string, unknown>
+    const { bookId, text, page, favorite, imageUrl } = body as Record<string, unknown>
 
     if (!isNonEmptyString(bookId) || !isNonEmptyString(text)) {
       return NextResponse.json(
@@ -64,12 +65,30 @@ export async function POST(req: Request) {
       )
     }
 
+    let safeImageUrl = ''
+    if (imageUrl !== undefined && imageUrl !== null && imageUrl !== '') {
+      if (
+        typeof imageUrl !== 'string' ||
+        imageUrl.trim().startsWith('data:') ||
+        !isSafeUrl(imageUrl) ||
+        !isOwnedPrivateOrPublicUrl(imageUrl, user.usuario)
+      ) {
+        return NextResponse.json(
+          { success: false, message: 'Invalid or unauthorized quote image URL.' },
+          { status: 400 }
+        )
+      }
+      safeImageUrl = imageUrl.trim()
+    }
+
     const newQuote = await prisma.quote.create({
       data: {
         bookId: ownedBook.id,
         text: text.trim().slice(0, 5000),
         page: parsedPage.value,
         favorite: Boolean(favorite),
+        imageUrl: safeImageUrl,
+        readCount: 0,
         usuario: user.usuario,
       },
     })

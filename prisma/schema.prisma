@@ -90,6 +90,8 @@ model Quote {
   text      String
   page      Int?
   favorite  Boolean  @default(false)
+  imageUrl  String?  @default("")
+  readCount Int      @default(0)
   usuario   String
   createdAt DateTime @default(now())
 

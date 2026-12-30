@@ -227,7 +227,15 @@ export const prisma = {
       return found ? { ...found } : null
     },
     async create({ data }: { data: Row }) {
-      const row: Row = { id: cuid(), page: null, favorite: false, createdAt: new Date(), ...data }
+      const row: Row = {
+        id: cuid(),
+        page: null,
+        favorite: false,
+        imageUrl: '',
+        readCount: 0,
+        createdAt: new Date(),
+        ...data,
+      }
       db.quotes.push(row)
       return { ...row }
     },

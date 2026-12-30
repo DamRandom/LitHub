@@ -46,6 +46,8 @@ export interface Quote {
   text: string
   page?: number
   chapter?: string
+  imageUrl?: string | null
+  readCount?: number
   createdAt: string
   favorite: boolean
 }

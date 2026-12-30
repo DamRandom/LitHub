@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
-import { isNonEmptyString, parseOptionalPositiveInt } from '@/lib/validation'
+import { deleteOwnedPrivateFile, isOwnedPrivateOrPublicUrl } from '@/lib/storage'
+import { isNonEmptyString, isSafeUrl, parseOptionalPositiveInt } from '@/lib/validation'
 
 export async function PUT(
   req: Request,
@@ -28,6 +29,24 @@ export async function PUT(
     }
 
     const payload = body as Record<string, unknown>
+
+    // Dedicated atomic readCount actions (never alter text, imageUrl, bookId, or createdAt)
+    if (payload.action === 'increment_read') {
+      const updated = await prisma.quote.update({
+        where: { id },
+        data: { readCount: { increment: 1 } },
+      })
+      return NextResponse.json({ success: true, quote: updated })
+    }
+
+    if (payload.action === 'reset_read') {
+      const updated = await prisma.quote.update({
+        where: { id },
+        data: { readCount: 0 },
+      })
+      return NextResponse.json({ success: true, quote: updated })
+    }
+
     let nextText = existing.text
     if (payload.text !== undefined) {
       if (!isNonEmptyString(payload.text)) {
@@ -48,14 +67,40 @@ export async function PUT(
       nextPage = parsedPage.value
     }
 
+    let nextImageUrl = existing.imageUrl ?? ''
+    const imageWasChanged = payload.imageUrl !== undefined
+    if (imageWasChanged) {
+      if (payload.imageUrl === null || payload.imageUrl === '') {
+        nextImageUrl = ''
+      } else if (
+        typeof payload.imageUrl === 'string' &&
+        !payload.imageUrl.trim().startsWith('data:') &&
+        isSafeUrl(payload.imageUrl) &&
+        isOwnedPrivateOrPublicUrl(payload.imageUrl, user.usuario)
+      ) {
+        nextImageUrl = payload.imageUrl.trim()
+      } else {
+        return NextResponse.json(
+          { success: false, message: 'Invalid or unauthorized quote image URL.' },
+          { status: 400 }
+        )
+      }
+    }
+
     const updated = await prisma.quote.update({
       where: { id },
       data: {
         text: nextText,
         page: nextPage,
         favorite: payload.favorite !== undefined ? Boolean(payload.favorite) : existing.favorite,
+        imageUrl: nextImageUrl,
       },
     })
+
+    // Clean up replaced or removed private image file after successful DB update
+    if (imageWasChanged && existing.imageUrl && existing.imageUrl !== nextImageUrl) {
+      await deleteOwnedPrivateFile(existing.imageUrl, user.usuario)
+    }
 
     return NextResponse.json({ success: true, quote: updated })
   } catch (error) {
@@ -86,6 +131,11 @@ export async function DELETE(
     await prisma.quote.delete({
       where: { id },
     })
+
+    // Clean up owned quote image file (never affects the associated book)
+    if (existing.imageUrl) {
+      await deleteOwnedPrivateFile(existing.imageUrl, user.usuario)
+    }
 
     return NextResponse.json({ success: true, message: 'Quote deleted successfully.' })
   } catch (error) {
