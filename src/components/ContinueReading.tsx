@@ -335,7 +335,7 @@ export default function ContinueReading() {
                 Other Books in Progress
               </h3>
               <p className="text-[13px] text-[#81766D] md:text-neutral-500 mt-0.5">
-                Tap any book to resume reading
+                Tap any book to view details
               </p>
             </div>
 
@@ -344,7 +344,8 @@ export default function ContinueReading() {
                 <button
                   type="button"
                   key={other.id}
-                  onClick={() => openReader(other)}
+                  onClick={() => setSelectedBook(other)}
+                  aria-label={`View details for ${other.title}`}
                   className="w-full py-3.5 flex items-center gap-3.5 text-left cursor-pointer active:opacity-80 transition-opacity group"
                 >
                   <div className="w-11 h-[66px] rounded-md bg-[#F6F2EE] md:bg-neutral-100 overflow-hidden flex-shrink-0 relative shadow-[0_2px_8px_rgba(56,49,43,0.1)]">

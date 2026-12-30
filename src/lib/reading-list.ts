@@ -3,11 +3,35 @@ import { formatLocalDateKey } from './reading-streak'
 
 export const MAX_VISIBLE_OTHER_BOOKS = 3
 
+export const BOOK_STATUS_LABELS: Record<Book['status'], string> = {
+  unread: 'To Be Read',
+  reading: 'Reading',
+  finished: 'Finished',
+  abandoned: 'Gave Up',
+}
+
 export const EDITABLE_BOOK_STATUS_OPTIONS: { value: Book['status']; label: string }[] = [
-  { value: 'unread', label: 'Want to Read' },
-  { value: 'reading', label: 'Reading' },
-  { value: 'finished', label: 'Finished' },
+  { value: 'unread', label: BOOK_STATUS_LABELS.unread },
+  { value: 'reading', label: BOOK_STATUS_LABELS.reading },
+  { value: 'finished', label: BOOK_STATUS_LABELS.finished },
+  { value: 'abandoned', label: BOOK_STATUS_LABELS.abandoned },
 ]
+
+export function getBookStatusLabel(status: Book['status'] | string | undefined): string {
+  if (status && status in BOOK_STATUS_LABELS) {
+    return BOOK_STATUS_LABELS[status as Book['status']]
+  }
+  return BOOK_STATUS_LABELS.unread
+}
+
+export function classifyLibraryBooks(books: Book[]) {
+  return {
+    wantToRead: books.filter((b) => b.status === 'unread'),
+    currentlyReading: getReadingBooksSorted(books),
+    finished: books.filter((b) => b.status === 'finished'),
+    gaveUp: books.filter((b) => b.status === 'abandoned'),
+  }
+}
 
 /**
  * Builds diff-only updates for a reading status change while preserving

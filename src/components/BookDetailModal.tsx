@@ -5,7 +5,11 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { X, Star, BookOpen, Heart, Trash2, Pencil, Plus, Loader2 } from 'lucide-react'
 import { useApp } from '@/lib/context'
 import { getBookReadActionLabel } from '@/lib/ui-state'
-import { buildStatusTransitionUpdates, EDITABLE_BOOK_STATUS_OPTIONS } from '@/lib/reading-list'
+import {
+  BOOK_STATUS_LABELS,
+  buildStatusTransitionUpdates,
+  EDITABLE_BOOK_STATUS_OPTIONS,
+} from '@/lib/reading-list'
 import { Book } from '@/lib/store'
 import NotesList from './NotesList'
 import QuotesList from './QuotesList'
@@ -16,12 +20,7 @@ interface Props {
   onClose: () => void
 }
 
-const STATUS_LABELS: Record<Book['status'], string> = {
-  reading: 'Reading',
-  finished: 'Finished',
-  unread: 'To Read',
-  abandoned: 'Abandoned',
-}
+const STATUS_LABELS: Record<Book['status'], string> = BOOK_STATUS_LABELS
 
 const STATUS_COLORS: Record<Book['status'], string> = {
   reading: 'bg-blue-100 text-blue-700',
@@ -110,15 +109,23 @@ export default function BookDetailModal({ book, onClose }: Props) {
   const notes = data.notes.filter((n) => n.bookId === currentBook.id)
 
   function handleStatusChange(status: Book['status']) {
-    const updates: Partial<Book> = { status }
-    if (status === 'reading' && !currentBook.dateStarted) {
-      updates.dateStarted = new Date().toISOString().slice(0, 10)
+    const updates = buildStatusTransitionUpdates(currentBook, status)
+    if (Object.keys(updates).length > 0) {
+      updateBook(currentBook.id, updates)
     }
-    if (status === 'finished') {
-      updates.progress = 100
-      if (!currentBook.dateFinished) updates.dateFinished = new Date().toISOString().slice(0, 10)
+  }
+
+  function handleStartOrContinueReading() {
+    let bookToOpen = currentBook
+    if (currentBook.status !== 'reading') {
+      const statusUpdates = buildStatusTransitionUpdates(currentBook, 'reading')
+      if (Object.keys(statusUpdates).length > 0) {
+        updateBook(currentBook.id, statusUpdates)
+        bookToOpen = { ...currentBook, ...statusUpdates }
+      }
     }
-    updateBook(currentBook.id, updates)
+    onClose()
+    openReader(bookToOpen)
   }
 
   function handleToggleFavorite() {
@@ -387,9 +394,6 @@ export default function BookDetailModal({ book, onClose }: Props) {
                           {opt.label}
                         </option>
                       ))}
-                      {currentBook.status === 'abandoned' && (
-                        <option value="abandoned">Abandoned</option>
-                      )}
                     </select>
                   </div>
 
@@ -674,10 +678,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                 {/* Primary reading action positioned naturally below book info */}
                 <button
                   type="button"
-                  onClick={() => {
-                    onClose()
-                    openReader(currentBook)
-                  }}
+                  onClick={handleStartOrContinueReading}
                   className="mt-3.5 w-full min-h-[44px] px-4 py-2.5 bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] rounded-xl text-[13.5px] font-medium transition-colors flex items-center justify-center cursor-pointer"
                 >
                   {getBookReadActionLabel(currentBook.status)}
@@ -784,10 +785,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                   <div className="mt-4 flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        onClose()
-                        openReader(currentBook)
-                      }}
+                      onClick={handleStartOrContinueReading}
                       className="flex items-center gap-2 px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white rounded-xl text-xs font-semibold shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
                     >
                       <BookOpen size={13} />

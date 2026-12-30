@@ -28,6 +28,7 @@ import {
   type CollectionSortField,
 } from '@/lib/collections'
 import { resolveAsyncViewState } from '@/lib/ui-state'
+import { getBookStatusLabel } from '@/lib/reading-list'
 
 interface CollectionsProps {
   embeddedInTabs?: boolean
@@ -245,13 +246,9 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             {collectionBooks.map((book) => {
               const validCover = book.coverImage && book.coverImage.trim() !== '' ? book.coverImage : null
               const statusLabel =
-                book.status === 'finished'
-                  ? 'Finished'
-                  : book.status === 'reading'
-                  ? book.progress > 0
-                    ? `Reading · ${book.progress}%`
-                    : 'Reading'
-                  : 'Want to read'
+                book.status === 'reading' && book.progress > 0
+                  ? `${getBookStatusLabel(book.status)} · ${book.progress}%`
+                  : getBookStatusLabel(book.status)
 
               return (
                 <button

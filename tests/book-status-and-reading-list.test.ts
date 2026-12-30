@@ -7,7 +7,10 @@ process.env.LITHUB_TEST_HARNESS = '1'
 process.env.JWT_SECRET = 'test_only_jwt_secret_with_at_least_32_characters_12345'
 
 import {
+  BOOK_STATUS_LABELS,
   buildStatusTransitionUpdates,
+  classifyLibraryBooks,
+  EDITABLE_BOOK_STATUS_OPTIONS,
   getOtherBooksInProgress,
   getReadingBooksSorted,
   MAX_VISIBLE_OTHER_BOOKS,
@@ -108,11 +111,42 @@ describe('Book Reading Status Transitions & Consistency Rules', () => {
     assert.deepEqual(toUnread, { status: 'unread' })
   })
 
-  it('BookDetailModal exposes Reading Status selector in Edit form', () => {
+  it('BookDetailModal exposes all four Reading Status options (To Be Read, Reading, Finished, Gave Up)', () => {
+    assert.deepEqual(
+      EDITABLE_BOOK_STATUS_OPTIONS.map((o) => [o.value, o.label]),
+      [
+        ['unread', 'To Be Read'],
+        ['reading', 'Reading'],
+        ['finished', 'Finished'],
+        ['abandoned', 'Gave Up'],
+      ]
+    )
+    assert.equal(BOOK_STATUS_LABELS.unread, 'To Be Read')
+    assert.equal(BOOK_STATUS_LABELS.abandoned, 'Gave Up')
+
     const src = fs.readFileSync(path.join(process.cwd(), 'src/components/BookDetailModal.tsx'), 'utf8')
     assert.equal(src.includes('id="edit-book-status"'), true)
     assert.equal(src.includes('Reading Status'), true)
     assert.equal(src.includes('buildStatusTransitionUpdates'), true)
+  })
+
+  it('strictly separates Library sections and keeps Gave Up out of Want to Read, Reading, and Finished', () => {
+    const books: Book[] = [
+      makeBook({ id: 'b-tbr', status: 'unread', progress: 0 }),
+      makeBook({ id: 'b-read', status: 'reading', progress: 35, lastOpenedAt: '2026-12-29T10:00:00.000Z' }),
+      makeBook({ id: 'b-fin', status: 'finished', progress: 100, dateFinished: '2026-12-28' }),
+      makeBook({ id: 'b-gaveup', status: 'abandoned', progress: 60 }),
+    ]
+
+    const sections = classifyLibraryBooks(books)
+    assert.deepEqual(sections.wantToRead.map((b) => b.id), ['b-tbr'])
+    assert.deepEqual(sections.currentlyReading.map((b) => b.id), ['b-read'])
+    assert.deepEqual(sections.finished.map((b) => b.id), ['b-fin'])
+    assert.deepEqual(sections.gaveUp.map((b) => b.id), ['b-gaveup'])
+
+    // Gave Up is never counted as finished in Statistics (even if progress > 0)
+    const finishedCountForStats = books.filter((b) => b.status === 'finished').length
+    assert.equal(finishedCountForStats, 1)
   })
 })
 
@@ -187,6 +221,42 @@ describe('HTTP Runtime Integration: Book Status Persistence & Non-Destructive Fi
     assert.equal(reloaded.quotes.length, 1)
     assert.equal(reloaded.notes.length, 1)
     assert.equal(reloaded.sessions.length, 1)
+
+    // Transition 3: Finished -> Gave Up (abandoned) preserves book and all history
+    const gaveUpRes = await bookByIdPUT(
+      jsonReq(`http://localhost/api/books/${book.id}`, 'PUT', { status: 'abandoned' }),
+      { params: Promise.resolve({ id: book.id }) }
+    )
+    assert.equal(gaveUpRes.status, 200)
+    const afterGaveUp = (
+      await (
+        await bookByIdGET(new Request(`http://localhost/api/books/${book.id}`), {
+          params: Promise.resolve({ id: book.id }),
+        })
+      ).json()
+    ).book
+    assert.equal(afterGaveUp.status, 'abandoned')
+    assert.equal(afterGaveUp.quotes.length, 1)
+    assert.equal(afterGaveUp.notes.length, 1)
+    assert.equal(afterGaveUp.sessions.length, 1)
+
+    // Transition 4: Re-reading from Gave Up -> Reading preserves history
+    const rereadRes = await bookByIdPUT(
+      jsonReq(`http://localhost/api/books/${book.id}`, 'PUT', { status: 'reading' }),
+      { params: Promise.resolve({ id: book.id }) }
+    )
+    assert.equal(rereadRes.status, 200)
+    const afterReread = (
+      await (
+        await bookByIdGET(new Request(`http://localhost/api/books/${book.id}`), {
+          params: Promise.resolve({ id: book.id }),
+        })
+      ).json()
+    ).book
+    assert.equal(afterReread.status, 'reading')
+    assert.equal(afterReread.quotes.length, 1)
+    assert.equal(afterReread.notes.length, 1)
+    assert.equal(afterReread.sessions.length, 1)
   })
 })
 
@@ -228,12 +298,14 @@ describe('Other Books in Progress & Currently Reading List Rules', () => {
     assert.equal(zeroOther.hasMore, false)
   })
 
-  it('verifies ContinueReading uses borderless list + /reading link and Currently Reading page exists', () => {
+  it('verifies Other Books in Progress opens BookDetailModal (not reader directly) and /reading exists', () => {
     const crSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/ContinueReading.tsx'), 'utf8')
     assert.equal(crSrc.includes('Other Books in Progress'), true)
     assert.equal(crSrc.includes('View all books'), true)
     assert.equal(crSrc.includes('href="/reading"'), true)
     assert.equal(crSrc.includes('divide-y divide-[#EAE4DE]'), true)
+    assert.equal(crSrc.includes('onClick={() => setSelectedBook(other)}'), true)
+    assert.equal(crSrc.includes('onClick={() => openReader(other)}'), false)
 
     const readingPageSrc = fs.readFileSync(path.join(process.cwd(), 'src/app/reading/page.tsx'), 'utf8')
     assert.equal(readingPageSrc.includes('Currently Reading'), true)

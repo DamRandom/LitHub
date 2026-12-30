@@ -27,7 +27,8 @@ describe('Book Reading Action Labels & Collection Book Rows', () => {
     const src = readSrc('src/components/BookDetailModal.tsx')
     assert.equal(src.includes('getBookReadActionLabel(currentBook.status)'), true)
     assert.equal(src.includes("currentBook.progress > 0 ? 'Continue' : 'Read book'"), false)
-    assert.equal(src.includes('openReader(currentBook)'), true)
+    assert.equal(src.includes('handleStartOrContinueReading'), true)
+    assert.equal(src.includes('openReader(bookToOpen)'), true)
   })
 
   it('Collections detail rows omit Continue action buttons so title spans full available width', () => {
