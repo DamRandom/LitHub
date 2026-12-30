@@ -118,6 +118,9 @@ export default function SettingsPage() {
       setApellido(currentUser.apellido)
       setEdad(currentUser.edad.toString())
       setSexo(currentUser.sexo)
+      if (currentUser.mustChangePassword) {
+        setActiveCategory('security')
+      }
       setBio(currentUser.bio || '')
       setAvatarPreview(currentUser.avatar || '')
     }
@@ -280,16 +283,10 @@ export default function SettingsPage() {
             </p>
             <div className="flex flex-col gap-2.5">
               <Link
-                href="/login"
+                href="/"
                 className="w-full min-h-[44px] flex items-center justify-center bg-[#38312B] text-[#FBF9F7] rounded-xl font-medium text-sm"
               >
                 Sign In
-              </Link>
-              <Link
-                href="/register"
-                className="w-full min-h-[44px] flex items-center justify-center border border-[#EAE4DE] text-[#38312B] rounded-xl font-medium text-sm"
-              >
-                Create Account
               </Link>
             </div>
           </div>
@@ -332,10 +329,21 @@ export default function SettingsPage() {
       <main className="flex-1 w-full pt-5 md:pt-24 pb-24 md:pb-12 px-4 sm:px-6">
         <div className="max-w-2xl mx-auto space-y-6 md:lithub-card md:rounded-3xl md:p-8">
           {/* Page Title */}
-          <header>
+          <header className="space-y-3">
             <h1 className="font-serif text-[26px] sm:text-3xl font-semibold text-[#38312B] md:text-neutral-900 tracking-tight leading-tight">
               Settings
             </h1>
+            {currentUser.mustChangePassword && (
+              <div
+                role="alert"
+                className="rounded-xl border border-[#D8CFC6] bg-[#FAF8F5] px-4 py-3 text-xs text-[#38312B] leading-relaxed"
+              >
+                <p className="font-semibold">Password update required</p>
+                <p className="text-[#81766D] mt-0.5">
+                  Please set a new password (at least 12 characters) in Security before accessing your library.
+                </p>
+              </div>
+            )}
           </header>
 
           {/* Account Summary */}

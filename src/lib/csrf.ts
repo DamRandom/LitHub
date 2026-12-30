@@ -64,10 +64,15 @@ export function validateCsrfRequest(req: {
     return { allowed: false, reason: 'Cross-site request blocked.' }
   }
 
-  const allowedOrigins = getConfiguredExtraOrigins()
+  const configuredOrigins = getConfiguredExtraOrigins()
+  const allowedOrigins = new Set<string>(configuredOrigins)
   if (urlOrigin) allowedOrigins.add(urlOrigin)
 
-  const host = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim() || req.headers.get('host')?.trim()
+  // When explicit ALLOWED_ORIGINS are configured in production, do not trust dynamic x-forwarded-host
+  const trustForwardedHost = process.env.NODE_ENV !== 'production' || configuredOrigins.size === 0
+  const host =
+    (trustForwardedHost ? req.headers.get('x-forwarded-host')?.split(',')[0]?.trim() : undefined) ||
+    req.headers.get('host')?.trim()
   const proto =
     req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() ||
     (urlOrigin?.startsWith('https:') ? 'https' : 'http')
@@ -99,6 +104,18 @@ export function validateCsrfRequest(req: {
     return { allowed: true }
   }
 
-  // Legitimate non-browser / internal requests with neither Origin nor Referer (and not cross-site)
+  // In production, cookie-authenticated mutating API requests MUST carry positive same-origin proof
+  const cookieHeader = req.headers.get('cookie') || ''
+  const hasSessionCookie = cookieHeader.includes('lithub_session_token=')
+  if (
+    process.env.NODE_ENV === 'production' &&
+    hasSessionCookie &&
+    secFetchSite !== 'same-origin' &&
+    secFetchSite !== 'same-site'
+  ) {
+    return { allowed: false, reason: 'Missing Origin/Referer on authenticated mutating request.' }
+  }
+
+  // Legitimate non-browser / unauthenticated / internal requests without Origin or Referer
   return { allowed: true }
 }

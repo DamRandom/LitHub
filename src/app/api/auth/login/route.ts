@@ -134,6 +134,7 @@ export async function POST(req: Request) {
       edad: user.edad,
       sexo: user.sexo,
       rol: user.rol,
+      mustChangePassword: user.mustChangePassword,
       bio: user.bio,
       avatar: user.avatar,
       createdAt: user.createdAt,

@@ -4,8 +4,7 @@ export const LOGIN_IP_RATE_LIMIT = 15
 export const LOGIN_IP_USER_RATE_LIMIT = 5
 export const AUTH_RATE_WINDOW_MS = 15 * 60 * 1000 // 15 minutes
 
-const CLEANUP_INTERVAL_MS = 5 * 60 * 1000
-let lastCleanupAt = 0
+const CLEANUP_PROBABILITY = 0.05
 const harnessKeyLocks = new Map<string, Promise<unknown>>()
 
 /**
@@ -59,8 +58,8 @@ function computeProgressiveRetryAfter(
 }
 
 async function maybeCleanupExpired(now: Date): Promise<void> {
-  if (now.getTime() - lastCleanupAt < CLEANUP_INTERVAL_MS) return
-  lastCleanupAt = now.getTime()
+  // Probabilistic awaited cleanup avoids orphaned fire-and-forget promises in Vercel Serverless
+  if (Math.random() >= CLEANUP_PROBABILITY) return
   try {
     await prisma.authRateLimit.deleteMany({
       where: { expiresAt: { lte: now } },
@@ -83,8 +82,7 @@ export async function checkRateLimit(
   const now = new Date(nowMs)
   const nextExpiry = new Date(nowMs + windowMs)
 
-  // Fire-and-forget periodic cleanup of expired buckets
-  void maybeCleanupExpired(now)
+  await maybeCleanupExpired(now)
 
   // Atomic single-statement PostgreSQL upsert when running against real Prisma/Neon
   if (
@@ -171,7 +169,7 @@ export async function checkRateLimit(
     }
   })
 
-  harnessKeyLocks.set(key, runAtomic.catch(() => {}))
+  harnessKeyLocks.set(key, runAtomic.catch(() => { }))
   return runAtomic
 }
 
@@ -179,7 +177,6 @@ export async function checkRateLimit(
  * Resets rate-limit buckets (for automated tests only).
  */
 export async function resetRateLimitStore(): Promise<void> {
-  lastCleanupAt = 0
   harnessKeyLocks.clear()
   if (process.env.LITHUB_TEST_HARNESS === '1') {
     await prisma.authRateLimit.deleteMany({})

@@ -29,7 +29,7 @@ const ALLOWED_SEXOS = [
 
 export async function PUT(req: Request) {
   try {
-    const user = await getSessionUser()
+    const user = await getSessionUser({ allowPasswordChangePending: true })
     if (!user) {
       return NextResponse.json({ success: false, message: 'Unauthorized.' }, { status: 401 })
     }
@@ -52,6 +52,18 @@ export async function PUT(req: Request) {
       string,
       unknown
     >
+
+    // If a mandatory password change is pending, block non-password profile mutations
+    if (user.mustChangePassword && (password === undefined || password === '')) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'PASSWORD_CHANGE_REQUIRED',
+          message: 'You must change your password before accessing your account.',
+        },
+        { status: 403 }
+      )
+    }
 
     const dataToUpdate: Record<string, unknown> = {}
 
@@ -164,6 +176,7 @@ export async function PUT(req: Request) {
 
       dataToUpdate.passwordHash = await hashPassword(password as string)
       dataToUpdate.tokenVersion = { increment: 1 }
+      dataToUpdate.mustChangePassword = false
       passwordChanged = true
     }
 
@@ -177,6 +190,7 @@ export async function PUT(req: Request) {
         edad: true,
         sexo: true,
         rol: true,
+        mustChangePassword: true,
         bio: true,
         avatar: true,
         tokenVersion: true,

@@ -3,7 +3,7 @@ import { getSessionUser } from '@/lib/auth-jwt'
 
 export async function GET() {
   try {
-    const user = await getSessionUser()
+    const user = await getSessionUser({ allowPasswordChangePending: true })
     if (!user) {
       return NextResponse.json({ success: false, user: null }, { status: 401 })
     }

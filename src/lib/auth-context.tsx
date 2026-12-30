@@ -1,6 +1,7 @@
-﻿'use client'
+'use client'
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { User, CreateUserInput, UpdateUserInput } from '@/types/user'
 
 interface AuthContextType {
@@ -22,6 +23,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isGuest, setIsGuest] = useState(false)
+  const pathname = usePathname()
+  const router = useRouter()
+
+  // Enforce mandatory password change redirect across all routes
+  useEffect(() => {
+    if (!isLoading && currentUser?.mustChangePassword && pathname !== '/settings' && pathname !== '/') {
+      router.replace('/settings')
+    }
+  }, [isLoading, currentUser?.mustChangePassword, pathname, router])
 
   // Clean old localStorage artifacts once on load
   useEffect(() => {

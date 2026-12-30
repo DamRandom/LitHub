@@ -9,6 +9,7 @@ export interface User {
   edad: number
   sexo: Sexo
   rol?: UserRole
+  mustChangePassword?: boolean
   fechaRegistro?: string
   createdAt?: string
   avatar?: string

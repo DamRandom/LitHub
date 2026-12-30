@@ -12,6 +12,7 @@ import { POST as logoutPOST } from '../src/app/api/auth/logout/route'
 import { GET as meGET } from '../src/app/api/auth/me/route'
 import { PUT as profilePUT } from '../src/app/api/auth/profile/route'
 import { POST as registerPOST } from '../src/app/api/auth/register/route'
+import { GET as booksGET } from '../src/app/api/books/route'
 import {
   AUTH_COOKIE_NAME,
   BCRYPT_COST,
@@ -286,5 +287,98 @@ describe('Phase A: Authentication Hardening, Private Registration, Neon Rate Lim
     __setTestCookie(AUTH_COOKIE_NAME, token)
     assert.equal((await logoutPOST()).status, 200)
     assert.equal((await meGET()).status, 401)
+  })
+
+  it('Phase A.2: enforces mustChangePassword across all regular APIs, clears flag on password change, and rejects cookie-bearing mutating CSRF without Origin/Referer in production', async () => {
+    const tempHash = await hashPassword('TempInitialPass123!')
+    await mockPrisma.user.create({
+      data: {
+        usuario: 'temp_pw_user',
+        nombre: 'Temp',
+        apellido: 'User',
+        passwordHash: tempHash,
+        edad: 25,
+        sexo: 'Male',
+        rol: 'user',
+        isActive: true,
+        mustChangePassword: true,
+      },
+    })
+
+    // Login succeeds and exposes mustChangePassword = true
+    const loginRes = await loginPOST(
+      jsonReq('http://localhost/api/auth/login', 'POST', {
+        usuario: 'temp_pw_user',
+        password: 'TempInitialPass123!',
+      }, '10.5.5.1')
+    )
+    assert.equal(loginRes.status, 200)
+    const loginBody = await loginRes.json()
+    assert.equal(loginBody.user.mustChangePassword, true)
+
+    const token = __getTestCookie(AUTH_COOKIE_NAME)
+    assert.ok(token)
+    __setTestCookie(AUTH_COOKIE_NAME, token)
+
+    // /api/auth/me works so UI knows mustChangePassword is true
+    const meRes = await meGET()
+    assert.equal(meRes.status, 200)
+    assert.equal((await meRes.json()).user.mustChangePassword, true)
+
+    // Regular data APIs MUST be blocked until password is changed
+    const booksRes = await booksGET()
+    assert.equal(booksRes.status, 401)
+
+    // Non-password profile update MUST be blocked with 403 PASSWORD_CHANGE_REQUIRED
+    const bioRes = await profilePUT(
+      jsonReq('http://localhost/api/auth/profile', 'PUT', { bio: 'Trying to bypass' }, '10.5.5.2')
+    )
+    assert.equal(bioRes.status, 403)
+    assert.equal((await bioRes.json()).code, 'PASSWORD_CHANGE_REQUIRED')
+
+    // Changing password clears mustChangePassword = false and unlocks regular APIs
+    const pwRes = await profilePUT(
+      jsonReq('http://localhost/api/auth/profile', 'PUT', {
+        currentPassword: 'TempInitialPass123!',
+        password: 'PermanentStrongPass123!',
+      }, '10.5.5.3')
+    )
+    assert.equal(pwRes.status, 200)
+    const pwBody = await pwRes.json()
+    assert.equal(pwBody.user.mustChangePassword, false)
+
+    const freshToken = __getTestCookie(AUTH_COOKIE_NAME)
+    assert.ok(freshToken)
+    __setTestCookie(AUTH_COOKIE_NAME, freshToken)
+    assert.equal((await booksGET()).status, 200)
+
+    // Production CSRF: cookie-bearing mutating request with NO Origin, NO Referer, NO Sec-Fetch-Site MUST be rejected
+    const prevNodeEnv = process.env.NODE_ENV
+    try {
+      ;(process.env as Record<string, string | undefined>).NODE_ENV = 'production'
+      const noOriginWithCookie = validateCsrfRequest({
+        method: 'POST',
+        url: 'https://lithub.app/api/books',
+        headers: new Headers({
+          host: 'lithub.app',
+          cookie: 'lithub_session_token=abc123',
+        }),
+      })
+      assert.equal(noOriginWithCookie.allowed, false)
+
+      // Same-origin Sec-Fetch-Site without Origin/Referer IS allowed
+      const sameOriginFetch = validateCsrfRequest({
+        method: 'POST',
+        url: 'https://lithub.app/api/books',
+        headers: new Headers({
+          host: 'lithub.app',
+          cookie: 'lithub_session_token=abc123',
+          'sec-fetch-site': 'same-origin',
+        }),
+      })
+      assert.equal(sameOriginFetch.allowed, true)
+    } finally {
+      ;(process.env as Record<string, string | undefined>).NODE_ENV = prevNodeEnv
+    }
   })
 })

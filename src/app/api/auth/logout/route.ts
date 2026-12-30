@@ -8,7 +8,7 @@ import { cookies } from 'next/headers'
 
 export async function POST() {
   try {
-    const user = await getSessionUser()
+    const user = await getSessionUser({ allowPasswordChangePending: true })
     if (user) {
       // Server-side JWT revocation: increments tokenVersion so stolen/old tokens are rejected
       await invalidateUserSessions(user.usuario)

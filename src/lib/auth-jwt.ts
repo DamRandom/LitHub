@@ -87,7 +87,7 @@ export async function invalidateUserSessions(usuario: string): Promise<number> {
   return updated.tokenVersion
 }
 
-export async function getSessionUser() {
+export async function getSessionUser(options?: { allowPasswordChangePending?: boolean }) {
   const cookieStore = await cookies()
   const token = cookieStore.get(AUTH_COOKIE_NAME)?.value
   if (!token) return null
@@ -120,6 +120,11 @@ export async function getSessionUser() {
   // Enforce server-side session revocation (compatible with pre-Phase-1 tokens lacking tokenVersion)
   const tokenVersion = decoded.tokenVersion ?? 0
   if (tokenVersion !== user.tokenVersion) {
+    return null
+  }
+
+  // Central enforcement: block all regular APIs while a mandatory password change is pending
+  if (user.mustChangePassword && !options?.allowPasswordChangePending) {
     return null
   }
 
