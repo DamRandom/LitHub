@@ -281,17 +281,15 @@ export default function ContinueReading() {
             <div className="flex flex-col sm:flex-row w-full sm:w-auto items-stretch sm:items-center justify-center gap-2.5">
               <a
                 href="#want-to-read-section"
-                className="min-h-[46px] inline-flex items-center justify-center gap-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white px-5 py-2.5 rounded-xl text-sm font-medium transition"
+                className="min-h-[46px] inline-flex items-center justify-center bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white px-5 py-2.5 rounded-xl text-sm font-medium transition"
               >
-                <BookOpen size={15} />
-                <span>View Want to Read</span>
+                <span>View Reading List</span>
               </a>
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 border border-[#EAE4DE] md:border-neutral-300 text-[#38312B] md:text-neutral-800 px-4 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer"
+                className="min-h-[44px] inline-flex items-center justify-center border border-[#EAE4DE] md:border-neutral-300 text-[#38312B] md:text-neutral-800 px-4 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer"
               >
-                <Plus size={15} />
                 <span>Add book</span>
               </button>
             </div>
