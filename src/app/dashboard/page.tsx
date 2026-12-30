@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth-context'
 import { useApp } from '@/lib/context'
 import { combineLoadingFlags } from '@/lib/ui-state'
 import Navbar from '@/components/Navbar'
+import AccountMenuButton from '@/components/AccountMenuButton'
 import ContinueReading from '@/components/ContinueReading'
 import ReadingStreakSection from '@/components/ReadingStreakSection'
 import LoanRecordsSection from '@/components/LoanRecordsSection'
@@ -75,13 +76,18 @@ export default function DashboardPage() {
         </div>
       )}
       <main className="flex-1 w-full pt-5 md:pt-20 pb-24 md:pb-8">
-        <header className="md:hidden px-4 sm:px-6 pt-1 pb-2 max-w-5xl mx-auto w-full">
-          <h1 className="font-serif text-[28px] font-semibold text-[#38312B] leading-[1.15] tracking-tight">
-            Welcome back.
-          </h1>
-          <p className="text-[14.5px] text-[#81766D] font-normal mt-1 leading-snug">
-            What will you read next?
-          </p>
+        <header className="md:hidden px-4 sm:px-6 pt-1 pb-2 max-w-5xl mx-auto w-full flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-serif text-[28px] font-semibold text-[#38312B] leading-[1.15] tracking-tight">
+              Welcome back.
+            </h1>
+            <p className="text-[14.5px] text-[#81766D] font-normal mt-1 leading-snug">
+              What will you read next?
+            </p>
+          </div>
+          <div className="-mr-2 -mt-1 shrink-0">
+            <AccountMenuButton />
+          </div>
         </header>
         <ContinueReading />
         <BooksToReadLater />
