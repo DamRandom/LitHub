@@ -2,6 +2,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   X,
@@ -14,7 +15,6 @@ import {
   ZoomIn,
   ZoomOut,
   Check,
-  Clock,
   Quote as QuoteIcon,
   FileText,
   Loader2,
@@ -27,10 +27,12 @@ import {
 import { Book } from '@/lib/store'
 import { useApp } from '@/lib/context'
 import {
-  formatLocalDateKey,
-  MIN_STREAK_PAGES_READ,
-  MIN_STREAK_READING_SECONDS,
-} from '@/lib/reading-streak'
+  clearPendingSessionCheckpoint,
+  ReadingTrackerEngine,
+  savePendingSessionCheckpoint,
+  type ReadingSessionSnapshot,
+  type TrackedBookFormat,
+} from '@/lib/reading-tracker'
 import TTSPlayer from './tts/TTSPlayer'
 import { useSpeechSynthesis } from './tts/useSpeechSynthesis'
 import { extractSegmentsFromRendition } from './tts/epubTextExtractor'
@@ -102,6 +104,7 @@ function getClampedCoordinates(params: {
 }
 
 export default function BookReaderModal({ book, open, onClose }: Props) {
+  const router = useRouter()
   const { updateBook, data, addSession, updateSession, addQuote, addNote, deleteQuote, deleteNote } = useApp()
   const currentBook = data.books.find((b) => b.id === book.id) || book
 
@@ -146,28 +149,28 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
   const toolbarRef = useRef<HTMLDivElement>(null)
   const updateSelectionFromRangeRef = useRef<any>(null)
 
-  // Unified automatic reading timer & inactivity state
-  const INACTIVITY_THRESHOLD_SECONDS = 300 // 5 minutes inactivity threshold
+  // Centralized Reading Session Tracker & Smart Activity Check state
   const [secondsRead, setSecondsRead] = useState<number>(0)
   const [inactivityModalOpen, setInactivityModalOpen] = useState<boolean>(false)
-  const inactivitySecondsRef = useRef<number>(0)
-  const secondsReadRef = useRef<number>(0)
-  const activeSessionIdRef = useRef<string | null>(null)
+  const [confirmationSeconds, setConfirmationSeconds] = useState<number>(30)
+  const trackerRef = useRef<ReadingTrackerEngine>(new ReadingTrackerEngine())
   const currentBookIdRef = useRef<string>(book.id)
-  const initialPageRef = useRef<number>(initialCalculatedPage)
-  const persistedSecondsRef = useRef<number>(0)
-  const sessionStartedAtRef = useRef<string>(new Date().toISOString())
+  const lastNavDirectionRef = useRef<'forward' | 'backward' | 'jump' | undefined>(undefined)
+  const lastPersistedRef = useRef<{ seconds: number; pagesRead: number }>({ seconds: 0, pagesRead: 0 })
+  const flushQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const isClosingRef = useRef<boolean>(false)
   const latestCfiRef = useRef<string | null>(currentBook.lastCfi || null)
   const pendingProgressSaveRef = useRef<{ bookId: string; updates: Partial<Book>; seq: number } | null>(null)
   const progressSaveSeqRef = useRef<number>(0)
   const lastFlushedProgressKeyRef = useRef<string>('')
-  const sessionFlushInFlightRef = useRef<boolean>(false)
   const ttsWasPlayingOnInactivityRef = useRef<boolean>(false)
   const recordActivityRef = useRef<() => void>(() => {})
-  const flushReadingSessionRef = useRef<((isFinal?: boolean) => Promise<void> | void) | null>(null)
+  const flushReadingSessionRef = useRef<
+    ((options?: { isFinal?: boolean; useKeepalive?: boolean; snapshot?: ReadingSessionSnapshot | null }) => Promise<void>) | null
+  >(null)
 
   const recordUserActivity = useCallback(() => {
-    inactivitySecondsRef.current = 0
+    trackerRef.current.recordActivity()
   }, [])
 
   useEffect(() => {
@@ -538,8 +541,8 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         }
         lastFlushedProgressKeyRef.current = dedupeKey
         try {
-          // Automatically flush any unlogged reading minutes
-          flushReadingSessionRef.current?.(false)
+          // Automatically flush any unlogged reading session checkpoint
+          flushReadingSessionRef.current?.({ isFinal: false })
 
           await updateBook(pending.bookId, pending.updates)
           if (pending.seq === progressSaveSeqRef.current) {
@@ -610,28 +613,34 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     }
   }, [open, currentBook?.id])
 
-  // Reset reading timer & inactivity state when book changes (finalizing previous session if needed)
+  // Reset reading tracker when switching to a different book while open
   useEffect(() => {
     if (currentBookIdRef.current && currentBookIdRef.current !== currentBook.id) {
-      if (secondsReadRef.current > 0) {
-        flushReadingSessionRef.current?.(true)
+      const prevSnap = trackerRef.current.finalize()
+      if (prevSnap) {
+        flushReadingSessionRef.current?.({ isFinal: true, snapshot: prevSnap })
       }
       currentBookIdRef.current = currentBook.id
+      const fmt: TrackedBookFormat =
+        currentBook.format === 'epub' || currentBook.format === 'pdf'
+          ? currentBook.format
+          : 'physical'
+      trackerRef.current.start({
+        bookId: currentBook.id,
+        format: fmt,
+        initialPage: initialCalculatedPage,
+        totalPages,
+        initialCfi: currentBook.lastCfi || null,
+        initialProgress: currentBook.progress || 0,
+      })
       setSecondsRead(0)
-      secondsReadRef.current = 0
-      persistedSecondsRef.current = 0
-      activeSessionIdRef.current = null
-      inactivitySecondsRef.current = 0
+      lastPersistedRef.current = { seconds: 0, pagesRead: 0 }
       setInactivityModalOpen(false)
+      setConfirmationSeconds(30)
       ttsWasPlayingOnInactivityRef.current = false
-      initialPageRef.current = initialCalculatedPage
+      isClosingRef.current = false
     }
-  }, [currentBook.id, initialCalculatedPage])
-
-  // Sync secondsRead state to ref
-  useEffect(() => {
-    secondsReadRef.current = secondsRead
-  }, [secondsRead])
+  }, [currentBook.id, currentBook.format, currentBook.lastCfi, currentBook.progress, initialCalculatedPage, totalPages])
 
   // Format timer
   const formatTime = (secs: number) => {
@@ -676,13 +685,28 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
   const handlePageChange = useCallback(
     (newPage: number) => {
       recordUserActivity()
+      const prev = currentPageRef.current
       const clamped = Math.max(1, Math.min(newPage, totalPages))
+      const direction: 'forward' | 'backward' | 'jump' =
+        clamped > prev ? 'forward' : clamped < prev ? 'backward' : 'jump'
+      lastNavDirectionRef.current = direction
       setCurrentPage(clamped)
       const newProg = Math.round((clamped / totalPages) * 100)
+      if (!isEpub) {
+        const navRes = trackerRef.current.recordNavigation({
+          page: clamped,
+          locationKey: String(clamped),
+          progress: newProg,
+          direction,
+        })
+        if (navRes.countedNewPage) {
+          flushReadingSessionRef.current?.({ isFinal: false })
+        }
+      }
       triggerAutoSave(newProg, clamped)
       jumpToPercentage(newProg)
     },
-    [totalPages, triggerAutoSave, jumpToPercentage, recordUserActivity]
+    [totalPages, isEpub, triggerAutoSave, jumpToPercentage, recordUserActivity]
   )
 
   // Trigger page turn with realistic 3D book page flip animation (debounced to prevent double turns)
@@ -706,6 +730,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         return
       }
       lastPageTurnAtRef.current = now
+      lastNavDirectionRef.current = direction === 'next' ? 'forward' : 'backward'
 
       // Start the 3D page flip animation
       setFlipAnimation({ direction })
@@ -753,6 +778,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
     if (currentPageRef.current < totalPages && isEpub && epubRenditionRef.current) {
       isPageTransitioningRef.current = true
+      lastNavDirectionRef.current = 'forward'
       try {
         await epubRenditionRef.current.next()
         await new Promise((resolve) => setTimeout(resolve, 140))
@@ -792,6 +818,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
     if (currentPageRef.current > 1 && isEpub && epubRenditionRef.current) {
       isPageTransitioningRef.current = true
+      lastNavDirectionRef.current = 'backward'
       try {
         await epubRenditionRef.current.prev()
         await new Promise((resolve) => setTimeout(resolve, 140))
@@ -900,86 +927,148 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     ttsOpenRef.current = false
   }, [tts])
 
-  // Reset reading session counters whenever modal opens for a fresh stint
+  // Start automatic reading session tracking immediately when modal opens
   useEffect(() => {
     if (!open) return
+    currentBookIdRef.current = currentBook.id
+    isClosingRef.current = false
+    lastPersistedRef.current = { seconds: 0, pagesRead: 0 }
+    lastNavDirectionRef.current = undefined
     setSecondsRead(0)
-    secondsReadRef.current = 0
-    persistedSecondsRef.current = 0
-    activeSessionIdRef.current = null
-    inactivitySecondsRef.current = 0
     setInactivityModalOpen(false)
+    setConfirmationSeconds(30)
     ttsWasPlayingOnInactivityRef.current = false
-    initialPageRef.current = currentPageRef.current
-    sessionStartedAtRef.current = new Date().toISOString()
-  }, [open, currentBook.id])
 
-  // Flush accumulated reading session (preserving exact seconds and updating in-place)
+    const fmt: TrackedBookFormat =
+      currentBook.format === 'epub' || currentBook.format === 'pdf'
+        ? currentBook.format
+        : 'physical'
+
+    trackerRef.current.start({
+      bookId: currentBook.id,
+      format: fmt,
+      initialPage: currentPageRef.current,
+      totalPages,
+      initialCfi: latestCfiRef.current,
+      initialProgress: currentBook.progress || 0,
+    })
+
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      trackerRef.current.setVisibility(false, false)
+    }
+  }, [open, currentBook.id, currentBook.format, currentBook.progress, totalPages])
+
+  // Single-flight serialized reading session persistence (guarantees zero duplicate sessions)
   const flushReadingSession = useCallback(
-    async (isFinal = false) => {
-      const targetBookId = currentBookIdRef.current
-      const currentSeconds = secondsReadRef.current
-      const pagesRead = Math.max(0, currentPageRef.current - initialPageRef.current)
-      const hasQualifiedReading =
-        currentSeconds >= MIN_STREAK_READING_SECONDS || pagesRead >= MIN_STREAK_PAGES_READ
+    (options?: { isFinal?: boolean; useKeepalive?: boolean; snapshot?: ReadingSessionSnapshot | null }) => {
+      const isFinal = Boolean(options?.isFinal)
+      const useKeepalive = Boolean(options?.useKeepalive)
+      const explicitSnapshot = options?.snapshot ?? null
 
-      // Never persist a brand-new session unless real verifiable reading occurred
-      // (at least 60s of active reading or at least 1 page effectively advanced).
-      if (!targetBookId || (!activeSessionIdRef.current && !hasQualifiedReading)) {
-        if (isFinal) {
-          activeSessionIdRef.current = null
-          persistedSecondsRef.current = 0
-          initialPageRef.current = currentPageRef.current
-          sessionStartedAtRef.current = new Date().toISOString()
+      // Immediate keepalive path for pagehide / beforeunload / backgrounding
+      if (useKeepalive) {
+        const snap = explicitSnapshot || trackerRef.current.getSnapshot()
+        if (!snap.bookId || (snap.seconds <= 0 && snap.pagesRead <= 0)) {
+          return Promise.resolve()
         }
-        return
-      }
-
-      // Don't issue redundant update if seconds haven't changed since last persist and not final
-      if (currentSeconds === persistedSecondsRef.current && !isFinal) return
-      if (sessionFlushInFlightRef.current && !isFinal) return
-      sessionFlushInFlightRef.current = true
-
-      const calculatedMinutes = Math.floor(currentSeconds / 60)
-      const now = new Date()
-      const nowIso = now.toISOString()
-      const sessionDate = formatLocalDateKey(now)
-
-      try {
-        if (!activeSessionIdRef.current) {
-          const newSession = await addSession({
-            bookId: targetBookId,
-            date: sessionDate,
-            minutes: calculatedMinutes,
-            seconds: currentSeconds,
-            pagesRead,
-            startedAt: sessionStartedAtRef.current,
-            endedAt: nowIso,
-          })
-          if (newSession) {
-            activeSessionIdRef.current = newSession.id
+        const isGuestBook = snap.bookId.startsWith('guest-')
+        savePendingSessionCheckpoint({
+          sessionId: snap.sessionId,
+          bookId: snap.bookId,
+          date: snap.date,
+          startedAt: snap.startedAt,
+          endedAt: snap.endedAt,
+          seconds: snap.seconds,
+          minutes: snap.minutes,
+          pagesRead: snap.pagesRead,
+          isGuest: isGuestBook,
+          updatedAt: Date.now(),
+        })
+        if (!isGuestBook && typeof fetch === 'function') {
+          try {
+            const url = snap.sessionId ? `/api/sessions/${snap.sessionId}` : '/api/sessions'
+            const method = snap.sessionId ? 'PUT' : 'POST'
+            fetch(url, {
+              method,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                bookId: snap.bookId,
+                date: snap.date,
+                minutes: snap.minutes,
+                seconds: snap.seconds,
+                pagesRead: snap.pagesRead,
+                startedAt: snap.startedAt,
+                endedAt: snap.endedAt,
+              }),
+              keepalive: true,
+            }).catch(() => {})
+          } catch {
+            /* pending checkpoint in localStorage will recover on next load */
           }
-        } else {
-          await updateSession(activeSessionIdRef.current, {
-            minutes: calculatedMinutes,
-            seconds: currentSeconds,
-            pagesRead,
-            endedAt: nowIso,
-          })
         }
-        persistedSecondsRef.current = currentSeconds
-      } catch (err) {
-        console.warn('Error flushing reading session:', err)
-      } finally {
-        sessionFlushInFlightRef.current = false
+        return Promise.resolve()
       }
 
-      if (isFinal) {
-        activeSessionIdRef.current = null
-        persistedSecondsRef.current = 0
-        initialPageRef.current = currentPageRef.current
-        sessionStartedAtRef.current = new Date().toISOString()
-      }
+      // Enqueue onto serialized promise chain so concurrent checkpoint + close NEVER race
+      const task = flushQueueRef.current.then(async () => {
+        const snap = explicitSnapshot || trackerRef.current.getSnapshot()
+        if (!snap.bookId) return
+        if (snap.seconds <= 0 && snap.pagesRead <= 0) return
+
+        const existingSessionId = trackerRef.current.getSessionId() || snap.sessionId
+        const unchanged =
+          existingSessionId !== null &&
+          snap.seconds === lastPersistedRef.current.seconds &&
+          snap.pagesRead === lastPersistedRef.current.pagesRead
+        if (unchanged && !isFinal) return
+
+        const isGuestBook = snap.bookId.startsWith('guest-')
+        savePendingSessionCheckpoint({
+          sessionId: existingSessionId,
+          bookId: snap.bookId,
+          date: snap.date,
+          startedAt: snap.startedAt,
+          endedAt: snap.endedAt,
+          seconds: snap.seconds,
+          minutes: snap.minutes,
+          pagesRead: snap.pagesRead,
+          isGuest: isGuestBook,
+          updatedAt: Date.now(),
+        })
+
+        try {
+          if (!existingSessionId) {
+            const created = await addSession({
+              bookId: snap.bookId,
+              date: snap.date,
+              minutes: snap.minutes,
+              seconds: snap.seconds,
+              pagesRead: snap.pagesRead,
+              startedAt: snap.startedAt,
+              endedAt: snap.endedAt,
+            })
+            if (created?.id) {
+              trackerRef.current.setSessionId(created.id)
+              lastPersistedRef.current = { seconds: snap.seconds, pagesRead: snap.pagesRead }
+              clearPendingSessionCheckpoint()
+            }
+          } else {
+            await updateSession(existingSessionId, {
+              minutes: snap.minutes,
+              seconds: snap.seconds,
+              pagesRead: snap.pagesRead,
+              endedAt: snap.endedAt,
+            })
+            lastPersistedRef.current = { seconds: snap.seconds, pagesRead: snap.pagesRead }
+            clearPendingSessionCheckpoint()
+          }
+        } catch (err) {
+          console.warn('Error flushing reading session:', err)
+        }
+      })
+
+      flushQueueRef.current = task.catch(() => {})
+      return flushQueueRef.current
     },
     [addSession, updateSession]
   )
@@ -988,107 +1077,128 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     flushReadingSessionRef.current = flushReadingSession
   }, [flushReadingSession])
 
-  const handleModalClose = useCallback(() => {
-    flushPendingProgress()
-    flushReadingSession(true)
-    tts.stop()
-    setTtsOpen(false)
-    ttsOpenRef.current = false
-    setInactivityModalOpen(false)
-    onClose()
-  }, [flushPendingProgress, flushReadingSession, tts, onClose])
+  const finalizeAndCloseReader = useCallback(
+    (redirectToDashboard = false) => {
+      if (isClosingRef.current) return
+      isClosingRef.current = true
 
-  // Authoritative automatic reading timer
+      const finalSnapshot = trackerRef.current.finalize()
+      flushPendingProgress()
+      if (finalSnapshot) {
+        flushReadingSession({ isFinal: true, snapshot: finalSnapshot })
+      }
+      tts.stop()
+      setTtsOpen(false)
+      ttsOpenRef.current = false
+      setInactivityModalOpen(false)
+      ttsWasPlayingOnInactivityRef.current = false
+      onClose()
+      if (redirectToDashboard) {
+        router.push('/dashboard')
+      }
+    },
+    [flushPendingProgress, flushReadingSession, tts, onClose, router]
+  )
+
+  const handleModalClose = useCallback(() => {
+    finalizeAndCloseReader(false)
+  }, [finalizeAndCloseReader])
+
+  const finalizeAndCloseRef = useRef(finalizeAndCloseReader)
+  useEffect(() => {
+    finalizeAndCloseRef.current = finalizeAndCloseReader
+  }, [finalizeAndCloseReader])
+
+  // Authoritative wall-clock reading tracker & 30s inactivity countdown loop
   useEffect(() => {
     if (!open) return
 
     const interval = setInterval(() => {
-      // Pause if browser tab is hidden, book is still loading, or inactivity modal is displayed
-      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
-        return
-      }
-      if (inactivityModalOpen || epubLoading) {
-        return
-      }
-
-      const next = secondsReadRef.current + 1
-      secondsReadRef.current = next
-      setSecondsRead(next)
-
-      // Active TTS listening counts as active consumption: reset inactivity counter
+      if (epubLoading) return
       const isTTSPlaying = ttsRef.current.status === 'playing'
-      if (isTTSPlaying) {
-        inactivitySecondsRef.current = 0
-      } else {
-        inactivitySecondsRef.current += 1
+      const result = trackerRef.current.tick(isTTSPlaying)
+
+      setSecondsRead((prev) => (prev === result.activeSeconds ? prev : result.activeSeconds))
+
+      if (result.showInactivityModal) {
+        setInactivityModalOpen((wasOpen) => {
+          if (!wasOpen && isTTSPlaying) {
+            ttsWasPlayingOnInactivityRef.current = true
+            ttsRef.current.pause()
+          }
+          return true
+        })
+        setConfirmationSeconds(result.confirmationRemainingSeconds)
       }
 
-      // Periodic persistence of active session approximately every 15 seconds (outside of state updater)
-      if (next % 15 === 0) {
-        flushReadingSessionRef.current?.(false)
+      if (result.shouldCheckpoint) {
+        flushReadingSessionRef.current?.({ isFinal: false })
       }
 
-      // 5-minute inactivity threshold reached (300 seconds without activity)
-      if (!isTTSPlaying && inactivitySecondsRef.current >= INACTIVITY_THRESHOLD_SECONDS) {
-        setInactivityModalOpen(true)
-        if (ttsRef.current.status === 'playing') {
-          ttsWasPlayingOnInactivityRef.current = true
-          ttsRef.current.pause()
-        } else {
-          ttsWasPlayingOnInactivityRef.current = false
-        }
+      if (result.shouldAutoFinalize) {
+        finalizeAndCloseRef.current(true)
       }
-    }, 1000)
+    }, 500)
 
     return () => clearInterval(interval)
-  }, [open, inactivityModalOpen, epubLoading])
+  }, [open, epubLoading])
 
-  // Protect reading session against abrupt browser closure or backgrounding
+  // Protect reading session against tab switch, screen lock, backgrounding, or abrupt closure
   useEffect(() => {
     if (!open) return
+    const tracker = trackerRef.current
 
-    const handleVisibilityOrUnload = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    const handleVisibilityChange = () => {
+      const visible = typeof document === 'undefined' || document.visibilityState === 'visible'
+      tracker.setVisibility(visible, ttsRef.current.status === 'playing')
+      if (!visible) {
         flushPendingProgressRef.current?.(true)
-        flushReadingSessionRef.current?.(false)
+        flushReadingSessionRef.current?.({ isFinal: false, useKeepalive: true })
+      } else {
+        // Sync countdown immediately upon returning to foreground
+        if (tracker.getState() === 'awaiting_confirmation') {
+          setConfirmationSeconds(tracker.getConfirmationRemainingSeconds())
+        }
       }
     }
 
     const handlePageHide = () => {
+      tracker.tick(ttsRef.current.status === 'playing')
       flushPendingProgressRef.current?.(true)
-      flushReadingSessionRef.current?.(false)
+      flushReadingSessionRef.current?.({ isFinal: false, useKeepalive: true })
     }
 
     if (typeof window !== 'undefined') {
-      document.addEventListener('visibilitychange', handleVisibilityOrUnload)
+      document.addEventListener('visibilitychange', handleVisibilityChange)
       window.addEventListener('pagehide', handlePageHide)
       window.addEventListener('beforeunload', handlePageHide)
     }
 
     return () => {
       if (typeof window !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleVisibilityOrUnload)
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
         window.removeEventListener('pagehide', handlePageHide)
         window.removeEventListener('beforeunload', handlePageHide)
+      }
+      // Final safety flush on unmount if not already closed cleanly
+      const unmountSnap = tracker.finalize()
+      if (unmountSnap) {
+        flushPendingProgressRef.current?.(true)
+        flushReadingSessionRef.current?.({ isFinal: true, useKeepalive: true, snapshot: unmountSnap })
       }
     }
   }, [open])
 
-  // Inactivity modal response actions
+  // Smart Reading Activity Check: single confirmation action
   const handleContinueReading = useCallback(() => {
+    trackerRef.current.confirmStillReading()
     setInactivityModalOpen(false)
-    recordUserActivity()
+    setConfirmationSeconds(30)
     if (ttsWasPlayingOnInactivityRef.current) {
       tts.resume()
       ttsWasPlayingOnInactivityRef.current = false
     }
-  }, [recordUserActivity, tts])
-
-  const handleExitFromInactivity = useCallback(() => {
-    setInactivityModalOpen(false)
-    ttsWasPlayingOnInactivityRef.current = false
-    handleModalClose()
-  }, [handleModalClose])
+  }, [tts])
 
   // Unified touch gesture handlers: narrow edge taps, horizontal swipe, center control toggle, and long-press selection
   const onTouchStartGeneral = useCallback(
@@ -1889,6 +1999,13 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             // Guard against resetting to page 1 on first relocation
             if (!hasInitialized) {
               hasInitialized = true
+              trackerRef.current.recordNavigation({
+                page: savedPage,
+                locationKey: location.start.cfi || null,
+                cfi: location.start.cfi || null,
+                progress: savedProg,
+                direction: 'initial',
+              })
               if ((pct === null || pct === 0) && savedProg > 0) {
                 setCurrentPage(savedPage)
                 setProgress(savedProg)
@@ -1901,10 +2018,24 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               const calculatedPage =
                 currentBook.pages > 0
                   ? Math.max(1, Math.round((currentBook.pages * progPercent) / 100))
-                  : 1
+                  : Math.max(1, currentPageRef.current)
 
               setProgress(progPercent)
               setCurrentPage(calculatedPage)
+
+              const navDir = lastNavDirectionRef.current
+              lastNavDirectionRef.current = undefined
+              const navRes = trackerRef.current.recordNavigation({
+                page: calculatedPage,
+                locationKey: location.start.cfi || String(calculatedPage),
+                cfi: location.start.cfi || null,
+                progress: progPercent,
+                direction: navDir,
+              })
+              if (navRes.countedNewPage) {
+                flushReadingSessionRef.current?.({ isFinal: false })
+              }
+
               triggerAutoSave(progPercent, calculatedPage, location.start.cfi || null)
 
               // Refresh TTS segments only if TTS is actively running or paused within an open session
@@ -1923,6 +2054,20 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                   }
                 }, 180)
               }
+            } else if (location.start.cfi) {
+              const navDir = lastNavDirectionRef.current
+              lastNavDirectionRef.current = undefined
+              const navRes = trackerRef.current.recordNavigation({
+                page: currentPageRef.current,
+                locationKey: location.start.cfi,
+                cfi: location.start.cfi,
+                progress: currentBook.progress || 0,
+                direction: navDir,
+              })
+              if (navRes.countedNewPage) {
+                flushReadingSessionRef.current?.({ isFinal: false })
+              }
+              triggerAutoSave(currentBook.progress || 0, currentPageRef.current, location.start.cfi)
             }
           }
         })
@@ -3458,48 +3603,40 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             )}
           </AnimatePresence>
 
-          {/* Inactivity Validation Modal (5 minutes) */}
+          {/* Smart Reading Activity Check Modal (5 minutes inactivity + 30s countdown) */}
           <AnimatePresence>
             {inactivityModalOpen && (
               <div
-                className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+                className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="inactivity-dialog-title"
               >
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                  initial={{ opacity: 0, scale: 0.96, y: 8 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 8 }}
                   transition={{ duration: 0.18, ease: 'easeOut' }}
-                  className="bg-white dark:bg-zinc-900 border border-neutral-200/90 dark:border-zinc-800 rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center space-y-4"
+                  className="bg-[#FAF8F5] dark:bg-zinc-900 border border-[#EAE4DE] dark:border-zinc-800 rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center space-y-5"
                 >
-                  <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center shadow-inner">
-                    <Clock size={24} />
-                  </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <h3
                       id="inactivity-dialog-title"
-                      className="text-base font-bold text-neutral-900 dark:text-white"
+                      className="font-serif text-[22px] font-semibold text-[#38312B] dark:text-white leading-snug"
                     >
-                      Still reading?
+                      Are you still reading?
                     </h3>
-                    <p className="text-xs text-neutral-600 dark:text-zinc-400 leading-relaxed px-1">
-                      You have been on this page for a while. Do you want to keep tracking your reading time?
+                    <p className="text-[13px] text-[#81766D] dark:text-zinc-400 leading-relaxed px-1">
+                      We haven&apos;t detected reading activity for a while. Confirm to keep your reading session active.
                     </p>
                   </div>
-                  <div className="flex flex-col gap-2 pt-2">
+                  <div className="pt-1">
                     <button
+                      type="button"
                       onClick={handleContinueReading}
-                      className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs transition shadow-xs cursor-pointer active:scale-[0.98]"
+                      className="w-full min-h-[46px] py-3 px-4 rounded-xl bg-[#38312B] hover:bg-[#2B2520] text-[#FBF9F7] font-medium text-sm transition cursor-pointer active:scale-[0.99] tabular-nums"
                     >
-                      Yes, keep reading
-                    </button>
-                    <button
-                      onClick={handleExitFromInactivity}
-                      className="w-full py-2.5 px-4 rounded-xl border border-neutral-200 dark:border-zinc-800 hover:bg-neutral-100 dark:hover:bg-zinc-800 text-neutral-700 dark:text-zinc-300 font-semibold text-xs transition cursor-pointer active:scale-[0.98]"
-                    >
-                      No, exit
+                      Yes, I&apos;m reading ({confirmationSeconds})
                     </button>
                   </div>
                 </motion.div>

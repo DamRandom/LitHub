@@ -2,7 +2,6 @@ import type { Book, ReadingGoal, ReadingSession } from './store'
 import {
   formatLocalDateKey,
   getSessionLocalDateKey,
-  isValidReadingActivity,
   parseLocalDateKey,
   shiftLocalDateKey,
 } from './reading-streak'
@@ -35,6 +34,8 @@ export function getSessionSeconds(session: ReadingSession): number {
 
 export function formatReadingDuration(totalSeconds: number): string {
   const safeSecs = Math.max(0, Math.round(totalSeconds))
+  if (safeSecs === 0) return '0m'
+  if (safeSecs < 60) return `${safeSecs}s`
   const totalMinutes = Math.floor(safeSecs / 60)
   const hours = Math.floor(totalMinutes / 60)
   const mins = totalMinutes % 60
@@ -78,6 +79,113 @@ export function deduplicateSessions(sessions: ReadingSession[]): ReadingSession[
   return unique
 }
 
+export interface DailySessionSlice {
+  session: ReadingSession
+  dateKey: string
+  seconds: number
+  pagesRead: number
+}
+
+/**
+ * Splits a reading session across local calendar days when it crosses midnight
+ * (startedAt on day D and endedAt on day D+1...), preserving exact totals for
+ * both active seconds and pagesRead without rounding loss or double counting.
+ */
+export function splitSessionByLocalDay(session: ReadingSession): DailySessionSlice[] {
+  const totalSeconds = getSessionSeconds(session)
+  const totalPages = Math.max(0, session.pagesRead || 0)
+
+  const startMs = session.startedAt ? new Date(session.startedAt).getTime() : NaN
+  const endMs = session.endedAt ? new Date(session.endedAt).getTime() : NaN
+
+  if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs) {
+    const startKey = formatLocalDateKey(new Date(startMs))
+    const endKey = formatLocalDateKey(new Date(endMs))
+
+    if (startKey !== endKey) {
+      const buckets: { dateKey: string; overlapMs: number }[] = []
+      let cursorKey = startKey
+      let guard = 0
+
+      while (cursorKey <= endKey && guard < 7) {
+        guard += 1
+        const dayDate = parseLocalDateKey(cursorKey)
+        if (!dayDate) break
+        const dayStartMs = new Date(
+          dayDate.getFullYear(),
+          dayDate.getMonth(),
+          dayDate.getDate(),
+          0, 0, 0, 0
+        ).getTime()
+        const nextDate = parseLocalDateKey(shiftLocalDateKey(cursorKey, 1))
+        if (!nextDate) break
+        const dayEndMs = new Date(
+          nextDate.getFullYear(),
+          nextDate.getMonth(),
+          nextDate.getDate(),
+          0, 0, 0, 0
+        ).getTime()
+
+        const overlap = Math.max(0, Math.min(endMs, dayEndMs) - Math.max(startMs, dayStartMs))
+        if (overlap > 0) {
+          buckets.push({ dateKey: cursorKey, overlapMs: overlap })
+        }
+        if (cursorKey === endKey) break
+        cursorKey = shiftLocalDateKey(cursorKey, 1)
+      }
+
+      const totalOverlapMs = buckets.reduce((acc, b) => acc + b.overlapMs, 0)
+      if (buckets.length > 1 && totalOverlapMs > 0) {
+        const distribute = (total: number): number[] => {
+          if (total <= 0) return buckets.map(() => 0)
+          const raw = buckets.map((b) => (total * b.overlapMs) / totalOverlapMs)
+          const floored = raw.map((v) => Math.floor(v))
+          const remainder = total - floored.reduce((a, b) => a + b, 0)
+          const order = raw
+            .map((v, idx) => ({ idx, frac: v - floored[idx] }))
+            .sort((a, b) => b.frac - a.frac)
+          for (let i = 0; i < remainder; i++) {
+            floored[order[i % order.length].idx] += 1
+          }
+          return floored
+        }
+
+        const secParts = distribute(totalSeconds)
+        const pageParts = distribute(totalPages)
+
+        return buckets
+          .map((b, idx) => ({
+            session,
+            dateKey: b.dateKey,
+            seconds: secParts[idx],
+            pagesRead: pageParts[idx],
+          }))
+          .filter((sl) => sl.seconds > 0 || sl.pagesRead > 0)
+      }
+    }
+  }
+
+  const fallbackKey = getSessionLocalDateKey(session)
+  if (!fallbackKey) return []
+  return [
+    {
+      session,
+      dateKey: fallbackKey,
+      seconds: totalSeconds,
+      pagesRead: totalPages,
+    },
+  ]
+}
+
+export function expandSessionsByLocalDay(sessions: ReadingSession[]): DailySessionSlice[] {
+  const unique = deduplicateSessions(sessions)
+  const slices: DailySessionSlice[] = []
+  for (const s of unique) {
+    slices.push(...splitSessionByLocalDay(s))
+  }
+  return slices
+}
+
 /**
  * Returns selectable years (descending) from historical data up to the current year.
  * Never includes future years.
@@ -90,12 +198,9 @@ export function getAvailableYears(
   const currentYear = now.getFullYear()
   const ySet = new Set<number>([currentYear])
 
-  for (const s of deduplicateSessions(sessions)) {
-    const key = getSessionLocalDateKey(s)
-    if (key) {
-      const y = Number(key.slice(0, 4))
-      if (y >= 1970 && y <= currentYear) ySet.add(y)
-    }
+  for (const sl of expandSessionsByLocalDay(sessions)) {
+    const y = Number(sl.dateKey.slice(0, 4))
+    if (y >= 1970 && y <= currentYear) ySet.add(y)
   }
 
   for (const b of books) {
@@ -131,21 +236,29 @@ export function computeDailyStats(
   dateKey: string,
   dailyGoal?: ReadingGoal | null
 ): DailyStatsResult {
-  const uniqueSessions = deduplicateSessions(sessions)
+  const allSlices = expandSessionsByLocalDay(sessions)
   const booksById = new Map<string, Book>()
   for (const b of books) booksById.set(b.id, b)
 
-  const daySessions = uniqueSessions.filter((s) => getSessionLocalDateKey(s) === dateKey)
-  const pagesRead = daySessions.reduce((sum, s) => sum + Math.max(0, s.pagesRead || 0), 0)
-  const totalSeconds = daySessions.reduce((sum, s) => sum + getSessionSeconds(s), 0)
+  const daySlices = allSlices.filter((sl) => sl.dateKey === dateKey)
+  const pagesRead = daySlices.reduce((sum, sl) => sum + sl.pagesRead, 0)
+  const totalSeconds = daySlices.reduce((sum, sl) => sum + sl.seconds, 0)
   const totalMinutes = Math.floor(totalSeconds / 60)
+
+  const daySessions: ReadingSession[] = daySlices.map((sl) => ({
+    ...sl.session,
+    date: sl.dateKey,
+    seconds: sl.seconds,
+    minutes: Math.floor(sl.seconds / 60),
+    pagesRead: sl.pagesRead,
+  }))
 
   const involvedIds = new Set<string>()
   const booksInvolved: Book[] = []
-  for (const s of daySessions) {
-    if (!involvedIds.has(s.bookId)) {
-      involvedIds.add(s.bookId)
-      const b = booksById.get(s.bookId)
+  for (const sl of daySlices) {
+    if (!involvedIds.has(sl.session.bookId)) {
+      involvedIds.add(sl.session.bookId)
+      const b = booksById.get(sl.session.bookId)
       if (b) booksInvolved.push(b)
     }
   }
@@ -201,21 +314,20 @@ export function computeMonthCalendar(
   filter: CalendarActivityFilter = 'all',
   now: Date = new Date()
 ): CalendarDayCell[] {
-  const uniqueSessions = deduplicateSessions(sessions)
+  const allSlices = expandSessionsByLocalDay(sessions)
   const todayKey = formatLocalDateKey(now)
   const monthKey = getMonthKey(year, monthIndex)
 
   const booksById = new Map<string, Book>()
   for (const b of books) booksById.set(b.id, b)
 
-  const sessionsByDay = new Map<string, ReadingSession[]>()
-  for (const s of uniqueSessions) {
-    if (!isValidReadingActivity(s)) continue
-    const key = getSessionLocalDateKey(s)
-    if (!key || !key.startsWith(monthKey)) continue
-    const list = sessionsByDay.get(key) || []
-    list.push(s)
-    sessionsByDay.set(key, list)
+  const slicesByDay = new Map<string, DailySessionSlice[]>()
+  for (const sl of allSlices) {
+    if (sl.seconds <= 0 && sl.pagesRead <= 0) continue
+    if (!sl.dateKey.startsWith(monthKey)) continue
+    const list = slicesByDay.get(sl.dateKey) || []
+    list.push(sl)
+    slicesByDay.set(sl.dateKey, list)
   }
 
   const finishedByDay = new Map<string, Book[]>()
@@ -240,20 +352,27 @@ export function computeMonthCalendar(
     const dateKey = shiftLocalDateKey(gridStartKey, i)
     const parsed = parseLocalDateKey(dateKey)!
     const isCurrentMonth = parsed.getFullYear() === year && parsed.getMonth() === monthIndex
-    const daySessions = isCurrentMonth ? sessionsByDay.get(dateKey) || [] : []
+    const daySlices = isCurrentMonth ? slicesByDay.get(dateKey) || [] : []
     const dayFinished = isCurrentMonth ? finishedByDay.get(dateKey) || [] : []
 
-    const pagesRead = daySessions.reduce((sum, s) => sum + Math.max(0, s.pagesRead || 0), 0)
-    const totalSeconds = daySessions.reduce((sum, s) => sum + getSessionSeconds(s), 0)
+    const pagesRead = daySlices.reduce((sum, sl) => sum + sl.pagesRead, 0)
+    const totalSeconds = daySlices.reduce((sum, sl) => sum + sl.seconds, 0)
+    const daySessions: ReadingSession[] = daySlices.map((sl) => ({
+      ...sl.session,
+      date: sl.dateKey,
+      seconds: sl.seconds,
+      minutes: Math.floor(sl.seconds / 60),
+      pagesRead: sl.pagesRead,
+    }))
 
     const involvedMap = new Map<string, Book>()
-    for (const s of daySessions) {
-      const b = booksById.get(s.bookId)
+    for (const sl of daySlices) {
+      const b = booksById.get(sl.session.bookId)
       if (b && !involvedMap.has(b.id)) involvedMap.set(b.id, b)
     }
     const booksInvolved = Array.from(involvedMap.values())
 
-    const hasReadingActivity = daySessions.length > 0
+    const hasReadingActivity = daySlices.length > 0
     const hasFinishedBooks = dayFinished.length > 0
 
     let displayBooks: Book[] = []
@@ -328,7 +447,7 @@ export function computeMonthlyStats(
   monthlyGoal?: ReadingGoal | null,
   now: Date = new Date()
 ): MonthlyStatsResult {
-  const uniqueSessions = deduplicateSessions(sessions)
+  const allSlices = expandSessionsByLocalDay(sessions)
   const monthKey = getMonthKey(year, monthIndex)
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
 
@@ -336,15 +455,12 @@ export function computeMonthlyStats(
   const secondsByDay = new Map<number, number>()
   const activeDaySet = new Set<number>()
 
-  for (const s of uniqueSessions) {
-    const key = getSessionLocalDateKey(s)
-    if (!key || !key.startsWith(monthKey)) continue
-    const day = Number(key.slice(8, 10))
-    const secs = getSessionSeconds(s)
-    const pgs = Math.max(0, s.pagesRead || 0)
-    pagesByDay.set(day, (pagesByDay.get(day) || 0) + pgs)
-    secondsByDay.set(day, (secondsByDay.get(day) || 0) + secs)
-    if (isValidReadingActivity(s)) {
+  for (const sl of allSlices) {
+    if (!sl.dateKey.startsWith(monthKey)) continue
+    const day = Number(sl.dateKey.slice(8, 10))
+    pagesByDay.set(day, (pagesByDay.get(day) || 0) + sl.pagesRead)
+    secondsByDay.set(day, (secondsByDay.get(day) || 0) + sl.seconds)
+    if (sl.seconds > 0 || sl.pagesRead > 0) {
       activeDaySet.add(day)
     }
   }
@@ -491,8 +607,8 @@ export function computeAnnualStats(
   const filteredBooks =
     formatFilter === 'all' ? books : books.filter((b) => b.format === formatFilter)
   const allowedBookIds = new Set(filteredBooks.map((b) => b.id))
-  const uniqueSessions = deduplicateSessions(sessions).filter((s) =>
-    formatFilter === 'all' ? true : allowedBookIds.has(s.bookId)
+  const allSlices = expandSessionsByLocalDay(sessions).filter((sl) =>
+    formatFilter === 'all' ? true : allowedBookIds.has(sl.session.bookId)
   )
 
   const yearPrefix = `${year}-`
@@ -508,19 +624,17 @@ export function computeAnnualStats(
   let prevSeconds = 0
   let prevHasData = false
 
-  for (const s of uniqueSessions) {
-    const key = getSessionLocalDateKey(s)
-    if (!key) continue
-    if (key.startsWith(yearPrefix)) {
-      const m = Number(key.slice(5, 7)) - 1
+  for (const sl of allSlices) {
+    if (sl.dateKey.startsWith(yearPrefix)) {
+      const m = Number(sl.dateKey.slice(5, 7)) - 1
       if (m >= 0 && m < 12) {
-        monthPages[m] += Math.max(0, s.pagesRead || 0)
-        monthSeconds[m] += getSessionSeconds(s)
+        monthPages[m] += sl.pagesRead
+        monthSeconds[m] += sl.seconds
       }
-      if (isValidReadingActivity(s)) activeDatesInYear.add(key)
-    } else if (key.startsWith(prevPrefix)) {
-      prevPages += Math.max(0, s.pagesRead || 0)
-      prevSeconds += getSessionSeconds(s)
+      if (sl.seconds > 0 || sl.pagesRead > 0) activeDatesInYear.add(sl.dateKey)
+    } else if (sl.dateKey.startsWith(prevPrefix)) {
+      prevPages += sl.pagesRead
+      prevSeconds += sl.seconds
       prevHasData = true
     }
   }
@@ -601,5 +715,38 @@ export function computeAnnualStats(
     bestStreakInYear: computeBestStreakForDates(activeDatesInYear),
     finishedBooks,
     comparison,
+  }
+}
+
+export interface AllTimeStatsResult {
+  totalPages: number
+  totalSeconds: number
+  totalMinutes: number
+  totalSessions: number
+  totalBooksFinished: number
+  totalReadingDays: number
+}
+
+export function computeAllTimeStats(
+  books: Book[],
+  sessions: ReadingSession[]
+): AllTimeStatsResult {
+  const unique = deduplicateSessions(sessions)
+  const slices = expandSessionsByLocalDay(unique)
+  const totalPages = slices.reduce((sum, sl) => sum + sl.pagesRead, 0)
+  const totalSeconds = slices.reduce((sum, sl) => sum + sl.seconds, 0)
+  const readingDays = new Set<string>()
+  for (const sl of slices) {
+    if (sl.seconds > 0 || sl.pagesRead > 0) readingDays.add(sl.dateKey)
+  }
+  const totalBooksFinished = books.filter((b) => getBookFinishedLocalDateKey(b) !== null).length
+
+  return {
+    totalPages,
+    totalSeconds,
+    totalMinutes: Math.floor(totalSeconds / 60),
+    totalSessions: unique.length,
+    totalBooksFinished,
+    totalReadingDays: readingDays.size,
   }
 }

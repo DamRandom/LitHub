@@ -114,7 +114,7 @@ describe('Reading Streak: Real Activity Rules, Deduplication, Reset & Persistenc
       'utf8'
     )
     assert.equal(readerSrc.includes('Math.max(1, currentPageRef.current - initialPageRef.current)'), false)
-    assert.equal(readerSrc.includes('Math.max(0, currentPageRef.current - initialPageRef.current)'), true)
+    assert.equal(readerSrc.includes('ReadingTrackerEngine'), true)
   })
 
   it('3. reading actively for at least 60 seconds increments the streak even with 0 pages turned', () => {

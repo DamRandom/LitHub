@@ -261,19 +261,19 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
             <ChevronRight size={16} className="text-[#C4BBB2] shrink-0 mt-1 group-hover:translate-x-0.5 transition-transform" />
           </div>
 
-          <div className="flex items-end justify-between gap-3 pt-1">
-            <div className="flex items-baseline gap-5">
-              <div>
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <div className="flex items-start gap-6 sm:gap-8">
+              <div className="flex flex-col items-center text-center min-w-[72px]">
                 <p className="font-serif text-[26px] font-semibold text-[#38312B] leading-none tabular-nums">
-                  {todayStats.pagesRead}
+                  {todayStats.pagesRead.toLocaleString('en-US')}
                 </p>
-                <p className="text-[11.5px] text-[#81766D] mt-1">pages read</p>
+                <p className="text-[11.5px] text-[#81766D] mt-1.5">Pages Read</p>
               </div>
-              <div>
+              <div className="flex flex-col items-center text-center min-w-[78px]">
                 <p className="font-serif text-[26px] font-semibold text-[#38312B] leading-none tabular-nums">
                   {formatReadingDuration(todayStats.totalSeconds)}
                 </p>
-                <p className="text-[11.5px] text-[#81766D] mt-1">reading time</p>
+                <p className="text-[11.5px] text-[#81766D] mt-1.5">Reading Time</p>
               </div>
             </div>
 

@@ -12,6 +12,10 @@ import {
 } from './store'
 import { useAuth } from './auth-context'
 import { getGuestInitialData } from './sample-books'
+import {
+  clearPendingSessionCheckpoint,
+  loadPendingSessionCheckpoint,
+} from './reading-tracker'
 import BookReaderModal from '@/components/reader/BookReaderModal'
 
 interface AppContextValue {
@@ -170,12 +174,82 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       if (reqId !== requestSeqRef.current) return
 
+      let loadedSessions: ReadingSession[] = sessionsData.sessions || []
+
+      // Recover any interrupted reading session checkpoint saved prior to crash/offline close
+      const pending = loadPendingSessionCheckpoint()
+      if (pending && !pending.isGuest && (pending.seconds > 0 || pending.pagesRead > 0)) {
+        try {
+          const matchingById = pending.sessionId
+            ? loadedSessions.find((s) => s.id === pending.sessionId)
+            : undefined
+          const matchingByStart = loadedSessions.find(
+            (s) => s.bookId === pending.bookId && s.startedAt === pending.startedAt
+          )
+          const existing = matchingById || matchingByStart
+
+          if (existing) {
+            const existingSecs = existing.seconds !== undefined ? existing.seconds : existing.minutes * 60
+            if (pending.seconds > existingSecs || pending.pagesRead > existing.pagesRead) {
+              const putRes = await fetch(`/api/sessions/${existing.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  seconds: Math.max(existingSecs, pending.seconds),
+                  minutes: Math.floor(Math.max(existingSecs, pending.seconds) / 60),
+                  pagesRead: Math.max(existing.pagesRead, pending.pagesRead),
+                  endedAt: pending.endedAt,
+                }),
+              })
+              if (putRes.ok) {
+                const putJson = await putRes.json().catch(() => null)
+                if (putJson?.session) {
+                  loadedSessions = loadedSessions.map((s) =>
+                    s.id === existing.id ? putJson.session : s
+                  )
+                }
+                clearPendingSessionCheckpoint()
+              }
+            } else {
+              clearPendingSessionCheckpoint()
+            }
+          } else {
+            const postRes = await fetch('/api/sessions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                bookId: pending.bookId,
+                date: pending.date,
+                seconds: pending.seconds,
+                minutes: pending.minutes,
+                pagesRead: pending.pagesRead,
+                startedAt: pending.startedAt,
+                endedAt: pending.endedAt,
+              }),
+            })
+            if (postRes.ok) {
+              const postJson = await postRes.json().catch(() => null)
+              if (postJson?.session) {
+                loadedSessions = [postJson.session, ...loadedSessions]
+              }
+              clearPendingSessionCheckpoint()
+            } else if (postRes.status === 403 || postRes.status === 400) {
+              clearPendingSessionCheckpoint()
+            }
+          }
+        } catch {
+          /* keep pending checkpoint for next reconnect */
+        }
+      }
+
+      if (reqId !== requestSeqRef.current) return
+
       setData({
         books: booksData.books || [],
         collections: colsData.collections || [],
         quotes: quotesData.quotes || [],
         notes: notesData.notes || [],
-        sessions: sessionsData.sessions || [],
+        sessions: loadedSessions,
         loans: loansData.loans || [],
       })
       setLoadError(null)
