@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Flame } from 'lucide-react'
 import { useApp } from '@/lib/context'
 import { computeReadingStreak } from '@/lib/reading-streak'
 
@@ -15,14 +14,29 @@ export default function ReadingStreakSection() {
       aria-labelledby="reading-streak-heading"
       className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface px-4 py-4 sm:px-5 sm:py-4 flex flex-col justify-between gap-4"
     >
-      {/* Two-column editorial header: monochrome Lucide Flame spanning Streak + days */}
+      {/* Two-column editorial header: animated Noto Fire left spanning Streak + days right */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
           <div
-            className="w-12 h-12 rounded-2xl bg-[#F6F2EE] border border-[#EAE4DE] shrink-0 flex items-center justify-center"
+            className="w-16 h-16 shrink-0 flex items-center justify-center"
             aria-hidden="true"
           >
-            <Flame size={24} className="text-[#38312B] stroke-[1.6]" />
+            <picture className="w-16 h-16 block">
+              <source
+                srcSet="/assets/noto-fire-static.svg"
+                media="(prefers-reduced-motion: reduce)"
+              />
+              <source srcSet="/assets/noto-fire.webp" type="image/webp" />
+              <img
+                src="/assets/noto-fire.gif"
+                alt=""
+                width={64}
+                height={64}
+                decoding="async"
+                draggable={false}
+                className="w-16 h-16 object-contain select-none pointer-events-none"
+              />
+            </picture>
           </div>
 
           <div className="flex flex-col justify-center min-w-0">
