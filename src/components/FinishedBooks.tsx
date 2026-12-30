@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { CheckCircle2, Star, RotateCcw, AlertCircle } from 'lucide-react'
+import { CheckCircle2, Star, RotateCcw, AlertCircle, ChevronRight } from 'lucide-react'
 import { useApp } from '@/lib/context'
 import { resolveAsyncViewState } from '@/lib/ui-state'
 import { Book } from '@/lib/store'
@@ -40,7 +41,7 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
 
   return (
     <section className="py-2 md:py-6 px-0 md:px-2 max-w-4xl mx-auto space-y-4 md:space-y-6">
-      <header className="flex items-center justify-between">
+      <header className="flex items-center justify-between gap-3">
         {embeddedInTabs ? (
           <div className="hidden md:block">
             <h2 className="text-2xl font-bold text-neutral-900 tracking-tight flex items-center gap-2.5">
@@ -55,10 +56,20 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
           </div>
         ) : (
           <div>
-            <h2 className="font-serif md:font-sans text-xl md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">
+            <h2 className="font-serif md:font-sans text-[21px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">
               Finished
             </h2>
           </div>
+        )}
+
+        {finishedBooks.length > 0 && (
+          <Link
+            href="/finished"
+            className="inline-flex items-center gap-0.5 min-h-[36px] px-1 text-[13px] font-medium text-[#81766D] hover:text-[#38312B] md:text-neutral-500 md:hover:text-neutral-900 transition-colors shrink-0"
+          >
+            <span>View all</span>
+            <ChevronRight size={14} className="text-[#A49A91] md:text-neutral-400" />
+          </Link>
         )}
       </header>
 
@@ -107,14 +118,14 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
         }
         return (
         <>
-          {/* MOBILE (< md): Compact, discreet 3-column shelf with small covers, no nested cards */}
-          <div className="md:hidden grid grid-cols-3 gap-3.5">
-            {finishedBooks.map((book) => (
+          {/* MOBILE (< md): Horizontal editorial shelf (first books, smooth horizontal scroll) */}
+          <div className="md:hidden flex gap-3.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+            {finishedBooks.slice(0, 8).map((book) => (
               <button
                 key={book.id}
                 type="button"
                 onClick={() => setSelectedBook(book)}
-                className="text-left flex flex-col gap-1.5 group cursor-pointer active:opacity-80 transition-opacity"
+                className="w-[106px] shrink-0 text-left flex flex-col gap-1.5 group cursor-pointer active:opacity-80 transition-opacity"
               >
                 <div className="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/80 shadow-[0_2px_8px_rgba(56,49,43,0.08)]">
                   {book.coverImage ? (
@@ -128,7 +139,7 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
                     </div>
                   )}
                 </div>
-                <p className="font-serif text-[13px] font-semibold text-[#38312B] line-clamp-1 leading-snug">
+                <p className="font-serif text-[13.5px] font-semibold text-[#38312B] line-clamp-1 leading-snug">
                   {book.title}
                 </p>
                 <p className="text-[11.5px] text-[#81766D] truncate leading-tight -mt-0.5">

@@ -3,7 +3,7 @@ export const MAX_COVER_FILE_BYTES = 5 * 1024 * 1024 // 5 MB
 export const MIN_PASSWORD_LENGTH = 8
 export const MAX_PASSWORD_LENGTH = 128
 
-export const VALID_BOOK_STATUSES = ['unread', 'reading', 'finished', 'abandoned'] as const
+export const VALID_BOOK_STATUSES = ['unread', 'reading', 'finished', 'paused', 'abandoned'] as const
 export type ValidBookStatus = (typeof VALID_BOOK_STATUSES)[number]
 
 export const VALID_BOOK_FORMATS = ['physical', 'pdf', 'epub'] as const

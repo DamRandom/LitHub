@@ -53,7 +53,7 @@ model Book {
   format       String            @default("physical")
   description  String?           @default("")
   // Reading state (per-user)
-  status       String            @default("unread")  // unread, reading, finished, abandoned
+  status       String            @default("unread")  // unread, reading, finished, paused, abandoned
   coverImage   String?           @default("")
   fileUrl      String?           @default("")
   dateStarted  String?

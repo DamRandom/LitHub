@@ -111,17 +111,19 @@ describe('Book Reading Status Transitions & Consistency Rules', () => {
     assert.deepEqual(toUnread, { status: 'unread' })
   })
 
-  it('BookDetailModal exposes all four Reading Status options (To Be Read, Reading, Finished, Gave Up)', () => {
+  it('BookDetailModal exposes all five Reading Status options (To Be Read, Reading, Finished, Paused, Gave Up)', () => {
     assert.deepEqual(
       EDITABLE_BOOK_STATUS_OPTIONS.map((o) => [o.value, o.label]),
       [
         ['unread', 'To Be Read'],
         ['reading', 'Reading'],
         ['finished', 'Finished'],
+        ['paused', 'Paused'],
         ['abandoned', 'Gave Up'],
       ]
     )
     assert.equal(BOOK_STATUS_LABELS.unread, 'To Be Read')
+    assert.equal(BOOK_STATUS_LABELS.paused, 'Paused')
     assert.equal(BOOK_STATUS_LABELS.abandoned, 'Gave Up')
 
     const src = fs.readFileSync(path.join(process.cwd(), 'src/components/BookDetailModal.tsx'), 'utf8')
@@ -130,11 +132,12 @@ describe('Book Reading Status Transitions & Consistency Rules', () => {
     assert.equal(src.includes('buildStatusTransitionUpdates'), true)
   })
 
-  it('strictly separates Library sections and keeps Gave Up out of Want to Read, Reading, and Finished', () => {
+  it('strictly separates all five Library categories (To Be Read, Reading, Finished, Paused, Abandoned)', () => {
     const books: Book[] = [
       makeBook({ id: 'b-tbr', status: 'unread', progress: 0 }),
       makeBook({ id: 'b-read', status: 'reading', progress: 35, lastOpenedAt: '2026-12-29T10:00:00.000Z' }),
       makeBook({ id: 'b-fin', status: 'finished', progress: 100, dateFinished: '2026-12-28' }),
+      makeBook({ id: 'b-paused', status: 'paused', progress: 48 }),
       makeBook({ id: 'b-gaveup', status: 'abandoned', progress: 60 }),
     ]
 
@@ -142,9 +145,18 @@ describe('Book Reading Status Transitions & Consistency Rules', () => {
     assert.deepEqual(sections.wantToRead.map((b) => b.id), ['b-tbr'])
     assert.deepEqual(sections.currentlyReading.map((b) => b.id), ['b-read'])
     assert.deepEqual(sections.finished.map((b) => b.id), ['b-fin'])
-    assert.deepEqual(sections.gaveUp.map((b) => b.id), ['b-gaveup'])
+    assert.deepEqual(sections.paused.map((b) => b.id), ['b-paused'])
+    assert.deepEqual(sections.abandoned.map((b) => b.id), ['b-gaveup'])
 
-    // Gave Up is never counted as finished in Statistics (even if progress > 0)
+    // Moving reading -> paused -> reading preserves progress without resetting it
+    const fixedNow = new Date(2026, 11, 29, 15, 0, 0)
+    const pauseDiff = buildStatusTransitionUpdates(books[1], 'paused', fixedNow)
+    assert.deepEqual(pauseDiff, { status: 'paused' })
+    const resumeDiff = buildStatusTransitionUpdates(books[3], 'reading', fixedNow)
+    assert.equal(resumeDiff.status, 'reading')
+    assert.equal('progress' in resumeDiff, false)
+
+    // Neither Paused nor Gave Up is counted as finished in Statistics
     const finishedCountForStats = books.filter((b) => b.status === 'finished').length
     assert.equal(finishedCountForStats, 1)
   })
@@ -240,23 +252,62 @@ describe('HTTP Runtime Integration: Book Status Persistence & Non-Destructive Fi
     assert.equal(afterGaveUp.notes.length, 1)
     assert.equal(afterGaveUp.sessions.length, 1)
 
-    // Transition 4: Re-reading from Gave Up -> Reading preserves history
-    const rereadRes = await bookByIdPUT(
-      jsonReq(`http://localhost/api/books/${book.id}`, 'PUT', { status: 'reading' }),
+    // Transition 4: Reading -> Paused -> Reading persists progress (e.g. 42%) and enforces ownership
+    const setProgressRes = await bookByIdPUT(
+      jsonReq(`http://localhost/api/books/${book.id}`, 'PUT', { status: 'reading', progress: 42 }),
       { params: Promise.resolve({ id: book.id }) }
     )
-    assert.equal(rereadRes.status, 200)
-    const afterReread = (
+    assert.equal(setProgressRes.status, 200)
+
+    const pauseRes = await bookByIdPUT(
+      jsonReq(`http://localhost/api/books/${book.id}`, 'PUT', { status: 'paused' }),
+      { params: Promise.resolve({ id: book.id }) }
+    )
+    assert.equal(pauseRes.status, 200)
+    const afterPause = (
       await (
         await bookByIdGET(new Request(`http://localhost/api/books/${book.id}`), {
           params: Promise.resolve({ id: book.id }),
         })
       ).json()
     ).book
-    assert.equal(afterReread.status, 'reading')
-    assert.equal(afterReread.quotes.length, 1)
-    assert.equal(afterReread.notes.length, 1)
-    assert.equal(afterReread.sessions.length, 1)
+    assert.equal(afterPause.status, 'paused')
+    assert.equal(afterPause.progress, 42)
+    assert.equal(afterPause.quotes.length, 1)
+    assert.equal(afterPause.notes.length, 1)
+    assert.equal(afterPause.sessions.length, 1)
+
+    // Cross-tenant ownership: another user cannot read or pause/resume User A's book
+    const tokenB = await registerUser('otherUserPaused', 'PasswordP999!', '10.0.15.9')
+    actAs(tokenB)
+    assert.equal(
+      (
+        await bookByIdPUT(jsonReq(`http://localhost/api/books/${book.id}`, 'PUT', { status: 'reading' }), {
+          params: Promise.resolve({ id: book.id }),
+        })
+      ).status,
+      404
+    )
+
+    // Owner resumes from Paused -> Reading keeping progress = 42 and all history
+    actAs(token)
+    const resumeRes = await bookByIdPUT(
+      jsonReq(`http://localhost/api/books/${book.id}`, 'PUT', { status: 'reading' }),
+      { params: Promise.resolve({ id: book.id }) }
+    )
+    assert.equal(resumeRes.status, 200)
+    const afterResume = (
+      await (
+        await bookByIdGET(new Request(`http://localhost/api/books/${book.id}`), {
+          params: Promise.resolve({ id: book.id }),
+        })
+      ).json()
+    ).book
+    assert.equal(afterResume.status, 'reading')
+    assert.equal(afterResume.progress, 42)
+    assert.equal(afterResume.quotes.length, 1)
+    assert.equal(afterResume.notes.length, 1)
+    assert.equal(afterResume.sessions.length, 1)
   })
 })
 
@@ -311,5 +362,26 @@ describe('Other Books in Progress & Currently Reading List Rules', () => {
     assert.equal(readingPageSrc.includes('Currently Reading'), true)
     assert.equal(readingPageSrc.includes('href="/dashboard"'), true)
     assert.equal(readingPageSrc.includes('openReader(book)'), true)
+
+    // Verify Finished horizontal shelf, Paused & Abandoned cards, and dedicated full-list pages
+    const finishedSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/FinishedBooks.tsx'), 'utf8')
+    assert.equal(finishedSrc.includes('href="/finished"'), true)
+    assert.equal(finishedSrc.includes('overflow-x-auto'), true)
+
+    const cardsSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/PausedAndAbandonedCards.tsx'), 'utf8')
+    assert.equal(cardsSrc.includes('Paused Books'), true)
+    assert.equal(cardsSrc.includes("Books I&apos;ve Given Up Reading"), true)
+    assert.equal(cardsSrc.includes('href="/paused"'), true)
+    assert.equal(cardsSrc.includes('href="/abandoned"'), true)
+    assert.equal(cardsSrc.includes('grid-cols-2'), true)
+
+    const listPageSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/StatusBookListPage.tsx'), 'utf8')
+    assert.equal(listPageSrc.includes('BookDetailModal'), true)
+    assert.equal(listPageSrc.includes('combineLoadingFlags'), true)
+    assert.equal(listPageSrc.includes('resolveAsyncViewState'), true)
+
+    for (const rel of ['src/app/finished/page.tsx', 'src/app/paused/page.tsx', 'src/app/abandoned/page.tsx']) {
+      assert.equal(fs.existsSync(path.join(process.cwd(), rel)), true, `${rel} should exist`)
+    }
   })
 })

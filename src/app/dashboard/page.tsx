@@ -11,6 +11,7 @@ import ReadingStreakSection from '@/components/ReadingStreakSection'
 import LoanRecordsSection from '@/components/LoanRecordsSection'
 import BooksToReadLater from '@/components/BooksToReadLater'
 import TabsSection from '@/components/TabsSection'
+import PausedAndAbandonedCards from '@/components/PausedAndAbandonedCards'
 import Footer from '@/components/Footer'
 
 export default function DashboardPage() {
@@ -88,6 +89,7 @@ export default function DashboardPage() {
           <LoanRecordsSection />
         </div>
         <TabsSection />
+        <PausedAndAbandonedCards />
       </main>
       <Footer />
     </div>

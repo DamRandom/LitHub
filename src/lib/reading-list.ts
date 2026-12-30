@@ -7,6 +7,7 @@ export const BOOK_STATUS_LABELS: Record<Book['status'], string> = {
   unread: 'To Be Read',
   reading: 'Reading',
   finished: 'Finished',
+  paused: 'Paused',
   abandoned: 'Gave Up',
 }
 
@@ -14,6 +15,7 @@ export const EDITABLE_BOOK_STATUS_OPTIONS: { value: Book['status']; label: strin
   { value: 'unread', label: BOOK_STATUS_LABELS.unread },
   { value: 'reading', label: BOOK_STATUS_LABELS.reading },
   { value: 'finished', label: BOOK_STATUS_LABELS.finished },
+  { value: 'paused', label: BOOK_STATUS_LABELS.paused },
   { value: 'abandoned', label: BOOK_STATUS_LABELS.abandoned },
 ]
 
@@ -29,7 +31,9 @@ export function classifyLibraryBooks(books: Book[]) {
     wantToRead: books.filter((b) => b.status === 'unread'),
     currentlyReading: getReadingBooksSorted(books),
     finished: books.filter((b) => b.status === 'finished'),
+    paused: books.filter((b) => b.status === 'paused'),
     gaveUp: books.filter((b) => b.status === 'abandoned'),
+    abandoned: books.filter((b) => b.status === 'abandoned'),
   }
 }
 

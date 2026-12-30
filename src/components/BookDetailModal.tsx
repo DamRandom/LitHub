@@ -26,6 +26,7 @@ const STATUS_COLORS: Record<Book['status'], string> = {
   reading: 'bg-blue-100 text-blue-700',
   finished: 'bg-green-100 text-green-700',
   unread: 'bg-gray-100 text-gray-600',
+  paused: 'bg-amber-100 text-amber-800',
   abandoned: 'bg-red-100 text-red-700',
 }
 

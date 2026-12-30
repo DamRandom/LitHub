@@ -8,7 +8,7 @@ export interface Book {
   pages: number
   format: 'physical' | 'pdf' | 'epub'
   description: string
-  status: 'reading' | 'finished' | 'unread' | 'abandoned'
+  status: 'reading' | 'finished' | 'unread' | 'paused' | 'abandoned'
   progress: number
   genres?: string[]
   tags?: string[]
