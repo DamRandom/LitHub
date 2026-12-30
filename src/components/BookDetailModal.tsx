@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { X, Star, BookOpen, Heart, Trash2, Pencil, Plus, Loader2 } from 'lucide-react'
 import { useApp } from '@/lib/context'
 import { getBookReadActionLabel } from '@/lib/ui-state'
+import { buildStatusTransitionUpdates, EDITABLE_BOOK_STATUS_OPTIONS } from '@/lib/reading-list'
 import { Book } from '@/lib/store'
 import NotesList from './NotesList'
 import QuotesList from './QuotesList'
@@ -67,6 +68,7 @@ interface EditFormState {
   author: string
   description: string
   sagaId: string
+  status: Book['status']
   tags: string[]
   pages: string
   publisher: string
@@ -81,6 +83,7 @@ function buildEditForm(b: Book): EditFormState {
     author: b.author || '',
     description: b.description || '',
     sagaId: b.sagaId || '',
+    status: b.status || 'unread',
     tags: Array.isArray(b.tags) ? [...b.tags] : [],
     pages: b.pages > 0 ? String(b.pages) : '',
     publisher: b.publisher || '',
@@ -220,6 +223,16 @@ export default function BookDetailModal({ book, onClose }: Props) {
       updates.dateStarted = nextDateStarted
     }
 
+    // Apply reading status transition rules only when status actually changed
+    if (editForm.status !== currentBook.status) {
+      const statusUpdates = buildStatusTransitionUpdates(currentBook, editForm.status)
+      Object.assign(updates, statusUpdates)
+      // Preserve explicit user-entered started date if they also edited it
+      if (nextDateStarted !== currentDateStarted) {
+        updates.dateStarted = nextDateStarted
+      }
+    }
+
     if (Object.keys(updates).length === 0) {
       setIsEditing(false)
       setTagInput('')
@@ -356,6 +369,29 @@ export default function BookDetailModal({ book, onClose }: Props) {
                   <legend className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] md:text-neutral-500">
                     Organization
                   </legend>
+
+                  <div>
+                    <label htmlFor="edit-book-status" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                      Reading Status
+                    </label>
+                    <select
+                      id="edit-book-status"
+                      value={editForm.status}
+                      onChange={(e) =>
+                        setEditForm((f) => ({ ...f, status: e.target.value as Book['status'] }))
+                      }
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
+                    >
+                      {EDITABLE_BOOK_STATUS_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                      {currentBook.status === 'abandoned' && (
+                        <option value="abandoned">Abandoned</option>
+                      )}
+                    </select>
+                  </div>
 
                   <div>
                     <label htmlFor="edit-book-collection" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">

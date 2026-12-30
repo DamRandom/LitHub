@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useApp } from '@/lib/context'
 import { useState } from 'react'
@@ -8,27 +9,20 @@ import { Plus, BookOpen, Clock, ChevronRight } from 'lucide-react'
 import BookDetailModal from './BookDetailModal'
 import AddBookModal from './AddBookModal'
 import { Book } from '@/lib/store'
+import { getOtherBooksInProgress, getReadingBooksSorted } from '@/lib/reading-list'
 
 export default function ContinueReading() {
   const { data, openReader, isLoadingData } = useApp()
   const [selectedBook, setSelectedBook] = useState<Book | null>(null)
   const [addOpen, setAddOpen] = useState(false)
 
-  const readingBooks = data.books.filter(
-    (b) => b.status === 'reading' && (b.lastOpenedAt || b.progress > 0)
-  )
-
-  const sortedReadingBooks = [...readingBooks].sort((a, b) => {
-    const tA = new Date(a.lastOpenedAt || a.updatedAt || 0).getTime()
-    const tB = new Date(b.lastOpenedAt || b.updatedAt || 0).getTime()
-    return tB - tA
-  })
-
+  const sortedReadingBooks = getReadingBooksSorted(data.books)
   const featuredBook = sortedReadingBooks[0] || null
-  const otherReadingBooks = sortedReadingBooks.slice(1)
-  const wantToReadCount = data.books.filter(
-    (b) => b.status === 'unread' || (b.status === 'reading' && !b.lastOpenedAt && b.progress === 0)
-  ).length
+  const {
+    visibleBooks: visibleOtherBooks,
+    hasMore: hasMoreOtherBooks,
+  } = getOtherBooksInProgress(data.books, featuredBook?.id)
+  const wantToReadCount = data.books.filter((b) => b.status === 'unread').length
 
   if (isLoadingData) {
     return (
@@ -328,37 +322,32 @@ export default function ContinueReading() {
           </motion.div>
         )}
 
-        {/* Quick-switcher for other active reading books */}
-        {otherReadingBooks.length > 0 && (
+        {/* Clean, borderless editorial list for Other Books in Progress (max 3 on Dashboard) */}
+        {visibleOtherBooks.length > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 0.08 }}
-            className="w-full mt-5 lithub-card rounded-2xl p-4 sm:p-6"
+            className="w-full mt-6 md:mt-7"
           >
-            <div className="flex items-center justify-between mb-3.5">
-              <div>
-                <h3 className="font-serif md:font-sans text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">
-                  Other books in progress
-                </h3>
-                <p className="text-xs text-[#81766D] md:text-neutral-500 mt-0.5">
-                  Tap any book to resume reading
-                </p>
-              </div>
-              <span className="text-xs font-medium bg-[#F6F2EE] md:bg-neutral-100 text-[#81766D] md:text-neutral-700 px-2.5 py-0.5 rounded-full border border-[#EAE4DE] md:border-neutral-200/60">
-                {otherReadingBooks.length}
-              </span>
+            <div className="mb-2">
+              <h3 className="font-serif md:font-sans text-[19px] md:text-lg font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight leading-snug">
+                Other Books in Progress
+              </h3>
+              <p className="text-[13px] text-[#81766D] md:text-neutral-500 mt-0.5">
+                Tap any book to resume reading
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              {otherReadingBooks.map((other) => (
+            <div className="divide-y divide-[#EAE4DE] md:divide-neutral-200/80">
+              {visibleOtherBooks.map((other) => (
                 <button
                   type="button"
                   key={other.id}
                   onClick={() => openReader(other)}
-                  className="flex items-center gap-3.5 p-3 min-h-[68px] rounded-xl bg-white hover:bg-[#FBF9F7] md:hover:bg-neutral-50 border border-[#EAE4DE] md:border-neutral-200/70 transition-all cursor-pointer group text-left w-full"
+                  className="w-full py-3.5 flex items-center gap-3.5 text-left cursor-pointer active:opacity-80 transition-opacity group"
                 >
-                  <div className="w-11 h-[66px] rounded-md bg-[#F6F2EE] md:bg-neutral-100 overflow-hidden flex-shrink-0 relative border border-[#EAE4DE]/80">
+                  <div className="w-11 h-[66px] rounded-md bg-[#F6F2EE] md:bg-neutral-100 overflow-hidden flex-shrink-0 relative shadow-[0_2px_8px_rgba(56,49,43,0.1)]">
                     {other.coverImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={other.coverImage} alt={other.title} className="w-full h-full object-cover" />
@@ -369,23 +358,43 @@ export default function ContinueReading() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-serif md:font-sans text-sm font-semibold text-[#38312B] md:text-neutral-900 truncate">
+                    <p className="font-serif md:font-sans text-[16px] md:text-[15px] font-semibold text-[#38312B] md:text-neutral-900 leading-snug truncate group-hover:underline decoration-[#C4BBB2]">
                       {other.title}
                     </p>
-                    <p className="text-xs text-[#81766D] md:text-neutral-500 truncate mb-2">
+                    <p className="text-[13px] text-[#81766D] md:text-neutral-500 truncate mt-0.5 mb-2">
                       {other.author}
                     </p>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5">
                       <div className="flex-1 bg-[#EAE4DE] md:bg-neutral-200/80 rounded-full h-1.5 overflow-hidden">
-                        <div className="bg-[#38312B] md:bg-neutral-800 h-full rounded-full" style={{ width: `${other.progress}%` }} />
+                        <div
+                          className="bg-[#38312B] md:bg-neutral-800 h-full rounded-full transition-all"
+                          style={{ width: `${other.progress}%` }}
+                        />
                       </div>
-                      <span className="text-xs font-medium text-[#81766D] md:text-neutral-600">{other.progress}%</span>
+                      <span className="text-[12px] font-medium text-[#81766D] md:text-neutral-600 tabular-nums shrink-0">
+                        {other.progress}%
+                      </span>
                     </div>
                   </div>
-                  <ChevronRight size={17} className="text-[#A49A91] md:text-neutral-400 flex-shrink-0" />
+                  <ChevronRight
+                    size={16}
+                    className="text-[#C4BBB2] md:text-neutral-400 flex-shrink-0 group-hover:translate-x-0.5 transition-transform"
+                  />
                 </button>
               ))}
             </div>
+
+            {hasMoreOtherBooks && (
+              <div className="pt-2 border-t border-[#EAE4DE] md:border-neutral-200/80">
+                <Link
+                  href="/reading"
+                  className="inline-flex items-center gap-1 min-h-[40px] text-[13.5px] font-medium text-[#38312B] md:text-neutral-900 hover:underline decoration-[#C4BBB2] transition-colors"
+                >
+                  <span>View all books</span>
+                  <ChevronRight size={15} className="text-[#81766D] md:text-neutral-500" />
+                </Link>
+              </div>
+            )}
           </motion.div>
         )}
       </section>

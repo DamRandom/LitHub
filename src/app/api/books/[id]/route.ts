@@ -137,6 +137,15 @@ export async function PUT(
         return NextResponse.json({ success: false, message: 'Invalid book status.' }, { status: 400 })
       }
       updateData.status = payload.status
+      // Server-side consistency: marking a book as finished sets progress to 100% and records dateFinished
+      if (payload.status === 'finished') {
+        if (payload.progress === undefined) {
+          updateData.progress = 100
+        }
+        if (payload.dateFinished === undefined && !existing.dateFinished) {
+          updateData.dateFinished = new Date().toISOString().slice(0, 10)
+        }
+      }
     }
 
     if (payload.coverImage !== undefined) {

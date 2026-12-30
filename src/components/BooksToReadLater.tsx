@@ -16,11 +16,7 @@ export default function BooksToReadLater() {
   const [addOpen, setAddOpen] = useState(false)
   const [selectedBook, setSelectedBook] = useState<Book | null>(null)
 
-  const pendingBooks = data.books.filter((b) => {
-    if (b.status === 'finished' || b.status === 'abandoned') return false
-    if (b.status === 'reading' && (b.lastOpenedAt || b.progress > 0)) return false
-    return true
-  })
+  const pendingBooks = data.books.filter((b) => b.status === 'unread')
 
   useEffect(() => {
     if (!open) return
