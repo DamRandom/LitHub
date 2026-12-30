@@ -9,7 +9,6 @@ import {
   ChevronRight,
   BookOpen,
   AlertCircle,
-  Target,
   Trash2,
 } from 'lucide-react'
 import Navbar from '@/components/Navbar'
@@ -229,9 +228,8 @@ export default function DailyStatisticsPage() {
                     </div>
 
                     <div className="space-y-1">
-                      <h2 className="font-serif text-[18px] font-semibold text-[#38312B] flex items-center gap-1.5">
-                        <Target size={16} className="text-[#81766D]" />
-                        <span>Daily Goal</span>
+                      <h2 className="font-serif text-[18px] font-semibold text-[#38312B]">
+                        Daily Goal
                       </h2>
                       {stats.goalProgress ? (
                         <>

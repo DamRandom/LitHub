@@ -9,7 +9,6 @@ import {
   ChevronRight,
   BookOpen,
   AlertCircle,
-  Target,
   Plus,
   X,
   Trash2,
@@ -359,9 +358,8 @@ export default function MonthlyStatisticsPage() {
               {/* Monthly Goal Card */}
               <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-serif text-[18px] font-semibold text-[#38312B] flex items-center gap-1.5">
-                    <Target size={16} className="text-[#81766D]" />
-                    <span>Monthly Goal</span>
+                  <h2 className="font-serif text-[18px] font-semibold text-[#38312B]">
+                    Monthly Goal
                   </h2>
                   {!editingGoal && (
                     <button

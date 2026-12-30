@@ -169,7 +169,7 @@ export default function Navbar() {
                   aria-label="Guest user"
                 >
                   <div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-300 to-amber-400 text-amber-950 font-bold text-[11px] flex items-center justify-center shadow-xs">
-                    ✦
+                    G
                   </div>
                   <span className="text-xs font-semibold text-amber-900">Guest</span>
                 </button>

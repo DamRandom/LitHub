@@ -704,8 +704,7 @@ export default function AuthPage() {
         </div>
 
         {/* Subtle literary motto at bottom */}
-        <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-neutral-400">
-          <span>✦</span>
+        <div className="mt-5 flex items-center justify-center text-[11px] text-neutral-400">
           <span>LitHub Private Library &middot; Designed for mindful readers</span>
         </div>
       </motion.div>

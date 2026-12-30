@@ -151,7 +151,7 @@ export default function BookCalendarPage() {
                 Book Calendar
               </h1>
               <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1">
-                Your reading journey, day by day.
+                Your daily reading journey
               </p>
             </div>
 

@@ -5,10 +5,6 @@ import Link from 'next/link'
 import { useApp } from '@/lib/context'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import {
-  BookOpen,
-  Clock,
-  Calendar,
-  Trophy,
   AlertCircle,
   ChevronRight,
 } from 'lucide-react'
@@ -161,12 +157,8 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
 
       {/* 4 Primary KPIs for selected year */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-3.5 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center text-center">
-          <Trophy size={16} className="text-[#81766D] md:hidden mb-1.5 stroke-[1.7]" />
-          <div className="hidden md:flex w-10 h-10 rounded-xl bg-[#F4EFEA] text-[#38312B] border border-[#EAE4DE] items-center justify-center mb-2.5">
-            <Trophy size={17} className="stroke-[1.7]" />
-          </div>
-          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-0.5 tabular-nums">
+        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center justify-center text-center">
+          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-1 tabular-nums leading-tight">
             {annual.totalBooksFinished}
           </p>
           <p className="text-[11.5px] md:text-xs text-[#81766D] md:text-neutral-500 font-medium uppercase tracking-wider">
@@ -174,12 +166,8 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
           </p>
         </div>
 
-        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-3.5 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center text-center">
-          <BookOpen size={16} className="text-[#81766D] md:hidden mb-1.5 stroke-[1.7]" />
-          <div className="hidden md:flex w-10 h-10 rounded-xl bg-[#F4EFEA] text-[#38312B] border border-[#EAE4DE] items-center justify-center mb-2.5">
-            <BookOpen size={17} className="stroke-[1.7]" />
-          </div>
-          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-0.5 tabular-nums">
+        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center justify-center text-center">
+          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-1 tabular-nums leading-tight">
             {annual.totalPages}
           </p>
           <p className="text-[11.5px] md:text-xs text-[#81766D] md:text-neutral-500 font-medium uppercase tracking-wider">
@@ -187,12 +175,8 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
           </p>
         </div>
 
-        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-3.5 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center text-center">
-          <Clock size={16} className="text-[#81766D] md:hidden mb-1.5 stroke-[1.7]" />
-          <div className="hidden md:flex w-10 h-10 rounded-xl bg-[#F4EFEA] text-[#38312B] border border-[#EAE4DE] items-center justify-center mb-2.5">
-            <Clock size={17} className="stroke-[1.7]" />
-          </div>
-          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-0.5 tabular-nums">
+        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center justify-center text-center">
+          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-1 tabular-nums leading-tight">
             {formatReadingDuration(annual.totalSeconds)}
           </p>
           <p className="text-[11.5px] md:text-xs text-[#81766D] md:text-neutral-500 font-medium uppercase tracking-wider">
@@ -200,12 +184,8 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
           </p>
         </div>
 
-        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-3.5 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center text-center">
-          <Calendar size={16} className="text-[#81766D] md:hidden mb-1.5 stroke-[1.7]" />
-          <div className="hidden md:flex w-10 h-10 rounded-xl bg-[#F4EFEA] text-[#38312B] border border-[#EAE4DE] items-center justify-center mb-2.5">
-            <Calendar size={17} className="stroke-[1.7]" />
-          </div>
-          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-0.5 tabular-nums">
+        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center justify-center text-center">
+          <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-1 tabular-nums leading-tight">
             {annual.activeMonths}
           </p>
           <p className="text-[11.5px] md:text-xs text-[#81766D] md:text-neutral-500 font-medium uppercase tracking-wider">
@@ -227,7 +207,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
                 Book Calendar
               </h3>
               <p className="text-[12.5px] text-[#81766D] md:text-neutral-500 mt-0.5">
-                {monthStats.monthName} {monthStats.year} · Your reading journey, day by day
+                Your daily reading journey
               </p>
             </div>
             <ChevronRight size={16} className="text-[#C4BBB2] shrink-0 mt-1 group-hover:translate-x-0.5 transition-transform" />
