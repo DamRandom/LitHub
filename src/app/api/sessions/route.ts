@@ -40,15 +40,33 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url)
     const bookId = searchParams.get('bookId')?.trim()
+    const date = searchParams.get('date')?.trim()
+    const month = searchParams.get('month')?.trim()
+    const year = searchParams.get('year')?.trim()
+    const limitParam = searchParams.get('limit')?.trim()
 
-    const where: { usuario: string; bookId?: string } = { usuario: user.usuario }
+    const where: Record<string, unknown> = { usuario: user.usuario }
     if (bookId) {
       where.bookId = bookId
+    }
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      where.date = date
+    } else if (month && /^\d{4}-\d{2}$/.test(month)) {
+      where.date = { startsWith: `${month}-` }
+    } else if (year && /^\d{4}$/.test(year)) {
+      where.date = { startsWith: `${year}-` }
+    }
+
+    let take: number | undefined
+    if (limitParam) {
+      const parsedLimit = parseBoundedInt(limitParam, 1, 2000)
+      if (parsedLimit.valid) take = parsedLimit.value
     }
 
     const sessions = await prisma.readingSession.findMany({
       where,
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      ...(take ? { take } : {}),
     })
 
     return NextResponse.json({

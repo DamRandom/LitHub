@@ -28,6 +28,8 @@ model User {
   notes         Note[]
   sessions      ReadingSession[]
   loans         LoanRecord[]
+  readingGoals  ReadingGoal[]
+  plannedBooks  MonthlyPlannedBook[]
 }
 
 model Collection {
@@ -77,6 +79,7 @@ model Book {
   notes        Note[]
   sessions     ReadingSession[]
   loans        LoanRecord[]
+  plannedIn    MonthlyPlannedBook[]
 
   @@index([usuario])
   @@index([status])
@@ -158,4 +161,34 @@ model LoanRecord {
   @@index([usuario])
   @@index([bookId])
   @@index([usuario, status])
+}
+
+model ReadingGoal {
+  id          String   @id @default(cuid())
+  usuario     String
+  scope       String   // "daily" | "monthly"
+  periodKey   String   @default("default") // "default" for daily, "YYYY-MM" for monthly
+  targetPages Int?
+  targetBooks Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+
+  @@unique([usuario, scope, periodKey])
+  @@index([usuario, scope])
+}
+
+model MonthlyPlannedBook {
+  id        String   @id @default(cuid())
+  usuario   String
+  bookId    String
+  monthKey  String   // "YYYY-MM"
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([usuario, bookId, monthKey])
+  @@index([usuario, monthKey])
 }

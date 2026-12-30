@@ -10,6 +10,8 @@ interface InMemoryDB {
   notes: Row[]
   sessions: Row[]
   loans: Row[]
+  readingGoals: Row[]
+  plannedBooks: Row[]
 }
 
 const db: InMemoryDB = {
@@ -20,6 +22,8 @@ const db: InMemoryDB = {
   notes: [],
   sessions: [],
   loans: [],
+  readingGoals: [],
+  plannedBooks: [],
 }
 
 export function __resetMockDb() {
@@ -30,6 +34,8 @@ export function __resetMockDb() {
   db.notes = []
   db.sessions = []
   db.loans = []
+  db.readingGoals = []
+  db.plannedBooks = []
 }
 
 function cuid(): string {
@@ -47,6 +53,9 @@ function matchesWhere(row: Row, where?: Record<string, unknown>): boolean {
       } else if (actual !== eq.equals) {
         return false
       }
+    } else if (v && typeof v === 'object' && 'startsWith' in v) {
+      const sw = (v as { startsWith: string }).startsWith
+      if (!String(row[k] ?? '').startsWith(sw)) return false
     } else if (row[k] !== v) {
       return false
     }
@@ -349,6 +358,78 @@ export const prisma = {
       const idx = db.loans.findIndex((l) => matchesWhere(l, where))
       if (idx === -1) throw new Error('LoanRecord not found')
       return db.loans.splice(idx, 1)[0]
+    },
+  },
+
+  readingGoal: {
+    async findMany({ where }: { where?: Record<string, unknown> }) {
+      return db.readingGoals.filter((g) => matchesWhere(g, where)).map((g) => ({ ...g }))
+    },
+    async findFirst({ where }: { where: Record<string, unknown> }) {
+      const found = db.readingGoals.find((g) => matchesWhere(g, where)) ?? null
+      return found ? { ...found } : null
+    },
+    async upsert({
+      where,
+      create,
+      update,
+    }: {
+      where: { usuario_scope_periodKey?: { usuario: string; scope: string; periodKey: string } }
+      create: Row
+      update: Record<string, unknown>
+    }) {
+      const key = where.usuario_scope_periodKey
+      const existing = key
+        ? db.readingGoals.find(
+            (g) => g.usuario === key.usuario && g.scope === key.scope && g.periodKey === key.periodKey
+          )
+        : undefined
+      if (existing) {
+        applyUpdateData(existing, update)
+        existing.updatedAt = new Date()
+        return { ...existing }
+      }
+      const now = new Date()
+      const row: Row = {
+        id: cuid(),
+        periodKey: 'default',
+        targetPages: null,
+        targetBooks: null,
+        createdAt: now,
+        updatedAt: now,
+        ...create,
+      }
+      db.readingGoals.push(row)
+      return { ...row }
+    },
+    async delete({ where }: { where: Record<string, unknown> }) {
+      const idx = db.readingGoals.findIndex((g) => matchesWhere(g, where))
+      if (idx === -1) throw new Error('ReadingGoal not found')
+      return db.readingGoals.splice(idx, 1)[0]
+    },
+  },
+
+  monthlyPlannedBook: {
+    async findMany({ where }: { where?: Record<string, unknown> }) {
+      return db.plannedBooks.filter((p) => matchesWhere(p, where)).map((p) => ({ ...p }))
+    },
+    async findFirst({ where }: { where: Record<string, unknown> }) {
+      const found = db.plannedBooks.find((p) => matchesWhere(p, where)) ?? null
+      return found ? { ...found } : null
+    },
+    async create({ data }: { data: Row }) {
+      const row: Row = {
+        id: cuid(),
+        createdAt: new Date(),
+        ...data,
+      }
+      db.plannedBooks.push(row)
+      return { ...row }
+    },
+    async delete({ where }: { where: Record<string, unknown> }) {
+      const idx = db.plannedBooks.findIndex((p) => matchesWhere(p, where))
+      if (idx === -1) throw new Error('MonthlyPlannedBook not found')
+      return db.plannedBooks.splice(idx, 1)[0]
     },
   },
 }

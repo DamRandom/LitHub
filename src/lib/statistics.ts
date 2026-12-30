@@ -1,0 +1,606 @@
+import type { Book, ReadingGoal, ReadingSession } from './store'
+import {
+  formatLocalDateKey,
+  getSessionLocalDateKey,
+  isValidReadingActivity,
+  parseLocalDateKey,
+  shiftLocalDateKey,
+} from './reading-streak'
+
+export const MONTH_SHORT_NAMES = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+]
+
+export const MONTH_FULL_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
+
+export const WEEKDAY_ABBR = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+export type CalendarActivityFilter = 'all' | 'reading' | 'finished'
+export type AnnualFormatFilter = 'all' | 'physical' | 'epub' | 'pdf'
+
+export function getMonthKey(year: number, monthIndex: number): string {
+  return `${year}-${String(monthIndex + 1).padStart(2, '0')}`
+}
+
+export function getSessionSeconds(session: ReadingSession): number {
+  if (typeof session.seconds === 'number' && session.seconds >= 0) {
+    return session.seconds
+  }
+  return Math.max(0, (session.minutes || 0) * 60)
+}
+
+export function formatReadingDuration(totalSeconds: number): string {
+  const safeSecs = Math.max(0, Math.round(totalSeconds))
+  const totalMinutes = Math.floor(safeSecs / 60)
+  const hours = Math.floor(totalMinutes / 60)
+  const mins = totalMinutes % 60
+  if (hours > 0) {
+    return `${hours}h ${mins}m`
+  }
+  return `${mins}m`
+}
+
+/**
+ * Extracts a reliable local YYYY-MM-DD finish date ONLY when the book is
+ * genuinely marked as "finished" and has an explicit dateFinished value.
+ * Never infers completion from progress === 100 or createdAt.
+ */
+export function getBookFinishedLocalDateKey(book: Book): string | null {
+  if (book.status !== 'finished') return null
+  if (!book.dateFinished || typeof book.dateFinished !== 'string') return null
+  const raw = book.dateFinished.trim()
+  const prefix = raw.slice(0, 10)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(prefix) && parseLocalDateKey(prefix)) {
+    return prefix
+  }
+  const parsed = new Date(raw)
+  if (!Number.isNaN(parsed.getTime())) {
+    return formatLocalDateKey(parsed)
+  }
+  return null
+}
+
+/**
+ * Deduplicates sessions by id to prevent double counting.
+ */
+export function deduplicateSessions(sessions: ReadingSession[]): ReadingSession[] {
+  const seen = new Set<string>()
+  const unique: ReadingSession[] = []
+  for (const s of sessions) {
+    if (!s.id || seen.has(s.id)) continue
+    seen.add(s.id)
+    unique.push(s)
+  }
+  return unique
+}
+
+/**
+ * Returns selectable years (descending) from historical data up to the current year.
+ * Never includes future years.
+ */
+export function getAvailableYears(
+  books: Book[],
+  sessions: ReadingSession[],
+  now: Date = new Date()
+): number[] {
+  const currentYear = now.getFullYear()
+  const ySet = new Set<number>([currentYear])
+
+  for (const s of deduplicateSessions(sessions)) {
+    const key = getSessionLocalDateKey(s)
+    if (key) {
+      const y = Number(key.slice(0, 4))
+      if (y >= 1970 && y <= currentYear) ySet.add(y)
+    }
+  }
+
+  for (const b of books) {
+    const finKey = getBookFinishedLocalDateKey(b)
+    if (finKey) {
+      const y = Number(finKey.slice(0, 4))
+      if (y >= 1970 && y <= currentYear) ySet.add(y)
+    }
+  }
+
+  return Array.from(ySet).sort((a, b) => b - a)
+}
+
+export interface DailyStatsResult {
+  dateKey: string
+  pagesRead: number
+  totalSeconds: number
+  totalMinutes: number
+  sessions: ReadingSession[]
+  booksInvolved: Book[]
+  finishedBooks: Book[]
+  goalProgress: {
+    targetPages: number
+    completedPages: number
+    remainingPages: number
+    percent: number
+  } | null
+}
+
+export function computeDailyStats(
+  books: Book[],
+  sessions: ReadingSession[],
+  dateKey: string,
+  dailyGoal?: ReadingGoal | null
+): DailyStatsResult {
+  const uniqueSessions = deduplicateSessions(sessions)
+  const booksById = new Map<string, Book>()
+  for (const b of books) booksById.set(b.id, b)
+
+  const daySessions = uniqueSessions.filter((s) => getSessionLocalDateKey(s) === dateKey)
+  const pagesRead = daySessions.reduce((sum, s) => sum + Math.max(0, s.pagesRead || 0), 0)
+  const totalSeconds = daySessions.reduce((sum, s) => sum + getSessionSeconds(s), 0)
+  const totalMinutes = Math.floor(totalSeconds / 60)
+
+  const involvedIds = new Set<string>()
+  const booksInvolved: Book[] = []
+  for (const s of daySessions) {
+    if (!involvedIds.has(s.bookId)) {
+      involvedIds.add(s.bookId)
+      const b = booksById.get(s.bookId)
+      if (b) booksInvolved.push(b)
+    }
+  }
+
+  const finishedBooks = books.filter((b) => getBookFinishedLocalDateKey(b) === dateKey)
+
+  let goalProgress: DailyStatsResult['goalProgress'] = null
+  if (dailyGoal && typeof dailyGoal.targetPages === 'number' && dailyGoal.targetPages > 0) {
+    const target = dailyGoal.targetPages
+    goalProgress = {
+      targetPages: target,
+      completedPages: pagesRead,
+      remainingPages: Math.max(0, target - pagesRead),
+      percent: Math.min(100, Math.round((pagesRead / target) * 100)),
+    }
+  }
+
+  return {
+    dateKey,
+    pagesRead,
+    totalSeconds,
+    totalMinutes,
+    sessions: daySessions,
+    booksInvolved,
+    finishedBooks,
+    goalProgress,
+  }
+}
+
+export interface CalendarDayCell {
+  dateKey: string
+  dayNumber: number
+  isCurrentMonth: boolean
+  isToday: boolean
+  isFuture: boolean
+  hasReadingActivity: boolean
+  hasFinishedBooks: boolean
+  isVisibleUnderFilter: boolean
+  pagesRead: number
+  totalSeconds: number
+  totalMinutes: number
+  sessions: ReadingSession[]
+  booksInvolved: Book[]
+  finishedBooks: Book[]
+  displayBooks: Book[]
+}
+
+export function computeMonthCalendar(
+  books: Book[],
+  sessions: ReadingSession[],
+  year: number,
+  monthIndex: number,
+  filter: CalendarActivityFilter = 'all',
+  now: Date = new Date()
+): CalendarDayCell[] {
+  const uniqueSessions = deduplicateSessions(sessions)
+  const todayKey = formatLocalDateKey(now)
+  const monthKey = getMonthKey(year, monthIndex)
+
+  const booksById = new Map<string, Book>()
+  for (const b of books) booksById.set(b.id, b)
+
+  const sessionsByDay = new Map<string, ReadingSession[]>()
+  for (const s of uniqueSessions) {
+    if (!isValidReadingActivity(s)) continue
+    const key = getSessionLocalDateKey(s)
+    if (!key || !key.startsWith(monthKey)) continue
+    const list = sessionsByDay.get(key) || []
+    list.push(s)
+    sessionsByDay.set(key, list)
+  }
+
+  const finishedByDay = new Map<string, Book[]>()
+  for (const b of books) {
+    const finKey = getBookFinishedLocalDateKey(b)
+    if (!finKey || !finKey.startsWith(monthKey)) continue
+    const list = finishedByDay.get(finKey) || []
+    list.push(b)
+    finishedByDay.set(finKey, list)
+  }
+
+  const firstOfMonth = new Date(year, monthIndex, 1)
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
+  // Monday = 0 ... Sunday = 6
+  const startOffset = (firstOfMonth.getDay() + 6) % 7
+  const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7
+  const gridStartKey = shiftLocalDateKey(formatLocalDateKey(firstOfMonth), -startOffset)
+
+  const cells: CalendarDayCell[] = []
+
+  for (let i = 0; i < totalCells; i++) {
+    const dateKey = shiftLocalDateKey(gridStartKey, i)
+    const parsed = parseLocalDateKey(dateKey)!
+    const isCurrentMonth = parsed.getFullYear() === year && parsed.getMonth() === monthIndex
+    const daySessions = isCurrentMonth ? sessionsByDay.get(dateKey) || [] : []
+    const dayFinished = isCurrentMonth ? finishedByDay.get(dateKey) || [] : []
+
+    const pagesRead = daySessions.reduce((sum, s) => sum + Math.max(0, s.pagesRead || 0), 0)
+    const totalSeconds = daySessions.reduce((sum, s) => sum + getSessionSeconds(s), 0)
+
+    const involvedMap = new Map<string, Book>()
+    for (const s of daySessions) {
+      const b = booksById.get(s.bookId)
+      if (b && !involvedMap.has(b.id)) involvedMap.set(b.id, b)
+    }
+    const booksInvolved = Array.from(involvedMap.values())
+
+    const hasReadingActivity = daySessions.length > 0
+    const hasFinishedBooks = dayFinished.length > 0
+
+    let displayBooks: Book[] = []
+    let isVisibleUnderFilter = false
+
+    if (filter === 'reading') {
+      displayBooks = booksInvolved
+      isVisibleUnderFilter = hasReadingActivity
+    } else if (filter === 'finished') {
+      displayBooks = dayFinished
+      isVisibleUnderFilter = hasFinishedBooks
+    } else {
+      const combined = new Map<string, Book>()
+      for (const b of dayFinished) combined.set(b.id, b)
+      for (const b of booksInvolved) if (!combined.has(b.id)) combined.set(b.id, b)
+      displayBooks = Array.from(combined.values())
+      isVisibleUnderFilter = hasReadingActivity || hasFinishedBooks
+    }
+
+    cells.push({
+      dateKey,
+      dayNumber: parsed.getDate(),
+      isCurrentMonth,
+      isToday: dateKey === todayKey,
+      isFuture: dateKey > todayKey,
+      hasReadingActivity,
+      hasFinishedBooks,
+      isVisibleUnderFilter,
+      pagesRead,
+      totalSeconds,
+      totalMinutes: Math.floor(totalSeconds / 60),
+      sessions: daySessions,
+      booksInvolved,
+      finishedBooks: dayFinished,
+      displayBooks,
+    })
+  }
+
+  return cells
+}
+
+export interface MonthlyDailyPoint {
+  day: number
+  dateKey: string
+  label: string
+  pages: number
+  minutes: number
+}
+
+export interface MonthlyStatsResult {
+  year: number
+  monthIndex: number
+  monthKey: string
+  monthName: string
+  daysInMonth: number
+  dailySeries: MonthlyDailyPoint[]
+  totalPages: number
+  totalSeconds: number
+  totalMinutes: number
+  finishedBooks: Book[]
+  readingDays: number
+  dailyAveragePages: number
+  dailyAverageMinutes: number
+  pagesGoalProgress: { target: number; current: number; percent: number } | null
+  booksGoalProgress: { target: number; current: number; percent: number } | null
+}
+
+export function computeMonthlyStats(
+  books: Book[],
+  sessions: ReadingSession[],
+  year: number,
+  monthIndex: number,
+  monthlyGoal?: ReadingGoal | null,
+  now: Date = new Date()
+): MonthlyStatsResult {
+  const uniqueSessions = deduplicateSessions(sessions)
+  const monthKey = getMonthKey(year, monthIndex)
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
+
+  const pagesByDay = new Map<number, number>()
+  const secondsByDay = new Map<number, number>()
+  const activeDaySet = new Set<number>()
+
+  for (const s of uniqueSessions) {
+    const key = getSessionLocalDateKey(s)
+    if (!key || !key.startsWith(monthKey)) continue
+    const day = Number(key.slice(8, 10))
+    const secs = getSessionSeconds(s)
+    const pgs = Math.max(0, s.pagesRead || 0)
+    pagesByDay.set(day, (pagesByDay.get(day) || 0) + pgs)
+    secondsByDay.set(day, (secondsByDay.get(day) || 0) + secs)
+    if (isValidReadingActivity(s)) {
+      activeDaySet.add(day)
+    }
+  }
+
+  const dailySeries: MonthlyDailyPoint[] = []
+  let totalPages = 0
+  let totalSeconds = 0
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const pgs = pagesByDay.get(day) || 0
+    const secs = secondsByDay.get(day) || 0
+    totalPages += pgs
+    totalSeconds += secs
+    dailySeries.push({
+      day,
+      dateKey: `${monthKey}-${String(day).padStart(2, '0')}`,
+      label: String(day),
+      pages: pgs,
+      minutes: Math.floor(secs / 60),
+    })
+  }
+
+  const finishedBooks = books.filter((b) => {
+    const finKey = getBookFinishedLocalDateKey(b)
+    return finKey !== null && finKey.startsWith(monthKey)
+  })
+
+  const totalMinutes = Math.floor(totalSeconds / 60)
+  const isCurrentMonth = now.getFullYear() === year && now.getMonth() === monthIndex
+  const elapsedDays = isCurrentMonth ? Math.max(1, now.getDate()) : daysInMonth
+
+  const pagesGoalProgress =
+    monthlyGoal && typeof monthlyGoal.targetPages === 'number' && monthlyGoal.targetPages > 0
+      ? {
+          target: monthlyGoal.targetPages,
+          current: totalPages,
+          percent: Math.min(100, Math.round((totalPages / monthlyGoal.targetPages) * 100)),
+        }
+      : null
+
+  const booksGoalProgress =
+    monthlyGoal && typeof monthlyGoal.targetBooks === 'number' && monthlyGoal.targetBooks > 0
+      ? {
+          target: monthlyGoal.targetBooks,
+          current: finishedBooks.length,
+          percent: Math.min(100, Math.round((finishedBooks.length / monthlyGoal.targetBooks) * 100)),
+        }
+      : null
+
+  return {
+    year,
+    monthIndex,
+    monthKey,
+    monthName: MONTH_FULL_NAMES[monthIndex],
+    daysInMonth,
+    dailySeries,
+    totalPages,
+    totalSeconds,
+    totalMinutes,
+    finishedBooks,
+    readingDays: activeDaySet.size,
+    dailyAveragePages: Math.round((totalPages / elapsedDays) * 10) / 10,
+    dailyAverageMinutes: Math.round((totalMinutes / elapsedDays) * 10) / 10,
+    pagesGoalProgress,
+    booksGoalProgress,
+  }
+}
+
+export interface AnnualMonthPoint {
+  monthIndex: number
+  name: string
+  books: number
+  pages: number
+  minutes: number
+}
+
+export interface YearDelta {
+  previous: number
+  current: number
+  diff: number
+  percentChange: number | null
+}
+
+export interface AnnualStatsResult {
+  year: number
+  monthlySeries: AnnualMonthPoint[]
+  totalBooksFinished: number
+  totalPages: number
+  totalSeconds: number
+  totalMinutes: number
+  activeMonths: number
+  avgBooksPerMonth: number
+  avgMinutesPerMonth: number
+  mostActiveMonth: { name: string; minutes: number; pages: number; books: number } | null
+  bestStreakInYear: number
+  finishedBooks: Book[]
+  comparison: {
+    previousYear: number
+    books: YearDelta
+    pages: YearDelta
+    minutes: YearDelta
+  } | null
+}
+
+function computeBestStreakForDates(dateKeys: Set<string>): number {
+  const sorted = Array.from(dateKeys).sort()
+  let best = 0
+  let run = 0
+  for (let i = 0; i < sorted.length; i++) {
+    if (i === 0) {
+      run = 1
+    } else {
+      const prev = parseLocalDateKey(sorted[i - 1])
+      const curr = parseLocalDateKey(sorted[i])
+      if (prev && curr) {
+        const diff = Math.round(
+          (Date.UTC(curr.getFullYear(), curr.getMonth(), curr.getDate()) -
+            Date.UTC(prev.getFullYear(), prev.getMonth(), prev.getDate())) /
+            (24 * 60 * 60 * 1000)
+        )
+        run = diff === 1 ? run + 1 : 1
+      } else {
+        run = 1
+      }
+    }
+    if (run > best) best = run
+  }
+  return best
+}
+
+function buildDelta(previous: number, current: number): YearDelta {
+  const diff = current - previous
+  const percentChange = previous > 0 ? Math.round((diff / previous) * 100) : null
+  return { previous, current, diff, percentChange }
+}
+
+export function computeAnnualStats(
+  books: Book[],
+  sessions: ReadingSession[],
+  year: number,
+  formatFilter: AnnualFormatFilter = 'all',
+  now: Date = new Date()
+): AnnualStatsResult {
+  const filteredBooks =
+    formatFilter === 'all' ? books : books.filter((b) => b.format === formatFilter)
+  const allowedBookIds = new Set(filteredBooks.map((b) => b.id))
+  const uniqueSessions = deduplicateSessions(sessions).filter((s) =>
+    formatFilter === 'all' ? true : allowedBookIds.has(s.bookId)
+  )
+
+  const yearPrefix = `${year}-`
+  const prevYear = year - 1
+  const prevPrefix = `${prevYear}-`
+
+  const monthPages = new Array<number>(12).fill(0)
+  const monthSeconds = new Array<number>(12).fill(0)
+  const monthBooks = new Array<number>(12).fill(0)
+  const activeDatesInYear = new Set<string>()
+
+  let prevPages = 0
+  let prevSeconds = 0
+  let prevHasData = false
+
+  for (const s of uniqueSessions) {
+    const key = getSessionLocalDateKey(s)
+    if (!key) continue
+    if (key.startsWith(yearPrefix)) {
+      const m = Number(key.slice(5, 7)) - 1
+      if (m >= 0 && m < 12) {
+        monthPages[m] += Math.max(0, s.pagesRead || 0)
+        monthSeconds[m] += getSessionSeconds(s)
+      }
+      if (isValidReadingActivity(s)) activeDatesInYear.add(key)
+    } else if (key.startsWith(prevPrefix)) {
+      prevPages += Math.max(0, s.pagesRead || 0)
+      prevSeconds += getSessionSeconds(s)
+      prevHasData = true
+    }
+  }
+
+  const finishedBooks: Book[] = []
+  let prevBooksFinished = 0
+
+  for (const b of filteredBooks) {
+    const finKey = getBookFinishedLocalDateKey(b)
+    if (!finKey) continue
+    if (finKey.startsWith(yearPrefix)) {
+      finishedBooks.push(b)
+      const m = Number(finKey.slice(5, 7)) - 1
+      if (m >= 0 && m < 12) monthBooks[m] += 1
+    } else if (finKey.startsWith(prevPrefix)) {
+      prevBooksFinished += 1
+      prevHasData = true
+    }
+  }
+
+  // Sort finished books newest first
+  finishedBooks.sort((a, b) => {
+    const kA = getBookFinishedLocalDateKey(a) || ''
+    const kB = getBookFinishedLocalDateKey(b) || ''
+    return kB.localeCompare(kA)
+  })
+
+  const monthlySeries: AnnualMonthPoint[] = MONTH_SHORT_NAMES.map((name, idx) => ({
+    monthIndex: idx,
+    name,
+    books: monthBooks[idx],
+    pages: monthPages[idx],
+    minutes: Math.floor(monthSeconds[idx] / 60),
+  }))
+
+  const totalPages = monthPages.reduce((a, b) => a + b, 0)
+  const totalSeconds = monthSeconds.reduce((a, b) => a + b, 0)
+  const totalMinutes = Math.floor(totalSeconds / 60)
+  const activeMonths = monthlySeries.filter((m) => m.minutes > 0 || m.pages > 0 || m.books > 0).length
+  const elapsedMonths = year === now.getFullYear() ? Math.max(1, now.getMonth() + 1) : 12
+
+  let mostActiveMonth: AnnualStatsResult['mostActiveMonth'] = null
+  for (const m of monthlySeries) {
+    const score = m.minutes * 10 + m.pages + m.books * 100
+    const bestScore = mostActiveMonth
+      ? mostActiveMonth.minutes * 10 + mostActiveMonth.pages + mostActiveMonth.books * 100
+      : 0
+    if (score > bestScore) {
+      mostActiveMonth = {
+        name: MONTH_FULL_NAMES[m.monthIndex],
+        minutes: m.minutes,
+        pages: m.pages,
+        books: m.books,
+      }
+    }
+  }
+
+  const comparison = prevHasData
+    ? {
+        previousYear: prevYear,
+        books: buildDelta(prevBooksFinished, finishedBooks.length),
+        pages: buildDelta(prevPages, totalPages),
+        minutes: buildDelta(Math.floor(prevSeconds / 60), totalMinutes),
+      }
+    : null
+
+  return {
+    year,
+    monthlySeries,
+    totalBooksFinished: finishedBooks.length,
+    totalPages,
+    totalSeconds,
+    totalMinutes,
+    activeMonths,
+    avgBooksPerMonth: Math.round((finishedBooks.length / elapsedMonths) * 10) / 10,
+    avgMinutesPerMonth: Math.round(totalMinutes / elapsedMonths),
+    mostActiveMonth,
+    bestStreakInYear: computeBestStreakForDates(activeDatesInYear),
+    finishedBooks,
+    comparison,
+  }
+}

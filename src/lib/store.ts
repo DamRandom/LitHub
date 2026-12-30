@@ -89,6 +89,25 @@ export interface LoanRecord {
   updatedAt?: string
 }
 
+export interface ReadingGoal {
+  id: string
+  usuario?: string
+  scope: 'daily' | 'monthly'
+  periodKey: string
+  targetPages?: number | null
+  targetBooks?: number | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface MonthlyPlannedBook {
+  id: string
+  usuario?: string
+  bookId: string
+  monthKey: string
+  createdAt?: string
+}
+
 export interface AppData {
   books: Book[]
   collections: Collection[]
