@@ -13,10 +13,14 @@ import {
   Loader2,
   Eye,
   EyeOff,
+  RotateCcw,
+  X,
 } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import { useAuth } from '@/lib/auth-context'
+import { useApp } from '@/lib/context'
+import { clearLocalPersonalData } from '@/lib/local-reset'
 import { Sexo } from '@/types/user'
 
 type SettingsCategoryId = 'account' | 'security'
@@ -77,6 +81,7 @@ async function processAvatarImage(file: File): Promise<string> {
 
 export default function SettingsPage() {
   const { currentUser, isAuthenticated, isLoading, editUser, logout } = useAuth()
+  const { refresh } = useApp()
   const router = useRouter()
   const avatarInputRef = useRef<HTMLInputElement>(null)
 
@@ -105,6 +110,27 @@ export default function SettingsPage() {
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const [savingAccount, setSavingAccount] = useState(false)
   const [savingPassword, setSavingPassword] = useState(false)
+
+  // Factory Reset modal state
+  const [resetModalOpen, setResetModalOpen] = useState(false)
+  const [resetPassword, setResetPassword] = useState('')
+  const [showResetPw, setShowResetPw] = useState(false)
+  const [resetConfirmed, setResetConfirmed] = useState(false)
+  const [resetError, setResetError] = useState<string | null>(null)
+  const [isResetting, setIsResetting] = useState(false)
+  const [isOffline, setIsOffline] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const syncOnline = () => setIsOffline(!navigator.onLine)
+    syncOnline()
+    window.addEventListener('online', syncOnline)
+    window.addEventListener('offline', syncOnline)
+    return () => {
+      window.removeEventListener('online', syncOnline)
+      window.removeEventListener('offline', syncOnline)
+    }
+  }, [])
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -255,6 +281,62 @@ export default function SettingsPage() {
   const handleLogout = async () => {
     await logout()
     router.push('/')
+  }
+
+  const closeResetModal = () => {
+    if (isResetting) return
+    setResetModalOpen(false)
+    setResetPassword('')
+    setShowResetPw(false)
+    setResetConfirmed(false)
+    setResetError(null)
+  }
+
+  const handleFactoryReset = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (isResetting || !resetConfirmed || !resetPassword) return
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setResetError('An internet connection is required to reset application data.')
+      return
+    }
+
+    setIsResetting(true)
+    setResetError(null)
+
+    try {
+      const res = await fetch('/api/account/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentPassword: resetPassword,
+          confirmReset: true,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+
+      if (!res.ok || !data.success) {
+        setResetError(data.message || 'Could not reset application data.')
+        setIsResetting(false)
+        return
+      }
+
+      // Clear local personal storage/IndexedDB while preserving Service Worker & global PWA caches
+      await clearLocalPersonalData()
+      setResetPassword('')
+      setResetConfirmed(false)
+      setResetModalOpen(false)
+      showToast('Application data has been reset to factory settings.', 'success')
+
+      // Refresh state and perform a clean navigation so zero stale in-memory data remains
+      await refresh().catch(() => {})
+      setTimeout(() => {
+        window.location.replace('/dashboard')
+      }, 450)
+    } catch {
+      setResetError('Network error. Please check your connection and try again.')
+      setIsResetting(false)
+    }
   }
 
   if (isLoading) {
@@ -719,8 +801,186 @@ export default function SettingsPage() {
               </form>
             </section>
           )}
+
+          {/* Data management — Factory Reset */}
+          {!currentUser.mustChangePassword && (
+            <section
+              aria-labelledby="data-management-heading"
+              className="pt-6 border-t border-[#EAE4DE] md:border-neutral-200/80 space-y-3"
+            >
+              <h2
+                id="data-management-heading"
+                className="text-xs font-semibold uppercase tracking-wider text-[#81766D] md:text-neutral-500"
+              >
+                Data management
+              </h2>
+
+              <div className="rounded-2xl border border-[#E6D5D5] bg-[#FDF9F9] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <h3 className="font-serif text-[17px] font-semibold text-[#38312B] leading-snug">
+                    Reset application data
+                  </h3>
+                  <p className="text-xs text-[#81766D] leading-relaxed">
+                    Restore your account to its initial state. All personal reading data and activity will be permanently deleted.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetError(null)
+                    setResetPassword('')
+                    setResetConfirmed(false)
+                    setResetModalOpen(true)
+                  }}
+                  className="shrink-0 min-h-[40px] px-4 py-2 rounded-xl border border-[#D8B4B4] bg-[#FFFFFF] hover:bg-[#FAF0F0] text-[#8A2C2C] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <RotateCcw size={14} className="stroke-[1.8]" aria-hidden="true" />
+                  <span>Reset to factory settings</span>
+                </button>
+              </div>
+            </section>
+          )}
         </div>
       </main>
+
+      {/* Factory Reset Confirmation Modal */}
+      <AnimatePresence>
+        {resetModalOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="factory-reset-title"
+            className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={closeResetModal}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#FAF8F5] border border-[#EAE4DE] rounded-2xl shadow-2xl max-w-md w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h2
+                  id="factory-reset-title"
+                  className="font-serif text-[21px] font-semibold text-[#38312B] leading-snug"
+                >
+                  Reset application data?
+                </h2>
+                <button
+                  type="button"
+                  onClick={closeResetModal}
+                  disabled={isResetting}
+                  aria-label="Close modal"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[#81766D] hover:text-[#38312B] hover:bg-[#F3EFE8] transition cursor-pointer disabled:opacity-40"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="space-y-2.5 text-xs text-[#6B6159] leading-relaxed">
+                <p>
+                  This action cannot be undone. The following personal data will be permanently deleted:
+                </p>
+                <ul className="list-disc pl-4 space-y-1 text-[#38312B]">
+                  <li>Personally added books, reading progress, and saved positions (CFI)</li>
+                  <li>Notes, quotes, highlights, and personal collections</li>
+                  <li>Reading history, reading sessions, streaks, and goals</li>
+                  <li>Daily, monthly, and annual statistics</li>
+                  <li>Personal reader preferences and local cached reading data</li>
+                </ul>
+                <p className="text-[#81766D]">
+                  Your account, login credentials, and the two default starter books will be preserved.
+                </p>
+              </div>
+
+              {isOffline && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-[#D8B4B4] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8A2C2C]"
+                >
+                  You are currently offline. Connect to the internet to reset your application data.
+                </div>
+              )}
+
+              {resetError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-[#D8B4B4] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8A2C2C]"
+                >
+                  {resetError}
+                </div>
+              )}
+
+              <form onSubmit={handleFactoryReset} className="space-y-4 pt-1">
+                <div>
+                  <label
+                    htmlFor="reset-current-password"
+                    className="block text-xs font-medium text-[#38312B] mb-1.5"
+                  >
+                    Current password
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="reset-current-password"
+                      type={showResetPw ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      disabled={isResetting || isOffline}
+                      value={resetPassword}
+                      onChange={(e) => setResetPassword(e.target.value)}
+                      placeholder="Enter your current password"
+                      className="w-full min-h-[42px] pl-3.5 pr-11 py-2 bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl text-sm text-[#38312B] placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/20 focus:border-[#81766D] disabled:opacity-50"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetPw((v) => !v)}
+                      aria-label={showResetPw ? 'Hide password' : 'Show password'}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#81766D] hover:text-[#38312B] cursor-pointer"
+                    >
+                      {showResetPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={resetConfirmed}
+                    disabled={isResetting || isOffline}
+                    onChange={(e) => setResetConfirmed(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded border-[#CFC6BD] accent-[#8A2C2C] cursor-pointer"
+                  />
+                  <span className="text-xs text-[#38312B] leading-snug">
+                    I understand that all my personal reading data will be permanently deleted and cannot be recovered.
+                  </span>
+                </label>
+
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={closeResetModal}
+                    disabled={isResetting}
+                    className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-[#81766D] hover:text-[#38312B] hover:bg-[#F3EFE8] transition cursor-pointer disabled:opacity-40"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isResetting || isOffline || !resetConfirmed || !resetPassword}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#8A2C2C] hover:bg-[#732323] disabled:opacity-40 text-white text-xs font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                  >
+                    {isResetting && <Loader2 size={14} className="animate-spin" />}
+                    <span>{isResetting ? 'Resetting...' : 'Reset to factory settings'}</span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       <Footer />
     </div>

@@ -8,10 +8,13 @@ interface InMemoryDB {
   books: Row[]
   quotes: Row[]
   notes: Row[]
+  highlights: Row[]
   sessions: Row[]
   loans: Row[]
   readingGoals: Row[]
   plannedBooks: Row[]
+  userPreferences: Row[]
+  idempotencyRecords: Row[]
   authRateLimits: Row[]
 }
 
@@ -21,10 +24,13 @@ const db: InMemoryDB = {
   books: [],
   quotes: [],
   notes: [],
+  highlights: [],
   sessions: [],
   loans: [],
   readingGoals: [],
   plannedBooks: [],
+  userPreferences: [],
+  idempotencyRecords: [],
   authRateLimits: [],
 }
 
@@ -34,11 +40,20 @@ export function __resetMockDb() {
   db.books = []
   db.quotes = []
   db.notes = []
+  db.highlights = []
   db.sessions = []
   db.loans = []
   db.readingGoals = []
   db.plannedBooks = []
+  db.userPreferences = []
+  db.idempotencyRecords = []
   db.authRateLimits = []
+}
+
+let mockTxFailureHook: (() => void) | null = null
+let txChain: Promise<unknown> = Promise.resolve()
+export function __setMockTxFailureHook(fn: (() => void) | null) {
+  mockTxFailureHook = fn
 }
 
 function cuid(): string {
@@ -85,7 +100,7 @@ function applyUpdateData(row: Row, data: Record<string, unknown>) {
   }
 }
 
-export const prisma = {
+const prismaModels = {
   user: {
     async findUnique({ where, select }: { where: Record<string, unknown>; select?: Record<string, boolean> }) {
       const found = db.users.find((u) => matchesWhere(u, where)) ?? null
@@ -162,6 +177,11 @@ export const prisma = {
         if (b.sagaId === removed.id) b.sagaId = null
       }
       return removed
+    },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.collections.length
+      db.collections = db.collections.filter((c) => !matchesWhere(c, where))
+      return { count: before - db.collections.length }
     },
   },
 
@@ -249,6 +269,11 @@ export const prisma = {
       db.sessions = db.sessions.filter((s) => s.bookId !== removed.id)
       return removed
     },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.books.length
+      db.books = db.books.filter((b) => !matchesWhere(b, where))
+      return { count: before - db.books.length }
+    },
   },
 
   quote: {
@@ -283,6 +308,11 @@ export const prisma = {
       if (idx === -1) throw new Error('Quote not found')
       return db.quotes.splice(idx, 1)[0]
     },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.quotes.length
+      db.quotes = db.quotes.filter((q) => !matchesWhere(q, where))
+      return { count: before - db.quotes.length }
+    },
   },
 
   note: {
@@ -310,6 +340,28 @@ export const prisma = {
       const idx = db.notes.findIndex((n) => matchesWhere(n, where))
       if (idx === -1) throw new Error('Note not found')
       return db.notes.splice(idx, 1)[0]
+    },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.notes.length
+      db.notes = db.notes.filter((n) => !matchesWhere(n, where))
+      return { count: before - db.notes.length }
+    },
+  },
+
+  highlight: {
+    async findMany({ where }: { where?: Record<string, unknown> }) {
+      return db.highlights.filter((h) => matchesWhere(h, where)).map((h) => ({ ...h }))
+    },
+    async create({ data }: { data: Row }) {
+      const now = new Date()
+      const row: Row = { id: cuid(), color: 'amber', note: '', createdAt: now, updatedAt: now, ...data }
+      db.highlights.push(row)
+      return { ...row }
+    },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.highlights.length
+      db.highlights = db.highlights.filter((h) => !matchesWhere(h, where))
+      return { count: before - db.highlights.length }
     },
   },
 
@@ -345,6 +397,11 @@ export const prisma = {
       const idx = db.sessions.findIndex((s) => matchesWhere(s, where))
       if (idx === -1) throw new Error('ReadingSession not found')
       return db.sessions.splice(idx, 1)[0]
+    },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.sessions.length
+      db.sessions = db.sessions.filter((s) => !matchesWhere(s, where))
+      return { count: before - db.sessions.length }
     },
   },
 
@@ -382,6 +439,11 @@ export const prisma = {
       const idx = db.loans.findIndex((l) => matchesWhere(l, where))
       if (idx === -1) throw new Error('LoanRecord not found')
       return db.loans.splice(idx, 1)[0]
+    },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.loans.length
+      db.loans = db.loans.filter((l) => !matchesWhere(l, where))
+      return { count: before - db.loans.length }
     },
   },
 
@@ -431,6 +493,11 @@ export const prisma = {
       if (idx === -1) throw new Error('ReadingGoal not found')
       return db.readingGoals.splice(idx, 1)[0]
     },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.readingGoals.length
+      db.readingGoals = db.readingGoals.filter((g) => !matchesWhere(g, where))
+      return { count: before - db.readingGoals.length }
+    },
   },
 
   monthlyPlannedBook: {
@@ -454,6 +521,43 @@ export const prisma = {
       const idx = db.plannedBooks.findIndex((p) => matchesWhere(p, where))
       if (idx === -1) throw new Error('MonthlyPlannedBook not found')
       return db.plannedBooks.splice(idx, 1)[0]
+    },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.plannedBooks.length
+      db.plannedBooks = db.plannedBooks.filter((p) => !matchesWhere(p, where))
+      return { count: before - db.plannedBooks.length }
+    },
+  },
+
+  userPreferences: {
+    async findMany({ where }: { where?: Record<string, unknown> }) {
+      return db.userPreferences.filter((p) => matchesWhere(p, where)).map((p) => ({ ...p }))
+    },
+    async create({ data }: { data: Row }) {
+      const row: Row = { theme: 'light', fontSize: 100, updatedAt: new Date(), ...data }
+      db.userPreferences.push(row)
+      return { ...row }
+    },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.userPreferences.length
+      db.userPreferences = db.userPreferences.filter((p) => !matchesWhere(p, where))
+      return { count: before - db.userPreferences.length }
+    },
+  },
+
+  idempotencyRecord: {
+    async findMany({ where }: { where?: Record<string, unknown> }) {
+      return db.idempotencyRecords.filter((r) => matchesWhere(r, where)).map((r) => ({ ...r }))
+    },
+    async create({ data }: { data: Row }) {
+      const row: Row = { id: cuid(), createdAt: new Date(), ...data }
+      db.idempotencyRecords.push(row)
+      return { ...row }
+    },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.idempotencyRecords.length
+      db.idempotencyRecords = db.idempotencyRecords.filter((r) => !matchesWhere(r, where))
+      return { count: before - db.idempotencyRecords.length }
     },
   },
 
@@ -504,5 +608,28 @@ export const prisma = {
       db.authRateLimits = db.authRateLimits.filter((r) => new Date(r.expiresAt as Date).getTime() > cutoff)
       return { count: before - db.authRateLimits.length }
     },
+  },
+}
+
+export const prisma = {
+  ...prismaModels,
+  async $transaction<T>(fn: (tx: typeof prismaModels) => Promise<T>): Promise<T> {
+    const run = txChain.then(async () => {
+      const snapshot = structuredClone(db)
+      try {
+        const res = await fn(prismaModels)
+        if (mockTxFailureHook) {
+          const hook = mockTxFailureHook
+          mockTxFailureHook = null
+          hook()
+        }
+        return res
+      } catch (err) {
+        Object.assign(db, snapshot)
+        throw err
+      }
+    })
+    txChain = run.catch(() => {})
+    return run
   },
 }
