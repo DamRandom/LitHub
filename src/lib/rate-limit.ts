@@ -1,22 +1,12 @@
-interface RateLimitEntry {
-  timestamps: number[]
-}
+import { prisma } from './prisma'
 
-const memoryStore = new Map<string, RateLimitEntry>()
+export const LOGIN_IP_RATE_LIMIT = 15
+export const LOGIN_IP_USER_RATE_LIMIT = 5
+export const AUTH_RATE_WINDOW_MS = 15 * 60 * 1000 // 15 minutes
 
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000
-let lastCleanup = Date.now()
-
-function cleanupExpired(now: number, maxWindowMs: number) {
-  if (now - lastCleanup < CLEANUP_INTERVAL_MS) return
-  lastCleanup = now
-  for (const [key, entry] of memoryStore.entries()) {
-    entry.timestamps = entry.timestamps.filter((ts) => now - ts < maxWindowMs)
-    if (entry.timestamps.length === 0) {
-      memoryStore.delete(key)
-    }
-  }
-}
+let lastCleanupAt = 0
+const harnessKeyLocks = new Map<string, Promise<unknown>>()
 
 /**
  * Extracts client IP preferring non-spoofable platform proxy headers.
@@ -56,77 +46,81 @@ export interface RateLimitResult {
   retryAfterSeconds: number
 }
 
-function checkRateLimitMemory(
-  key: string,
+function computeProgressiveRetryAfter(
+  count: number,
   limit: number,
-  windowMs: number
-): RateLimitResult {
-  const now = Date.now()
-  cleanupExpired(now, windowMs)
+  remainingWindowMs: number
+): number {
+  const maxWindowSec = Math.max(1, Math.ceil(remainingWindowMs / 1000))
+  const excess = Math.max(1, count - limit)
+  // Progressive exponential backoff: 5s, 10s, 20s, 40s, 80s... capped at remaining window (never permanent lockout)
+  const backoffSec = Math.min(maxWindowSec, 5 * Math.pow(2, Math.min(excess - 1, 8)))
+  return Math.max(1, Math.ceil(backoffSec))
+}
 
-  const entry = memoryStore.get(key) ?? { timestamps: [] }
-  entry.timestamps = entry.timestamps.filter((ts) => now - ts < windowMs)
-
-  if (entry.timestamps.length >= limit) {
-    const oldest = entry.timestamps[0]
-    const retryAfterMs = Math.max(1000, windowMs - (now - oldest))
-    memoryStore.set(key, entry)
-    return {
-      allowed: false,
-      remaining: 0,
-      retryAfterSeconds: Math.ceil(retryAfterMs / 1000),
-    }
-  }
-
-  entry.timestamps.push(now)
-  memoryStore.set(key, entry)
-
-  return {
-    allowed: true,
-    remaining: Math.max(0, limit - entry.timestamps.length),
-    retryAfterSeconds: 0,
+async function maybeCleanupExpired(now: Date): Promise<void> {
+  if (now.getTime() - lastCleanupAt < CLEANUP_INTERVAL_MS) return
+  lastCleanupAt = now.getTime()
+  try {
+    await prisma.authRateLimit.deleteMany({
+      where: { expiresAt: { lte: now } },
+    })
+  } catch {
+    /* non-fatal cleanup */
   }
 }
 
-async function checkRateLimitUpstash(
+/**
+ * Persistent, atomic rate limiter backed exclusively by Neon PostgreSQL (`AuthRateLimit`).
+ * Zero external/paid services (no Redis/Upstash). Safe under concurrent Vercel Serverless invocations.
+ */
+export async function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number,
-  restUrl: string,
-  restToken: string
-): Promise<RateLimitResult | null> {
-  try {
-    const redisKey = `lithub:rl:${key}`
-    const res = await fetch(`${restUrl.replace(/\/+$/, '')}/pipeline`, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${restToken}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify([
-        ['INCR', redisKey],
-        ['PTTL', redisKey],
-      ]),
-    })
+  nowMs: number = Date.now()
+): Promise<RateLimitResult> {
+  const now = new Date(nowMs)
+  const nextExpiry = new Date(nowMs + windowMs)
 
-    if (!res.ok) return null
-    const results = (await res.json()) as Array<{ result?: number }>
-    const count = Number(results?.[0]?.result ?? 0)
-    let pttl = Number(results?.[1]?.result ?? -1)
+  // Fire-and-forget periodic cleanup of expired buckets
+  void maybeCleanupExpired(now)
 
-    if (count === 1 || pttl < 0) {
-      await fetch(`${restUrl.replace(/\/+$/, '')}/pexpire/${encodeURIComponent(redisKey)}/${windowMs}`, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${restToken}` },
-      }).catch(() => {})
-      pttl = windowMs
-    }
+  // Atomic single-statement PostgreSQL upsert when running against real Prisma/Neon
+  if (
+    process.env.LITHUB_TEST_HARNESS !== '1' &&
+    typeof (prisma as unknown as { $queryRaw?: unknown }).$queryRaw === 'function'
+  ) {
+    const rows = await prisma.$queryRaw<Array<{ count: number; expiresAt: Date }>>`
+      INSERT INTO "AuthRateLimit" ("key", "count", "windowStart", "expiresAt", "updatedAt")
+      VALUES (${key}, 1, ${now}, ${nextExpiry}, ${now})
+      ON CONFLICT ("key") DO UPDATE SET
+        "count" = CASE
+          WHEN "AuthRateLimit"."expiresAt" <= ${now} THEN 1
+          ELSE "AuthRateLimit"."count" + 1
+        END,
+        "windowStart" = CASE
+          WHEN "AuthRateLimit"."expiresAt" <= ${now} THEN ${now}
+          ELSE "AuthRateLimit"."windowStart"
+        END,
+        "expiresAt" = CASE
+          WHEN "AuthRateLimit"."expiresAt" <= ${now} THEN ${nextExpiry}
+          ELSE "AuthRateLimit"."expiresAt"
+        END,
+        "updatedAt" = ${now}
+      RETURNING "count", "expiresAt"
+    `
+
+    const row = rows[0]
+    const count = Number(row?.count ?? 1)
+    const expiresAtMs = row?.expiresAt ? new Date(row.expiresAt).getTime() : nextExpiry.getTime()
+    const remainingWindowMs = Math.max(1000, expiresAtMs - nowMs)
 
     if (count > limit) {
       return {
         allowed: false,
         remaining: 0,
-        retryAfterSeconds: Math.max(1, Math.ceil(pttl / 1000)),
+        retryAfterSeconds: computeProgressiveRetryAfter(count, limit, remainingWindowMs),
       }
     }
 
@@ -135,33 +129,59 @@ async function checkRateLimitUpstash(
       remaining: Math.max(0, limit - count),
       retryAfterSeconds: 0,
     }
-  } catch (err) {
-    console.warn('[rate-limit] Upstash Redis unavailable, falling back to local memory:', err)
-    return null
   }
+
+  // Test harness path: serialized per-key to mirror PostgreSQL's atomic ON CONFLICT DO UPDATE
+  const prevLock = harnessKeyLocks.get(key) ?? Promise.resolve()
+  const runAtomic = prevLock.then(async (): Promise<RateLimitResult> => {
+    const existing = await prisma.authRateLimit.findUnique({ where: { key } })
+    let count: number
+    let expiresAt: Date
+
+    if (!existing || new Date(existing.expiresAt).getTime() <= nowMs) {
+      const created = await prisma.authRateLimit.upsert({
+        where: { key },
+        create: { key, count: 1, windowStart: now, expiresAt: nextExpiry },
+        update: { count: 1, windowStart: now, expiresAt: nextExpiry },
+      })
+      count = created.count
+      expiresAt = new Date(created.expiresAt)
+    } else {
+      const updated = await prisma.authRateLimit.update({
+        where: { key },
+        data: { count: { increment: 1 } },
+      })
+      count = updated.count
+      expiresAt = new Date(updated.expiresAt)
+    }
+
+    const remainingWindowMs = Math.max(1000, expiresAt.getTime() - nowMs)
+    if (count > limit) {
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: computeProgressiveRetryAfter(count, limit, remainingWindowMs),
+      }
+    }
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, limit - count),
+      retryAfterSeconds: 0,
+    }
+  })
+
+  harnessKeyLocks.set(key, runAtomic.catch(() => {}))
+  return runAtomic
 }
 
 /**
- * Distributed-ready rate limiter:
- * - Uses Upstash Redis REST API when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set.
- * - Falls back to in-memory sliding-window Map in local development or if Redis is unset.
+ * Resets rate-limit buckets (for automated tests only).
  */
-export async function checkRateLimit(
-  key: string,
-  limit: number,
-  windowMs: number
-): Promise<RateLimitResult> {
-  const restUrl = process.env.UPSTASH_REDIS_REST_URL?.trim()
-  const restToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
-
-  if (restUrl && restToken) {
-    const distributed = await checkRateLimitUpstash(key, limit, windowMs, restUrl, restToken)
-    if (distributed) return distributed
+export async function resetRateLimitStore(): Promise<void> {
+  lastCleanupAt = 0
+  harnessKeyLocks.clear()
+  if (process.env.LITHUB_TEST_HARNESS === '1') {
+    await prisma.authRateLimit.deleteMany({})
   }
-
-  return checkRateLimitMemory(key, limit, windowMs)
-}
-
-export function resetRateLimitStore() {
-  memoryStore.clear()
 }

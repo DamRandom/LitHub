@@ -31,10 +31,11 @@ function getJwtSecret(): string {
 }
 
 export const AUTH_COOKIE_NAME = 'lithub_session_token'
+export const BCRYPT_COST = 12
 
-// Dummy bcrypt hash used to equalize login timing when a username does not exist
+// Dummy cost-12 bcrypt hash used to equalize login timing when a username does not exist
 export const DUMMY_PASSWORD_HASH =
-  '$2b$10$CwTycUXWue0Thq9StjUM0uJ8dY3P8r9G6Q4sG1k0jO4O4f6d8W5tW'
+  '$2b$12$CwTycUXWue0Thq9StjUM0uJ8dY3P8r9G6Q4sG1k0jO4O4f6d8W5tW'
 
 export interface JWTPayload {
   usuario: string
@@ -44,8 +45,16 @@ export interface JWTPayload {
 }
 
 export async function hashPassword(plainText: string): Promise<string> {
-  const salt = await bcrypt.genSalt(10)
+  const salt = await bcrypt.genSalt(BCRYPT_COST)
   return bcrypt.hash(plainText, salt)
+}
+
+export function needsPasswordRehash(hashed: string): boolean {
+  try {
+    return bcrypt.getRounds(hashed) < BCRYPT_COST
+  } catch {
+    return true
+  }
 }
 
 export async function comparePassword(plainText: string, hashed: string): Promise<boolean> {
@@ -95,6 +104,9 @@ export async function getSessionUser() {
       edad: true,
       sexo: true,
       rol: true,
+      isActive: true,
+      mustChangePassword: true,
+      lastLoginAt: true,
       bio: true,
       avatar: true,
       tokenVersion: true,
@@ -103,7 +115,7 @@ export async function getSessionUser() {
     },
   })
 
-  if (!user) return null
+  if (!user || !user.isActive) return null
 
   // Enforce server-side session revocation (compatible with pre-Phase-1 tokens lacking tokenVersion)
   const tokenVersion = decoded.tokenVersion ?? 0

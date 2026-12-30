@@ -21,7 +21,7 @@ import { __clearTestCookies, __getTestCookie, __setTestCookie } from './mocks/ne
 import { resetRateLimitStore } from '../src/lib/rate-limit'
 import { AUTH_COOKIE_NAME } from '../src/lib/auth-jwt'
 
-import { POST as registerPOST } from '../src/app/api/auth/register/route'
+import { createTestUserAndSignIn } from './helpers/auth-test-helper'
 import { POST as booksPOST } from '../src/app/api/books/route'
 import { GET as bookByIdGET, PUT as bookByIdPUT } from '../src/app/api/books/[id]/route'
 import { POST as quotesPOST } from '../src/app/api/quotes/route'
@@ -59,24 +59,7 @@ function jsonReq(url: string, method: string, body: unknown, ip = '10.0.15.1'): 
 }
 
 async function registerUser(usuario: string, password: string, ip: string) {
-  __clearTestCookies()
-  const res = await registerPOST(
-    jsonReq(
-      'http://localhost/api/auth/register',
-      'POST',
-      {
-        usuario,
-        password,
-        nombre: usuario,
-        apellido: 'Reader',
-        edad: 30,
-        sexo: 'Male',
-      },
-      ip
-    )
-  )
-  assert.equal(res.status, 201)
-  return __getTestCookie(AUTH_COOKIE_NAME) || ''
+  return createTestUserAndSignIn(usuario, password, ip)
 }
 
 function actAs(token: string | null) {

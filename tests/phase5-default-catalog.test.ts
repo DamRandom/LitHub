@@ -9,7 +9,7 @@ process.env.JWT_SECRET = 'test_only_jwt_secret_with_at_least_32_characters_12345
 
 import { DEFAULT_BOOK_CATALOG, seedUserSampleBooks } from '../src/lib/sample-books'
 import { GET as defaultsGET } from '../src/app/api/catalog/defaults/route'
-import { POST as registerPOST } from '../src/app/api/auth/register/route'
+import { createTestUserAndSignIn } from './helpers/auth-test-helper'
 import { GET as booksGET } from '../src/app/api/books/route'
 import { DELETE as bookDELETE } from '../src/app/api/books/[id]/route'
 import { __resetMockDb, prisma as mockPrisma } from './mocks/prisma-mock'
@@ -29,24 +29,7 @@ function jsonReq(url: string, method: string, body: unknown, ip = '10.0.51.1'): 
 }
 
 async function registerUser(usuario: string, password: string, ip: string) {
-  __clearTestCookies()
-  const res = await registerPOST(
-    jsonReq(
-      'http://localhost/api/auth/register',
-      'POST',
-      {
-        usuario,
-        password,
-        nombre: usuario,
-        apellido: 'Catalog',
-        edad: 27,
-        sexo: 'Female',
-      },
-      ip
-    )
-  )
-  assert.equal(res.status, 201)
-  return __getTestCookie(AUTH_COOKIE_NAME) || ''
+  return createTestUserAndSignIn(usuario, password, ip)
 }
 
 describe('Phase 5.1: Immutable Default EPUB Catalog & Idempotent Provisioning', () => {

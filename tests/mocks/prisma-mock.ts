@@ -12,6 +12,7 @@ interface InMemoryDB {
   loans: Row[]
   readingGoals: Row[]
   plannedBooks: Row[]
+  authRateLimits: Row[]
 }
 
 const db: InMemoryDB = {
@@ -24,6 +25,7 @@ const db: InMemoryDB = {
   loans: [],
   readingGoals: [],
   plannedBooks: [],
+  authRateLimits: [],
 }
 
 export function __resetMockDb() {
@@ -36,6 +38,7 @@ export function __resetMockDb() {
   db.loans = []
   db.readingGoals = []
   db.plannedBooks = []
+  db.authRateLimits = []
 }
 
 function cuid(): string {
@@ -97,6 +100,10 @@ export const prisma = {
       const row: Row = {
         bio: '',
         avatar: '',
+        rol: 'user',
+        isActive: true,
+        mustChangePassword: false,
+        lastLoginAt: null,
         tokenVersion: 0,
         dataEpoch: 1,
         syncSeq: 0,
@@ -447,6 +454,55 @@ export const prisma = {
       const idx = db.plannedBooks.findIndex((p) => matchesWhere(p, where))
       if (idx === -1) throw new Error('MonthlyPlannedBook not found')
       return db.plannedBooks.splice(idx, 1)[0]
+    },
+  },
+
+  authRateLimit: {
+    async findUnique({ where }: { where: { key: string } }) {
+      const found = db.authRateLimits.find((r) => r.key === where.key) ?? null
+      return found ? { ...found } : null
+    },
+    async upsert({
+      where,
+      create,
+      update,
+    }: {
+      where: { key: string }
+      create: Row
+      update: Row
+    }) {
+      const existing = db.authRateLimits.find((r) => r.key === where.key)
+      if (existing) {
+        applyUpdateData(existing, update)
+        existing.updatedAt = new Date()
+        return { ...existing }
+      }
+      const now = new Date()
+      const row: Row = {
+        windowStart: now,
+        updatedAt: now,
+        ...create,
+      }
+      db.authRateLimits.push(row)
+      return { ...row }
+    },
+    async update({ where, data }: { where: { key: string }; data: Record<string, unknown> }) {
+      const row = db.authRateLimits.find((r) => r.key === where.key)
+      if (!row) throw new Error('AuthRateLimit not found')
+      applyUpdateData(row, data)
+      row.updatedAt = new Date()
+      return { ...row }
+    },
+    async deleteMany({ where }: { where?: { expiresAt?: { lte?: Date } } }) {
+      if (!where || !where.expiresAt?.lte) {
+        const count = db.authRateLimits.length
+        db.authRateLimits = []
+        return { count }
+      }
+      const cutoff = where.expiresAt.lte.getTime()
+      const before = db.authRateLimits.length
+      db.authRateLimits = db.authRateLimits.filter((r) => new Date(r.expiresAt as Date).getTime() > cutoff)
+      return { count: before - db.authRateLimits.length }
     },
   },
 }

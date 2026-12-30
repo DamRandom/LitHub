@@ -9,20 +9,23 @@ datasource db {
 }
 
 model User {
-  usuario       String            @id
-  nombre        String
-  apellido      String
-  passwordHash  String
-  edad          Int
-  sexo          String            @default("Masculino")
-  rol           String            @default("usuario")
-  bio           String?           @default("")
-  avatar        String?           @default("")
-  tokenVersion  Int               @default(0)
-  dataEpoch     Int               @default(1)
-  syncSeq       Int               @default(0)
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  usuario            String            @id
+  nombre             String
+  apellido           String
+  passwordHash       String
+  edad               Int
+  sexo               String            @default("Masculino")
+  rol                String            @default("user")
+  isActive           Boolean           @default(true)
+  mustChangePassword Boolean           @default(false)
+  lastLoginAt        DateTime?
+  bio                String?           @default("")
+  avatar             String?           @default("")
+  tokenVersion       Int               @default(0)
+  dataEpoch          Int               @default(1)
+  syncSeq            Int               @default(0)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
   collections        Collection[]
   books              Book[]
@@ -285,4 +288,14 @@ model IdempotencyRecord {
 
   @@unique([usuario, idempotencyKey])
   @@index([createdAt])
+}
+
+model AuthRateLimit {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime @default(now())
+  expiresAt   DateTime
+  updatedAt   DateTime @updatedAt
+
+  @@index([expiresAt])
 }

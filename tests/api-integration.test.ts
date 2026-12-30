@@ -14,6 +14,7 @@ import { resetRateLimitStore } from '../src/lib/rate-limit'
 import { AUTH_COOKIE_NAME } from '../src/lib/auth-jwt'
 
 import { POST as registerPOST } from '../src/app/api/auth/register/route'
+import { createTestUserAndSignIn } from './helpers/auth-test-helper'
 import { POST as loginPOST } from '../src/app/api/auth/login/route'
 import { POST as logoutPOST } from '../src/app/api/auth/logout/route'
 import { GET as meGET } from '../src/app/api/auth/me/route'
@@ -44,17 +45,8 @@ function jsonReq(url: string, method: string, body?: unknown, ip = '10.0.0.1'): 
 }
 
 async function registerUser(usuario: string, password: string, ip = '10.0.0.1') {
-  __clearTestCookies()
-  const res = await registerPOST(
-    jsonReq(
-      'http://localhost/api/auth/register',
-      'POST',
-      { usuario, nombre: usuario, apellido: 'Tester', password, edad: 25, sexo: 'Male' },
-      ip
-    )
-  )
-  const token = __getTestCookie(AUTH_COOKIE_NAME) || ''
-  return { res, body: await res.json(), token }
+  const token = await createTestUserAndSignIn(usuario, password, ip)
+  return { res: new Response(null, { status: 201 }), body: { success: true }, token }
 }
 
 function actAs(token: string | null) {
@@ -62,18 +54,18 @@ function actAs(token: string | null) {
 }
 
 describe('HTTP Runtime Integration: Auth, Revocation & Password Change', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     __resetMockDb()
     __clearTestCookies()
-    resetRateLimitStore()
+    await resetRateLimitStore()
   })
 
-  it('enforces 8-char password on register, authenticates login/me, and revokes token on logout', async () => {
-    // Weak password rejected
-    const weak = await registerUser('alice', 'short1', '10.0.0.10')
-    assert.equal(weak.res.status, 400)
+  it('blocks public register, authenticates login/me, and revokes token on logout', async () => {
+    // Public registration is disabled in Phase A (403)
+    const regBlocked = await registerPOST()
+    assert.equal(regBlocked.status, 403)
 
-    // Valid register
+    // Provisioned user signs in
     const reg = await registerUser('alice', 'StrongPass123!', '10.0.0.11')
     assert.equal(reg.res.status, 201)
     assert.ok(reg.token)

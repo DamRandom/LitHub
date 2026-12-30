@@ -15,30 +15,16 @@ import {
   UserX,
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
-import { Sexo } from '@/types/user'
 
 export default function AuthPage() {
-  const { login, register, loginAsGuest, isAuthenticated, isGuest, isLoading } = useAuth()
+  const { login, loginAsGuest, isAuthenticated, isGuest, isLoading } = useAuth()
   const router = useRouter()
 
-  const [mode, setMode] = useState<'login' | 'register'>('login')
   const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   // Login form state
   const [lUser, setLUser] = useState('')
   const [lPass, setLPass] = useState('')
-
-  // Register form state
-  const [rf, setRf] = useState({
-    firstName: '',
-    lastName: '',
-    username: '',
-    age: '',
-    gender: 'Male' as Sexo,
-    password: '',
-    confirmPassword: '',
-  })
 
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -95,14 +81,6 @@ export default function AuthPage() {
     setSuccess(null)
   }
 
-  const switchMode = (newMode: 'login' | 'register') => {
-    setMode(newMode)
-    clearFeedback()
-    setLoading(false)
-    setShowPassword(false)
-    setShowConfirmPassword(false)
-  }
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     clearFeedback()
@@ -114,64 +92,6 @@ export default function AuthPage() {
       setTimeout(() => {
         window.location.replace('/dashboard')
       }, 500)
-    } else {
-      setError(res.message)
-      setLoading(false)
-    }
-  }
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault()
-    clearFeedback()
-
-    if (!rf.firstName.trim() || !rf.lastName.trim() || !rf.username.trim()) {
-      setError('Please complete all required fields.')
-      return
-    }
-
-    const cleanUsername = rf.username.trim()
-    if (cleanUsername.length < 3) {
-      setError('Username must contain at least 3 characters.')
-      return
-    }
-
-    if (!/^[a-zA-Z0-9_.-]+$/.test(cleanUsername)) {
-      setError('Username can only include letters, numbers, hyphens, and dots.')
-      return
-    }
-
-    const ageNum = parseInt(rf.age, 10)
-    if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
-      setError('Please enter a valid age between 1 and 120.')
-      return
-    }
-
-    if (rf.password.length < 8) {
-      setError('Password must be at least 8 characters.')
-      return
-    }
-
-    if (rf.password !== rf.confirmPassword) {
-      setError('Passwords do not match.')
-      return
-    }
-
-    setLoading(true)
-    const res = await register({
-      usuario: cleanUsername,
-      nombre: rf.firstName.trim(),
-      apellido: rf.lastName.trim(),
-      edad: ageNum,
-      sexo: rf.gender,
-      password: rf.password,
-      rol: 'usuario',
-    })
-
-    if (res.success) {
-      setSuccess('Account created successfully. Preparing your space…')
-      setTimeout(() => {
-        window.location.replace('/dashboard')
-      }, 600)
     } else {
       setError(res.message)
       setLoading(false)
@@ -250,9 +170,7 @@ export default function AuthPage() {
         }}
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        className={`relative z-10 w-full transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          mode === 'login' ? 'max-w-[440px]' : 'max-w-[540px]'
-        }`}
+        className="relative z-10 w-full max-w-[440px] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
       >
         {/* Outer ambient card shadow and border */}
         <div className="relative rounded-[2.25rem] p-[1px] bg-gradient-to-b from-white/95 via-white/70 to-white/40 shadow-[0_30px_90px_-20px_rgba(28,25,23,0.08),0_12px_32px_-10px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.03)]">
@@ -281,67 +199,12 @@ export default function AuthPage() {
                 />
               </div>
 
-              <motion.p
-                key={mode}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
-                className="text-[12.5px] text-neutral-500 font-normal tracking-tight mt-1 max-w-[320px]"
-              >
-                {mode === 'login'
-                  ? 'A curated sanctuary for the quiet art of reading.'
-                  : 'Join your private space to catalog books, quotes, and thoughts.'}
-              </motion.p>
+              <p className="text-[12.5px] text-neutral-500 font-normal tracking-tight mt-1 max-w-[320px]">
+                A curated sanctuary for the quiet art of reading.
+              </p>
             </div>
 
-            {/* ── REFINED SEGMENTED PILL SWITCHER ── */}
-            <div className="relative z-10 mt-6 mb-6">
-              <div className="relative flex p-1 bg-neutral-100/80 rounded-2xl border border-neutral-200/50 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]">
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  className={`relative z-10 flex-1 py-2 text-xs font-semibold tracking-tight rounded-xl transition-colors duration-300 cursor-pointer ${
-                    mode === 'login' ? 'text-neutral-900' : 'text-neutral-500 hover:text-neutral-700'
-                  }`}
-                >
-                  {mode === 'login' && (
-                    <motion.div
-                      layoutId="luxury-active-tab"
-                      transition={{
-                        type: 'spring',
-                        stiffness: 380,
-                        damping: 34,
-                        mass: 0.8,
-                      }}
-                      className="pointer-events-none absolute inset-0 rounded-xl bg-white shadow-[0_2px_8px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.03)] border border-neutral-200/40"
-                    />
-                  )}
-                  <span className="relative z-10">Sign In</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => switchMode('register')}
-                  className={`relative z-10 flex-1 py-2 text-xs font-semibold tracking-tight rounded-xl transition-colors duration-300 cursor-pointer ${
-                    mode === 'register' ? 'text-neutral-900' : 'text-neutral-500 hover:text-neutral-700'
-                  }`}
-                >
-                  {mode === 'register' && (
-                    <motion.div
-                      layoutId="luxury-active-tab"
-                      transition={{
-                        type: 'spring',
-                        stiffness: 380,
-                        damping: 34,
-                        mass: 0.8,
-                      }}
-                      className="pointer-events-none absolute inset-0 rounded-xl bg-white shadow-[0_2px_8px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.03)] border border-neutral-200/40"
-                    />
-                  )}
-                  <span className="relative z-10">Create Account</span>
-                </button>
-              </div>
-            </div>
+            <div className="relative z-10 mt-6 mb-4" />
 
             {/* ── FEEDBACK ALERTS ── */}
             <AnimatePresence mode="wait">
@@ -374,18 +237,14 @@ export default function AuthPage() {
 
             {/* ── FORM CONTAINER ── */}
             <div className="relative z-10">
-              <AnimatePresence mode="wait">
-                {mode === 'login' ? (
-                  /* ════════════ SIGN IN ════════════ */
-                  <motion.form
-                    key="login-view"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                    onSubmit={handleLogin}
-                    className="space-y-4"
-                  >
+              <motion.form
+                key="login-view"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                onSubmit={handleLogin}
+                className="space-y-4"
+              >
                     {/* Username */}
                     <div className="space-y-1.5">
                       <label className="block text-[11px] font-semibold text-neutral-600 tracking-wide uppercase">
@@ -482,223 +341,13 @@ export default function AuthPage() {
                       <span>Continue as guest</span>
                     </button>
 
-                    {/* Footer switch prompt */}
+                    {/* Private access notice */}
                     <div className="text-center pt-1">
-                      <p className="text-[11.5px] text-neutral-400">
-                        New to LitHub?{' '}
-                        <button
-                          type="button"
-                          onClick={() => switchMode('register')}
-                          className="font-semibold text-neutral-800 hover:text-neutral-950 underline underline-offset-4 decoration-neutral-300 hover:decoration-neutral-800 transition-colors"
-                        >
-                          Create an account
-                        </button>
+                      <p className="text-[11px] text-neutral-400">
+                        Private library &middot; Accounts are managed by the administrator.
                       </p>
                     </div>
                   </motion.form>
-                ) : (
-                  /* ════════════ CREATE ACCOUNT ════════════ */
-                  <motion.form
-                    key="register-view"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                    onSubmit={handleRegister}
-                    className="space-y-3.5"
-                  >
-                    {/* First & Last Name */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="block text-[10.5px] font-semibold text-neutral-600 tracking-wide uppercase">
-                          First Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={rf.firstName}
-                          onChange={(e) => setRf({ ...rf, firstName: e.target.value })}
-                          placeholder="e.g. Elena"
-                          className="w-full bg-neutral-50/60 hover:bg-white focus:bg-white text-neutral-900 border border-neutral-200/80 rounded-2xl px-3.5 py-2.5 text-xs placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900 transition-all duration-300 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="block text-[10.5px] font-semibold text-neutral-600 tracking-wide uppercase">
-                          Last Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={rf.lastName}
-                          onChange={(e) => setRf({ ...rf, lastName: e.target.value })}
-                          placeholder="e.g. Vance"
-                          className="w-full bg-neutral-50/60 hover:bg-white focus:bg-white text-neutral-900 border border-neutral-200/80 rounded-2xl px-3.5 py-2.5 text-xs placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900 transition-all duration-300 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Username */}
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <label className="block text-[10.5px] font-semibold text-neutral-600 tracking-wide uppercase">
-                          Username *
-                        </label>
-                        <span className="text-[9.5px] font-mono font-medium text-neutral-400 bg-neutral-100 px-1.5 py-0.5 rounded-md border border-neutral-200/60">
-                          Unique ID
-                        </span>
-                      </div>
-                      <div className="relative flex items-center group">
-                        <User
-                          size={14}
-                          className="absolute left-3.5 text-neutral-400 transition-colors duration-200 group-focus-within:text-neutral-800 pointer-events-none"
-                        />
-                        <input
-                          type="text"
-                          required
-                          value={rf.username}
-                          onChange={(e) => setRf({ ...rf, username: e.target.value })}
-                          placeholder="elena_vance"
-                          className="w-full bg-neutral-50/60 hover:bg-white focus:bg-white text-neutral-900 font-mono border border-neutral-200/80 rounded-2xl pl-10 pr-4 py-2.5 text-xs placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900 transition-all duration-300 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Age & Gender */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="block text-[10.5px] font-semibold text-neutral-600 tracking-wide uppercase">
-                          Age *
-                        </label>
-                        <input
-                          type="number"
-                          min="1"
-                          max="120"
-                          required
-                          value={rf.age}
-                          onChange={(e) => setRf({ ...rf, age: e.target.value })}
-                          placeholder="26"
-                          className="w-full bg-neutral-50/60 hover:bg-white focus:bg-white text-neutral-900 border border-neutral-200/80 rounded-2xl px-3.5 py-2.5 text-xs placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900 transition-all duration-300 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="block text-[10.5px] font-semibold text-neutral-600 tracking-wide uppercase">
-                          Gender *
-                        </label>
-                        <select
-                          value={rf.gender}
-                          onChange={(e) => setRf({ ...rf, gender: e.target.value as Sexo })}
-                          className="w-full bg-neutral-50/60 hover:bg-white focus:bg-white text-neutral-900 border border-neutral-200/80 rounded-2xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900 transition-all duration-300 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
-                        >
-                          <option value="Male">Male</option>
-                          <option value="Female">Female</option>
-                          <option value="Other">Other</option>
-                          <option value="Prefer not to say">Prefer not to say</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    {/* Password & Confirm */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="block text-[10.5px] font-semibold text-neutral-600 tracking-wide uppercase">
-                          Password *
-                        </label>
-                        <div className="relative flex items-center group">
-                          <Lock
-                            size={14}
-                            className="absolute left-3.5 text-neutral-400 transition-colors duration-200 group-focus-within:text-neutral-800 pointer-events-none"
-                          />
-                          <input
-                            type={showPassword ? 'text' : 'password'}
-                            required
-                            value={rf.password}
-                            onChange={(e) => setRf({ ...rf, password: e.target.value })}
-                            placeholder="••••••••"
-                            className="w-full bg-neutral-50/60 hover:bg-white focus:bg-white text-neutral-900 border border-neutral-200/80 rounded-2xl pl-9 pr-9 py-2.5 text-xs placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900 transition-all duration-300 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-2.5 text-neutral-400 hover:text-neutral-800 p-1"
-                            aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          >
-                            {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="block text-[10.5px] font-semibold text-neutral-600 tracking-wide uppercase">
-                          Confirm *
-                        </label>
-                        <div className="relative flex items-center group">
-                          <Lock
-                            size={14}
-                            className="absolute left-3.5 text-neutral-400 transition-colors duration-200 group-focus-within:text-neutral-800 pointer-events-none"
-                          />
-                          <input
-                            type={showConfirmPassword ? 'text' : 'password'}
-                            required
-                            value={rf.confirmPassword}
-                            onChange={(e) => setRf({ ...rf, confirmPassword: e.target.value })}
-                            placeholder="••••••••"
-                            className="w-full bg-neutral-50/60 hover:bg-white focus:bg-white text-neutral-900 border border-neutral-200/80 rounded-2xl pl-9 pr-9 py-2.5 text-xs placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900 transition-all duration-300 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="absolute right-2.5 text-neutral-400 hover:text-neutral-800 p-1"
-                            aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                          >
-                            {showConfirmPassword ? <EyeOff size={13} /> : <Eye size={13} />}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Submit Button */}
-                    <div className="pt-2">
-                      <button
-                        type="submit"
-                        disabled={loading}
-                        className="group relative w-full overflow-hidden rounded-2xl bg-[#171717] hover:bg-neutral-900 text-white py-3.5 px-5 text-xs font-semibold tracking-wide transition-all duration-300 active:scale-[0.99] shadow-[0_8px_20px_-4px_rgba(0,0,0,0.25),inset_0_1px_1px_rgba(255,255,255,0.2)] disabled:opacity-50 cursor-pointer"
-                      >
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-                        <div className="relative flex items-center justify-center gap-2">
-                          {loading ? (
-                            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                          ) : (
-                            <>
-                              <span>Create Your Library</span>
-                              <ArrowRight
-                                size={14}
-                                className="transition-transform duration-300 group-hover:translate-x-1 text-white/80"
-                              />
-                            </>
-                          )}
-                        </div>
-                      </button>
-                    </div>
-
-                    {/* Footer switch prompt */}
-                    <div className="text-center pt-1">
-                      <p className="text-[11.5px] text-neutral-400">
-                        Already have an account?{' '}
-                        <button
-                          type="button"
-                          onClick={() => switchMode('login')}
-                          className="font-semibold text-neutral-800 hover:text-neutral-950 underline underline-offset-4 decoration-neutral-300 hover:decoration-neutral-800 transition-colors"
-                        >
-                          Sign in
-                        </button>
-                      </p>
-                    </div>
-                  </motion.form>
-                )}
-              </AnimatePresence>
             </div>
           </div>
         </div>

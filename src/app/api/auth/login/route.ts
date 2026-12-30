@@ -2,26 +2,35 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import {
   comparePassword,
+  hashPassword,
+  needsPasswordRehash,
   signToken,
   AUTH_COOKIE_NAME,
   DUMMY_PASSWORD_HASH,
 } from '@/lib/auth-jwt'
-import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import {
+  AUTH_RATE_WINDOW_MS,
+  checkRateLimit,
+  getClientIp,
+  LOGIN_IP_RATE_LIMIT,
+  LOGIN_IP_USER_RATE_LIMIT,
+} from '@/lib/rate-limit'
 import { cookies } from 'next/headers'
-
-const LOGIN_RATE_LIMIT = 10
-const LOGIN_WINDOW_MS = 15 * 60 * 1000 // 15 minutes
 
 export async function POST(req: Request) {
   try {
     const ip = getClientIp(req)
-    const rate = await checkRateLimit(`auth:login:${ip}`, LOGIN_RATE_LIMIT, LOGIN_WINDOW_MS)
-    if (!rate.allowed) {
+    const ipRate = await checkRateLimit(
+      `auth:login:ip:${ip}`,
+      LOGIN_IP_RATE_LIMIT,
+      AUTH_RATE_WINDOW_MS
+    )
+    if (!ipRate.allowed) {
       return NextResponse.json(
         { success: false, message: 'Too many login attempts. Please try again later.' },
         {
           status: 429,
-          headers: { 'Retry-After': String(rate.retryAfterSeconds) },
+          headers: { 'Retry-After': String(ipRate.retryAfterSeconds) },
         }
       )
     }
@@ -36,16 +45,39 @@ export async function POST(req: Request) {
 
     const { usuario, password } = body as { usuario?: unknown; password?: unknown }
     const cleanUsername = typeof usuario === 'string' ? usuario.trim() : ''
+    const normalizedUsername = cleanUsername.toLowerCase()
 
-    if (!cleanUsername || typeof password !== 'string' || !password) {
+    if (!normalizedUsername || typeof password !== 'string' || !password) {
       return NextResponse.json(
         { success: false, message: 'Username and password are required.' },
         { status: 400 }
       )
     }
 
-    const user = await prisma.user.findUnique({
-      where: { usuario: cleanUsername },
+    // Per-(IP + normalized username) rate limiting with progressive backoff
+    const ipUserRate = await checkRateLimit(
+      `auth:login:ip_user:${ip}:${normalizedUsername}`,
+      LOGIN_IP_USER_RATE_LIMIT,
+      AUTH_RATE_WINDOW_MS
+    )
+    if (!ipUserRate.allowed) {
+      return NextResponse.json(
+        { success: false, message: 'Too many login attempts. Please try again later.' },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(ipUserRate.retryAfterSeconds) },
+        }
+      )
+    }
+
+    // Case-insensitive username lookup to avoid mobile capitalization mismatches
+    const user = await prisma.user.findFirst({
+      where: {
+        usuario: {
+          equals: normalizedUsername,
+          mode: 'insensitive',
+        },
+      },
     })
 
     if (!user) {
@@ -58,12 +90,26 @@ export async function POST(req: Request) {
     }
 
     const validPassword = await comparePassword(password, user.passwordHash)
-    if (!validPassword) {
+    if (!validPassword || !user.isActive) {
+      // Generic message for wrong password and disabled accounts (prevents account state enumeration)
       return NextResponse.json(
         { success: false, message: 'Invalid username or password.' },
         { status: 401 }
       )
     }
+
+    // Update lastLoginAt and transparently upgrade legacy bcrypt hashes (< cost 12)
+    const loginUpdates: { lastLoginAt: Date; passwordHash?: string } = {
+      lastLoginAt: new Date(),
+    }
+    if (needsPasswordRehash(user.passwordHash)) {
+      loginUpdates.passwordHash = await hashPassword(password)
+    }
+
+    await prisma.user.update({
+      where: { usuario: user.usuario },
+      data: loginUpdates,
+    })
 
     const token = signToken({
       usuario: user.usuario,
@@ -99,7 +145,7 @@ export async function POST(req: Request) {
       user: safeUser,
     })
   } catch (error) {
-    console.error('Login error:', error)
+    console.error('Login error:', error instanceof Error ? error.message : 'Unexpected error')
     return NextResponse.json(
       { success: false, message: 'Internal server error while signing in.' },
       { status: 500 }

@@ -223,8 +223,8 @@ export default function SettingsPage() {
       showToast('Please enter your current password.', 'error')
       return
     }
-    if (newPassword.length < 8) {
-      showToast('New password must be at least 8 characters.', 'error')
+    if (newPassword.length < 12) {
+      showToast('New password must be at least 12 characters.', 'error')
       return
     }
     if (newPassword !== confirmPassword) {

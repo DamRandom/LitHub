@@ -1,6 +1,6 @@
 export const MAX_BOOK_FILE_BYTES = 50 * 1024 * 1024 // 50 MB
 export const MAX_COVER_FILE_BYTES = 5 * 1024 * 1024 // 5 MB
-export const MIN_PASSWORD_LENGTH = 8
+export const MIN_PASSWORD_LENGTH = 12
 export const MAX_PASSWORD_LENGTH = 128
 
 export const VALID_BOOK_STATUSES = ['unread', 'reading', 'finished', 'paused', 'abandoned'] as const
