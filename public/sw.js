@@ -2,13 +2,16 @@
 // Caches ONLY immutable public static shell assets.
 // NEVER caches /api/*, authentication, cookies, private books (EPUB/PDF), covers, notes, quotes, or sessions.
 
-const CACHE_VERSION = 'lithub-static-v1'
+const CACHE_VERSION = 'lithub-static-v2'
 const PRECACHE_ASSETS = [
   '/manifest.webmanifest',
+  '/favicon.ico',
+  '/icons/favicon-32.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
-  '/logo/lithub.png',
+  '/images/logo-horizontal.png',
+  '/images/logo-vertical.png',
 ]
 
 function isAllowedStaticAsset(url) {
@@ -29,7 +32,9 @@ function isAllowedStaticAsset(url) {
   return (
     pathname.startsWith('/_next/static/') ||
     pathname.startsWith('/icons/') ||
-    pathname.startsWith('/logo/') ||
+    pathname === '/images/favicon.png' ||
+    pathname === '/images/logo-horizontal.png' ||
+    pathname === '/images/logo-vertical.png' ||
     pathname === '/manifest.webmanifest' ||
     pathname === '/favicon.ico'
   )

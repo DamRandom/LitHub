@@ -269,14 +269,14 @@ export default function AuthPage() {
 
             {/* ── CARD HEADER ── */}
             <div className="relative z-10 flex flex-col items-center text-center">
-              {/* Logo */}
+              {/* Official Vertical Logo */}
               <div className="mb-1">
                 <Image
-                  src="/logo/lithub.png"
+                  src="/images/logo-vertical.png"
                   alt="LitHub"
                   width={120}
-                  height={36}
-                  style={{ objectFit: 'contain' }}
+                  height={120}
+                  className="w-[104px] sm:w-[116px] h-auto object-contain"
                   priority
                 />
               </div>

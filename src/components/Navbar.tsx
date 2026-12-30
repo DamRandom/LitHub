@@ -96,13 +96,14 @@ export default function Navbar() {
         <div className="w-full flex justify-between items-center py-2.5 h-16 shrink-0">
           <Link
             href={isAuthenticated || isGuest ? '/dashboard' : '/'}
-            className="w-24 h-8 relative mr-6 flex-shrink-0 transition-transform hover:scale-[1.02] active:scale-[0.98]"
+            className="h-9 w-[108px] relative mr-6 flex-shrink-0 transition-transform hover:scale-[1.02] active:scale-[0.98]"
           >
             <Image
-              src="/logo/lithub.png"
-              alt="LitHub Logo"
+              src="/images/logo-horizontal.png"
+              alt="LitHub"
               fill
-              style={{ objectFit: 'contain' }}
+              sizes="108px"
+              className="object-contain"
               priority
             />
           </Link>

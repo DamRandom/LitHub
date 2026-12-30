@@ -21,7 +21,7 @@ export async function GET() {
     }
 
     const books = await prisma.book.findMany({
-      where: { usuario: user.usuario },
+      where: { usuario: user.usuario, deletedAt: null },
       orderBy: { createdAt: 'desc' },
     })
 

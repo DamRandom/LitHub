@@ -36,11 +36,12 @@ export default function LoginPage() {
           className="flex justify-center mb-8"
         >
           <Image
-            src="/logo/logo.png"
-            alt="Logo"
-            width={158}
-            height={48}
-            className="h-12"
+            src="/images/logo-vertical.png"
+            alt="LitHub"
+            width={112}
+            height={112}
+            className="w-28 h-28 object-contain"
+            priority
           />
         </motion.div>
 

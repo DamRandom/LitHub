@@ -5,8 +5,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
   BookOpen,
   AlertCircle,
   Trash2,
@@ -18,7 +16,7 @@ import { useAuth } from '@/lib/auth-context'
 import { useApp } from '@/lib/context'
 import type { Book } from '@/lib/store'
 import { combineLoadingFlags, resolveAsyncViewState } from '@/lib/ui-state'
-import { formatLocalDateKey, parseLocalDateKey, shiftLocalDateKey } from '@/lib/reading-streak'
+import { formatLocalDateKey, parseLocalDateKey } from '@/lib/reading-streak'
 import { computeDailyStats, formatReadingDuration } from '@/lib/statistics'
 import { useReadingGoalsAndPlans } from '@/lib/use-reading-goals'
 
@@ -35,7 +33,6 @@ export default function DailyStatisticsPage() {
   const router = useRouter()
 
   const todayKey = useMemo(() => formatLocalDateKey(new Date()), [])
-  const [dateKey, setDateKey] = useState<string>(todayKey)
   const [selectedBook, setSelectedBook] = useState<Book | null>(null)
   const [editingGoal, setEditingGoal] = useState(false)
   const [goalInput, setGoalInput] = useState('')
@@ -49,8 +46,8 @@ export default function DailyStatisticsPage() {
   }, [isAuthenticated, isGuest, isLoading, router])
 
   const stats = useMemo(
-    () => computeDailyStats(data.books, data.sessions, dateKey, dailyGoal),
-    [data.books, data.sessions, dateKey, dailyGoal]
+    () => computeDailyStats(data.books, data.sessions, todayKey, dailyGoal),
+    [data.books, data.sessions, todayKey, dailyGoal]
   )
 
   const handleSaveDailyGoal = async (e: React.FormEvent) => {
@@ -97,10 +94,9 @@ export default function DailyStatisticsPage() {
     itemCount: 1,
   })
 
-  const isToday = dateKey === todayKey
   const formattedDate = (() => {
-    const dt = parseLocalDateKey(dateKey)
-    if (!dt) return dateKey
+    const dt = parseLocalDateKey(todayKey)
+    if (!dt) return todayKey
     return dt.toLocaleDateString('en-US', {
       weekday: 'long',
       month: 'long',
@@ -129,53 +125,13 @@ export default function DailyStatisticsPage() {
               <span>Statistics</span>
             </Link>
 
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
-                  Daily Statistics
-                </h1>
-                <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1">
-                  {formattedDate}
-                </p>
-              </div>
-
-              {/* Date Navigation Controls */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDateKey((d) => shiftLocalDateKey(d, -1))}
-                  aria-label="Previous day"
-                  className="w-10 h-10 rounded-xl bg-[#F4EFEA]/80 md:bg-white border border-[#EAE4DE] flex items-center justify-center text-[#38312B] cursor-pointer"
-                >
-                  <ChevronLeft size={17} />
-                </button>
-                <input
-                  type="date"
-                  value={dateKey}
-                  max={todayKey}
-                  aria-label="Select date"
-                  onChange={(e) => e.target.value && setDateKey(e.target.value)}
-                  className="min-h-[40px] px-3 rounded-xl bg-[#F4EFEA]/80 md:bg-white border border-[#EAE4DE] text-xs font-medium text-[#38312B]"
-                />
-                <button
-                  type="button"
-                  disabled={isToday}
-                  onClick={() => setDateKey((d) => shiftLocalDateKey(d, 1))}
-                  aria-label="Next day"
-                  className="w-10 h-10 rounded-xl bg-[#F4EFEA]/80 md:bg-white border border-[#EAE4DE] disabled:opacity-35 flex items-center justify-center text-[#38312B] cursor-pointer"
-                >
-                  <ChevronRight size={17} />
-                </button>
-                {!isToday && (
-                  <button
-                    type="button"
-                    onClick={() => setDateKey(todayKey)}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#38312B] text-[#FBF9F7] text-xs font-medium cursor-pointer"
-                  >
-                    Today
-                  </button>
-                )}
-              </div>
+            <div>
+              <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
+                Daily Statistics
+              </h1>
+              <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1">
+                {formattedDate}
+              </p>
             </div>
           </header>
 
@@ -310,17 +266,16 @@ export default function DailyStatisticsPage() {
               </section>
 
               {/* Daily Summary Metrics */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
-                  { label: 'Pages Read', value: String(stats.pagesRead) },
+                  { label: 'Pages Read', value: stats.pagesRead.toLocaleString('en-US') },
                   { label: 'Reading Time', value: formatReadingDuration(stats.totalSeconds) },
                   { label: 'Books Involved', value: String(stats.booksInvolved.length) },
                   { label: 'Sessions', value: String(stats.sessions.length) },
-                  { label: 'Finished', value: String(stats.finishedBooks.length) },
                 ].map((m) => (
                   <div
                     key={m.label}
-                    className="bg-[#FFFFFF] rounded-xl border border-[#EAE4DE] p-3.5 text-center"
+                    className="bg-[#FFFFFF] rounded-xl border border-[#EAE4DE] p-3.5 flex flex-col items-center justify-center text-center"
                   >
                     <p className="font-serif text-[24px] font-semibold text-[#38312B] tabular-nums leading-tight">
                       {m.value}

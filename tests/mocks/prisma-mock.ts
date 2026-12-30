@@ -98,6 +98,8 @@ export const prisma = {
         bio: '',
         avatar: '',
         tokenVersion: 0,
+        dataEpoch: 1,
+        syncSeq: 0,
         createdAt: now,
         updatedAt: now,
         ...data,
@@ -124,7 +126,16 @@ export const prisma = {
     },
     async create({ data }: { data: Row }) {
       const now = new Date()
-      const row: Row = { id: cuid(), description: '', createdAt: now, updatedAt: now, ...data }
+      const row: Row = {
+        id: cuid(),
+        description: '',
+        version: 1,
+        serverSeq: 0,
+        deletedAt: null,
+        createdAt: now,
+        updatedAt: now,
+        ...data,
+      }
       db.collections.push(row)
       return { ...row }
     },
@@ -190,6 +201,9 @@ export const prisma = {
         status: 'unread',
         coverImage: '',
         fileUrl: '',
+        fileSha256: null,
+        fileSizeBytes: null,
+        defaultBookKey: null,
         dateStarted: null,
         dateFinished: null,
         rating: 0,
@@ -201,6 +215,9 @@ export const prisma = {
         publisher: '',
         lastCfi: null,
         lastOpenedAt: null,
+        version: 1,
+        serverSeq: 0,
+        deletedAt: null,
         createdAt: now,
         updatedAt: now,
         ...data,

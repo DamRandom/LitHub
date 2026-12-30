@@ -25,7 +25,7 @@ export async function GET(
 
     const { id } = await params
     const book = await prisma.book.findFirst({
-      where: { id, usuario: user.usuario },
+      where: { id, usuario: user.usuario, deletedAt: null },
       include: {
         quotes: { where: { usuario: user.usuario }, orderBy: { createdAt: 'desc' } },
         notes: { where: { usuario: user.usuario }, orderBy: { createdAt: 'desc' } },
@@ -68,7 +68,7 @@ export async function PUT(
 
     // Verify ownership of the book
     const existing = await prisma.book.findFirst({
-      where: { id, usuario: user.usuario },
+      where: { id, usuario: user.usuario, deletedAt: null },
     })
 
     if (!existing) {
@@ -273,22 +273,34 @@ export async function DELETE(
 
     const { id } = await params
     const existing = await prisma.book.findFirst({
-      where: { id, usuario: user.usuario },
+      where: { id, usuario: user.usuario, deletedAt: null },
     })
 
     if (!existing) {
       return NextResponse.json({ success: false, message: 'Book not found.' }, { status: 404 })
     }
 
-    await prisma.book.delete({
-      where: { id },
-    })
+    if (existing.defaultBookKey) {
+      // Soft-delete personal record for default catalog book so voluntary deletion
+      // is respected across devices and the permanent server EPUB is never touched.
+      await prisma.book.update({
+        where: { id },
+        data: {
+          deletedAt: new Date(),
+          version: (existing.version ?? 1) + 1,
+        },
+      })
+    } else {
+      await prisma.book.delete({
+        where: { id },
+      })
 
-    // Clean up private stored files owned by this user (never deletes shared legacy sample files)
-    await Promise.all([
-      deleteOwnedPrivateFile(existing.fileUrl, user.usuario),
-      deleteOwnedPrivateFile(existing.coverImage, user.usuario),
-    ])
+      // Clean up private stored files owned by this user (never deletes shared default files)
+      await Promise.all([
+        deleteOwnedPrivateFile(existing.fileUrl, user.usuario),
+        deleteOwnedPrivateFile(existing.coverImage, user.usuario),
+      ])
+    }
 
     return NextResponse.json({ success: true, message: 'Book deleted successfully.' })
   } catch (error) {

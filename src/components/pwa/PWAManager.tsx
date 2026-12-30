@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
-import { Download, RefreshCw, Share, PlusSquare, X } from 'lucide-react'
+import Image from 'next/image'
+import { RefreshCw, Share, PlusSquare, X } from 'lucide-react'
 import { useApp } from '@/lib/context'
 
 interface BeforeInstallPromptEvent extends Event {
@@ -186,11 +187,15 @@ export default function PWAManager() {
       {/* Android / Desktop Install Prompt */}
       {showAndroidInstall && (
         <div className="fixed bottom-[76px] md:bottom-4 left-4 right-4 md:right-auto z-[60] max-w-sm bg-white/95 backdrop-blur-xl text-neutral-900 rounded-2xl p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] border border-neutral-200/80 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center flex-shrink-0">
-            <Download size={16} />
-          </div>
+          <Image
+            src="/icons/icon-192.png"
+            alt="LitHub"
+            width={36}
+            height={36}
+            className="w-9 h-9 rounded-xl flex-shrink-0 object-contain"
+          />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-neutral-900 leading-tight">Install Lithub</p>
+            <p className="text-xs font-bold text-neutral-900 leading-tight">Install LitHub</p>
             <p className="text-[11px] text-neutral-500 mt-0.5">Use it as a standalone app.</p>
           </div>
           <button
@@ -214,12 +219,16 @@ export default function PWAManager() {
       {/* iOS Safari Install Prompt Trigger */}
       {showIosInstall && !iosModalOpen && (
         <div className="fixed bottom-[76px] md:bottom-4 left-4 right-4 md:right-auto z-[60] max-w-sm bg-white/95 backdrop-blur-xl text-neutral-900 rounded-2xl p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] border border-neutral-200/80 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center flex-shrink-0">
-            <Share size={15} />
-          </div>
+          <Image
+            src="/icons/icon-192.png"
+            alt="LitHub"
+            width={36}
+            height={36}
+            className="w-9 h-9 rounded-xl flex-shrink-0 object-contain"
+          />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-neutral-900 leading-tight">Install on iOS</p>
-            <p className="text-[11px] text-neutral-500 mt-0.5">Add Lithub to your home screen.</p>
+            <p className="text-[11px] text-neutral-500 mt-0.5">Add LitHub to your home screen.</p>
           </div>
           <button
             type="button"

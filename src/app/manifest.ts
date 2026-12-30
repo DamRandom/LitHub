@@ -3,16 +3,16 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Lithub',
-    short_name: 'Lithub',
+    name: 'LitHub',
+    short_name: 'LitHub',
     description: 'Personal library and digital book reader.',
     start_url: '/',
     scope: '/',
     display: 'standalone',
     display_override: ['standalone', 'minimal-ui'],
     orientation: 'portrait',
-    background_color: '#ffffff',
-    theme_color: '#14171a',
+    background_color: '#fdf8f7',
+    theme_color: '#38312b',
     icons: [
       {
         src: '/icons/icon-192.png',

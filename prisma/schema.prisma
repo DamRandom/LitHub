@@ -19,106 +19,154 @@ model User {
   bio           String?           @default("")
   avatar        String?           @default("")
   tokenVersion  Int               @default(0)
+  dataEpoch     Int               @default(1)
+  syncSeq       Int               @default(0)
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
 
-  collections   Collection[]
-  books         Book[]
-  quotes        Quote[]
-  notes         Note[]
-  sessions      ReadingSession[]
-  loans         LoanRecord[]
-  readingGoals  ReadingGoal[]
-  plannedBooks  MonthlyPlannedBook[]
+  collections        Collection[]
+  books              Book[]
+  quotes             Quote[]
+  notes              Note[]
+  highlights         Highlight[]
+  sessions           ReadingSession[]
+  loans              LoanRecord[]
+  readingGoals       ReadingGoal[]
+  plannedBooks       MonthlyPlannedBook[]
+  preferences        UserPreferences?
+  idempotencyRecords IdempotencyRecord[]
 }
 
 model Collection {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   name        String
-  description String?  @default("")
+  description String?   @default("")
   usuario     String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  version     Int       @default(1)
+  serverSeq   Int       @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  user        User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  user        User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
   books       Book[]
 
   @@index([usuario])
+  @@index([usuario, serverSeq])
 }
 
 model Book {
-  id           String            @id @default(cuid())
-  title        String
-  author       String
-  sagaId       String?
-  pages        Int               @default(0)
-  format       String            @default("physical")
-  description  String?           @default("")
+  id             String            @id @default(cuid())
+  title          String
+  author         String
+  sagaId         String?
+  pages          Int               @default(0)
+  format         String            @default("physical")
+  description    String?           @default("")
   // Reading state (per-user)
-  status       String            @default("unread")  // unread, reading, finished, paused, abandoned
-  coverImage   String?           @default("")
-  fileUrl      String?           @default("")
-  dateStarted  String?
-  dateFinished String?
-  rating       Int?              @default(0)
-  language     String            @default("es")
-  tags         String            @default("[]")      // JSON stringified array of tags
-  favorite     Boolean           @default(false)
-  progress     Int               @default(0)
-  isbn         String?           @default("")
-  publisher    String?           @default("")
-  lastCfi      String?
-  lastOpenedAt DateTime?
-  usuario      String
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  status         String            @default("unread")  // unread, reading, finished, paused, abandoned
+  coverImage     String?           @default("")
+  fileUrl        String?           @default("")
+  fileSha256     String?
+  fileSizeBytes  Int?
+  defaultBookKey String?
+  dateStarted    String?
+  dateFinished   String?
+  rating         Int?              @default(0)
+  language       String            @default("es")
+  tags           String            @default("[]")      // JSON stringified array of tags
+  favorite       Boolean           @default(false)
+  progress       Int               @default(0)
+  isbn           String?           @default("")
+  publisher      String?           @default("")
+  lastCfi        String?
+  lastOpenedAt   DateTime?
+  usuario        String
+  version        Int               @default(1)
+  serverSeq      Int               @default(0)
+  deletedAt      DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
 
-  user         User              @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
-  collection   Collection?       @relation(fields: [sagaId], references: [id], onDelete: SetNull)
-  quotes       Quote[]
-  notes        Note[]
-  sessions     ReadingSession[]
-  loans        LoanRecord[]
-  plannedIn    MonthlyPlannedBook[]
+  user           User              @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  collection     Collection?       @relation(fields: [sagaId], references: [id], onDelete: SetNull)
+  quotes         Quote[]
+  notes          Note[]
+  highlights     Highlight[]
+  sessions       ReadingSession[]
+  loans          LoanRecord[]
+  plannedIn      MonthlyPlannedBook[]
 
+  @@unique([usuario, defaultBookKey])
   @@index([usuario])
   @@index([status])
   @@index([usuario, status])
+  @@index([usuario, serverSeq])
   @@index([sagaId])
 }
 
 model Quote {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   bookId    String
   text      String
   page      Int?
-  favorite  Boolean  @default(false)
-  imageUrl  String?  @default("")
-  readCount Int      @default(0)
+  favorite  Boolean   @default(false)
+  imageUrl  String?   @default("")
+  readCount Int       @default(0)
   usuario   String
-  createdAt DateTime @default(now())
+  version   Int       @default(1)
+  serverSeq Int       @default(0)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
 
-  user      User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
-  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book      Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@index([usuario])
+  @@index([usuario, serverSeq])
   @@index([bookId])
 }
 
 model Note {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   bookId    String
   content   String
   page      Int?
   chapter   String?
   usuario   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  version   Int       @default(1)
+  serverSeq Int       @default(0)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now()) @updatedAt
 
-  user      User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
-  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book      Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@index([usuario])
+  @@index([usuario, serverSeq])
+  @@index([bookId])
+}
+
+model Highlight {
+  id        String    @id @default(cuid())
+  bookId    String
+  usuario   String
+  cfiRange  String
+  text      String
+  color     String    @default("amber")
+  note      String?   @default("")
+  version   Int       @default(1)
+  serverSeq Int       @default(0)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user      User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book      Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([usuario])
+  @@index([usuario, serverSeq])
   @@index([bookId])
 }
 
@@ -132,6 +180,9 @@ model ReadingSession {
   startedAt       DateTime?
   endedAt         DateTime?
   usuario         String
+  version         Int       @default(1)
+  serverSeq       Int       @default(0)
+  deletedAt       DateTime?
   createdAt       DateTime  @default(now())
 
   user            User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
@@ -140,55 +191,98 @@ model ReadingSession {
   @@index([usuario])
   @@index([bookId])
   @@index([usuario, date])
+  @@index([usuario, serverSeq])
 }
 
 model LoanRecord {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   bookId       String
   borrowerName String
   loanDate     String
   dueDate      String?
   returnedAt   String?
-  status       String   @default("on_loan") // "on_loan" | "returned"
-  notes        String?  @default("")
+  status       String    @default("on_loan") // "on_loan" | "returned"
+  notes        String?   @default("")
   usuario      String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  version      Int       @default(1)
+  serverSeq    Int       @default(0)
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  user         User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
-  book         Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user         User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book         Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@index([usuario])
   @@index([bookId])
   @@index([usuario, status])
+  @@index([usuario, serverSeq])
 }
 
 model ReadingGoal {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   usuario     String
-  scope       String   // "daily" | "monthly"
-  periodKey   String   @default("default") // "default" for daily, "YYYY-MM" for monthly
+  scope       String    // "daily" | "monthly"
+  periodKey   String    @default("default") // "default" for daily, "YYYY-MM" for monthly
   targetPages Int?
   targetBooks Int?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  version     Int       @default(1)
+  serverSeq   Int       @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  user        User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  user        User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
 
   @@unique([usuario, scope, periodKey])
   @@index([usuario, scope])
+  @@index([usuario, serverSeq])
 }
 
 model MonthlyPlannedBook {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   usuario   String
   bookId    String
-  monthKey  String   // "YYYY-MM"
-  createdAt DateTime @default(now())
+  monthKey  String    // "YYYY-MM"
+  version   Int       @default(1)
+  serverSeq Int       @default(0)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
 
-  user      User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
-  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book      Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@unique([usuario, bookId, monthKey])
   @@index([usuario, monthKey])
+  @@index([usuario, serverSeq])
+}
+
+model UserPreferences {
+  usuario        String   @id
+  theme          String   @default("light")
+  fontSize       Int      @default(100)
+  fontFamily     String   @default("serif")
+  lineHeight     Float    @default(1.7)
+  margins        String   @default("normal")
+  ttsRate        Float    @default(1.0)
+  ttsAutoAdvance Boolean  @default(true)
+  version        Int      @default(1)
+  serverSeq      Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  user           User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+}
+
+model IdempotencyRecord {
+  id             String   @id @default(cuid())
+  usuario        String
+  idempotencyKey String
+  endpoint       String
+  responseJson   String
+  createdAt      DateTime @default(now())
+
+  user           User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+
+  @@unique([usuario, idempotencyKey])
+  @@index([createdAt])
 }
