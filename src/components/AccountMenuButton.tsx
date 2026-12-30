@@ -110,7 +110,7 @@ export default function AccountMenuButton({ buttonClassName = '' }: AccountMenuB
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={{ duration: 0.14, ease: 'easeOut' }}
-            className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] shadow-[0_12px_32px_-8px_rgba(56,49,43,0.14)] overflow-hidden z-50"
+            className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface-lg overflow-hidden z-50"
           >
             {isAuthenticated && currentUser ? (
               <>

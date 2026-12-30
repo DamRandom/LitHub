@@ -320,7 +320,7 @@ export default function AddBookModal({ open, onClose }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-book-modal-title"
-            className={`bg-[#FAF8F5] border rounded-2xl shadow-[0_14px_36px_rgba(56,49,43,0.12)] max-w-[440px] sm:max-w-lg w-full p-5 sm:p-7 max-h-[88dvh] flex flex-col overflow-hidden relative transition-colors ${
+            className={`bg-[#FAF8F5] border rounded-2xl lithub-surface-lg max-w-[440px] sm:max-w-lg w-full p-5 sm:p-7 max-h-[88dvh] flex flex-col overflow-hidden relative transition-colors ${
               isDragging ? 'border-[#38312B] bg-[#F3EFE8]' : 'border-[#EAE4DE]'
             }`}
             onClick={(e) => e.stopPropagation()}

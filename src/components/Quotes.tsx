@@ -350,7 +350,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                   </div>
 
                   {isEditing ? (
-                    <div className="space-y-3 bg-[#FFFFFF] border border-[#EAE4DE] rounded-2xl p-4">
+                    <div className="space-y-3 bg-[#FFFFFF] border border-[#EAE4DE] lithub-surface-sm rounded-2xl p-4">
                       {editError && (
                         <p className="text-xs text-[#8A2C2C] bg-[#FDF2F2] border border-[#F5D0D0] rounded-xl px-3 py-2">
                           {editError}
@@ -521,7 +521,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           {isMenuOpen && (
                             <div
                               role="menu"
-                              className="absolute right-0 bottom-full mb-1.5 w-48 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 rounded-2xl shadow-[0_12px_30px_rgba(56,49,43,0.12)] p-1.5 z-40 animate-fadeIn"
+                              className="absolute right-0 bottom-full mb-1.5 w-48 bg-[#FFFFFF] border border-[#EAE4DE] rounded-2xl lithub-surface-lg p-1.5 z-40 animate-fadeIn"
                             >
                               <button
                                 type="button"

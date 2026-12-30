@@ -285,7 +285,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
-          className="bg-[#FBF9F7] md:bg-white/95 md:backdrop-blur-2xl rounded-2xl sm:rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.28)] border border-[#EAE4DE] md:border-neutral-200/90 max-w-2xl w-full max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden md:ring-1 md:ring-black/5"
+          className="bg-[#FBF9F7] md:bg-[#FFFFFF] rounded-2xl sm:rounded-3xl lithub-surface-lg border border-[#EAE4DE] max-w-2xl w-full max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {isEditing ? (

@@ -20,7 +20,7 @@ export default function PausedAndAbandonedCards() {
         {/* Paused Books */}
         <Link
           href="/paused"
-          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3 active:bg-[#FAF8F5] hover:border-[#D8CFC6] transition-colors group min-w-0"
+          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface-sm lithub-surface-sm-interactive px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3 active:bg-[#FAF8F5] hover:border-[#D8CFC6] group min-w-0"
         >
           <div className="flex flex-col gap-2 min-w-0">
             <PauseCircle
@@ -43,7 +43,7 @@ export default function PausedAndAbandonedCards() {
         {/* Gave Up */}
         <Link
           href="/abandoned"
-          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3 active:bg-[#FAF8F5] hover:border-[#D8CFC6] transition-colors group min-w-0"
+          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface-sm lithub-surface-sm-interactive px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3 active:bg-[#FAF8F5] hover:border-[#D8CFC6] group min-w-0"
         >
           <div className="flex flex-col gap-2 min-w-0">
             <Flag

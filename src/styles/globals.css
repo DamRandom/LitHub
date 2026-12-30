@@ -7,6 +7,12 @@
   --card-bg: #ffffff;
   --card-border: rgba(0, 0, 0, 0.07);
   --card-ring: rgba(0, 0, 0, 0.03);
+
+  /* Global elevation tokens — subtle, warm espresso-tinted diffused shadows */
+  --shadow-elevation-sm: 0 2px 8px -2px rgba(56, 49, 43, 0.06), 0 1px 2px rgba(56, 49, 43, 0.03);
+  --shadow-elevation-md: 0 6px 20px -6px rgba(56, 49, 43, 0.09), 0 2px 6px -2px rgba(56, 49, 43, 0.04);
+  --shadow-elevation-md-hover: 0 10px 26px -6px rgba(56, 49, 43, 0.13), 0 3px 8px -2px rgba(56, 49, 43, 0.05);
+  --shadow-elevation-lg: 0 18px 42px -12px rgba(56, 49, 43, 0.18), 0 4px 12px -4px rgba(56, 49, 43, 0.06);
 }
 
 /* Theme setup */
@@ -53,23 +59,40 @@ body {
   background-size: 100% 100%;
 }
 
-/* Clean white cards with crisp borders and depth shadows */
+/* Global card elevation tiers */
+.lithub-surface-sm {
+  box-shadow: var(--shadow-elevation-sm);
+  transition: box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.lithub-surface-sm-interactive:hover {
+  box-shadow: var(--shadow-elevation-md);
+}
+
+.lithub-surface {
+  box-shadow: var(--shadow-elevation-md);
+  transition: box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.lithub-surface-interactive:hover {
+  box-shadow: var(--shadow-elevation-md-hover);
+}
+
+.lithub-surface-lg {
+  box-shadow: var(--shadow-elevation-lg);
+}
+
+/* Clean white cards with crisp borders and unified elevation */
 .lithub-card {
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.07);
-  box-shadow: 
-    0 1px 3px rgba(0, 0, 0, 0.04),
-    0 8px 24px -6px rgba(0, 0, 0, 0.06),
-    0 1px 0 rgba(255, 255, 255, 1) inset;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid #EAE4DE;
+  box-shadow: var(--shadow-elevation-md);
+  transition: box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .lithub-card:hover {
-  box-shadow: 
-    0 2px 4px rgba(0, 0, 0, 0.04),
-    0 16px 40px -8px rgba(0, 0, 0, 0.09),
-    0 1px 0 rgba(255, 255, 255, 1) inset;
-  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-elevation-md-hover);
+  border-color: #DDD5CC;
 }
 
 /* Realistic tactile book cover presentation */
@@ -217,6 +240,6 @@ body {
   .lithub-card {
     background: #FFFFFF;
     border: 1px solid #EAE4DE;
-    box-shadow: 0 2px 12px rgba(56, 49, 43, 0.04);
+    box-shadow: var(--shadow-elevation-md);
   }
 }

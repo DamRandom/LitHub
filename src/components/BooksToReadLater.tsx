@@ -125,7 +125,7 @@ export default function BooksToReadLater() {
                   {pendingBooks.slice(0, 4).map((book) => (
                     <div
                       key={book.id}
-                      className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-2.5 shadow-[0_2px_10px_rgba(56,49,43,0.03)] flex flex-col justify-between gap-2.5"
+                      className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-2.5 lithub-surface-sm flex flex-col justify-between gap-2.5"
                     >
                       <button
                         type="button"
@@ -263,7 +263,7 @@ export default function BooksToReadLater() {
                 initial={{ opacity: 0, scale: 0.97, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
-                className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-neutral-200/90 max-w-5xl w-full max-h-[90dvh] p-4 sm:p-7 relative overflow-hidden flex flex-col"
+                className="bg-[#FFFFFF] rounded-2xl sm:rounded-3xl lithub-surface-lg border border-[#EAE4DE] max-w-5xl w-full max-h-[90dvh] p-4 sm:p-7 relative overflow-hidden flex flex-col"
                 onClick={(e) => e.stopPropagation()}
               >
                 <button

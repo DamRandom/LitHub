@@ -401,7 +401,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
               <div
                 role="menu"
                 aria-label="Sort options"
-                className="absolute right-0 top-full mt-2 w-56 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200/90 rounded-2xl shadow-[0_12px_32px_rgba(56,49,43,0.12)] p-2 z-40 animate-fadeIn"
+                className="absolute right-0 top-full mt-2 w-56 bg-[#FFFFFF] border border-[#EAE4DE] rounded-2xl lithub-surface-lg p-2 z-40 animate-fadeIn"
               >
                 <div className="px-2.5 pt-1 pb-1.5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A49A91] md:text-neutral-400">
@@ -582,7 +582,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
                 <button
                   type="button"
                   onClick={() => handleOpenCollection(col)}
-                  className="w-full text-left py-4 md:p-4 bg-transparent md:bg-white md:hover:bg-neutral-50 md:rounded-2xl md:border md:border-neutral-200/80 md:shadow-2xs md:hover:shadow-sm transition-all duration-150 flex items-center gap-4 cursor-pointer active:opacity-80 group"
+                  className="w-full text-left py-4 md:p-4 bg-transparent md:bg-[#FFFFFF] md:hover:bg-[#FAF8F5] md:rounded-2xl md:border md:border-[#EAE4DE] md:lithub-surface-sm md:lithub-surface-sm-interactive flex items-center gap-4 cursor-pointer active:opacity-80 group"
                 >
                   {/* Representative Cover (consistent 2:3 ratio) */}
                   <div className="relative w-14 h-[84px] md:w-16 md:h-24 rounded-md overflow-hidden shrink-0 bg-[#F6F2EE] md:bg-neutral-100 shadow-[0_3px_10px_rgba(56,49,43,0.12)] md:shadow-sm">

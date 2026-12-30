@@ -150,7 +150,7 @@ export default function DailyStatisticsPage() {
           ) : (
             <>
               {/* Daily Goal Circular Progress Card */}
-              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-4 sm:p-5">
+              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
@@ -275,7 +275,7 @@ export default function DailyStatisticsPage() {
                 ].map((m) => (
                   <div
                     key={m.label}
-                    className="bg-[#FFFFFF] rounded-xl border border-[#EAE4DE] p-3.5 flex flex-col items-center justify-center text-center"
+                    className="bg-[#FFFFFF] rounded-xl border border-[#EAE4DE] lithub-surface-sm p-3.5 flex flex-col items-center justify-center text-center"
                   >
                     <p className="font-serif text-[24px] font-semibold text-[#38312B] tabular-nums leading-tight">
                       {m.value}
@@ -294,7 +294,7 @@ export default function DailyStatisticsPage() {
                 </h2>
 
                 {stats.sessions.length === 0 ? (
-                  <div className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] py-10 px-4 text-center">
+                  <div className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface py-10 px-4 text-center">
                     <BookOpen size={22} className="text-[#A49A91] mx-auto mb-2 stroke-[1.6]" />
                     <p className="font-serif text-[16px] font-semibold text-[#38312B]">
                       No reading recorded on this day
@@ -304,7 +304,7 @@ export default function DailyStatisticsPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#EAE4DE] bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] px-4">
+                  <div className="divide-y divide-[#EAE4DE] bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface px-4">
                     {stats.sessions.map((session) => {
                       const book = data.books.find((b) => b.id === session.bookId)
                       const timeStamp = session.endedAt || session.startedAt

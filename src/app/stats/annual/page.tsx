@@ -153,7 +153,7 @@ export default function AnnualStatisticsPage() {
                     value: stats.mostActiveMonth ? stats.mostActiveMonth.name.slice(0, 3) : '—',
                   },
                 ].map((m) => (
-                  <div key={m.label} className="bg-[#FFFFFF] rounded-xl border border-[#EAE4DE] p-3.5 text-center">
+                  <div key={m.label} className="bg-[#FFFFFF] rounded-xl border border-[#EAE4DE] lithub-surface-sm p-3.5 text-center">
                     <p className="font-serif text-[22px] font-semibold text-[#38312B] tabular-nums leading-tight">
                       {m.value}
                     </p>
@@ -165,7 +165,7 @@ export default function AnnualStatisticsPage() {
               </div>
 
               {/* Primary Annual Chart: Books Finished per Month */}
-              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-4 sm:p-5 space-y-3">
+              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5 space-y-3">
                 <div>
                   <h2 className="font-serif text-[18px] font-semibold text-[#38312B]">
                     Books Finished by Month
@@ -189,7 +189,7 @@ export default function AnnualStatisticsPage() {
               </section>
 
               {/* Secondary Chart: Pages / Reading Time per Month */}
-              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-4 sm:p-5 space-y-3">
+              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="font-serif text-[18px] font-semibold text-[#38312B]">
@@ -244,7 +244,7 @@ export default function AnnualStatisticsPage() {
 
               {/* Year-over-Year Comparison (ONLY when previous year has real data) */}
               {stats.comparison && (
-                <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-4 sm:p-5 space-y-3">
+                <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5 space-y-3">
                   <h2 className="font-serif text-[18px] font-semibold text-[#38312B]">
                     Compared to {stats.comparison.previousYear}
                   </h2>
@@ -288,14 +288,14 @@ export default function AnnualStatisticsPage() {
                 </h2>
 
                 {stats.finishedBooks.length === 0 ? (
-                  <div className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] py-10 px-4 text-center">
+                  <div className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface py-10 px-4 text-center">
                     <BookOpen size={22} className="text-[#A49A91] mx-auto mb-2 stroke-[1.6]" />
                     <p className="font-serif text-[16px] font-semibold text-[#38312B]">
                       No finished books recorded in {year}
                     </p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#EAE4DE] bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] px-4">
+                  <div className="divide-y divide-[#EAE4DE] bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface px-4">
                     {stats.finishedBooks.map((book) => {
                       const finDate = getBookFinishedLocalDateKey(book)
                       return (

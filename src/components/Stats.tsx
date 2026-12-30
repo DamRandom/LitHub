@@ -157,7 +157,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
 
       {/* 4 Primary KPIs for selected year */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center justify-center text-center">
+        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] lithub-surface-sm flex flex-col items-center justify-center text-center">
           <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-1 tabular-nums leading-tight">
             {annual.totalBooksFinished}
           </p>
@@ -166,7 +166,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
           </p>
         </div>
 
-        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center justify-center text-center">
+        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] lithub-surface-sm flex flex-col items-center justify-center text-center">
           <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-1 tabular-nums leading-tight">
             {annual.totalPages}
           </p>
@@ -175,7 +175,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
           </p>
         </div>
 
-        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center justify-center text-center">
+        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] lithub-surface-sm flex flex-col items-center justify-center text-center">
           <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-1 tabular-nums leading-tight">
             {formatReadingDuration(annual.totalSeconds)}
           </p>
@@ -184,7 +184,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
           </p>
         </div>
 
-        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs flex flex-col items-center justify-center text-center">
+        <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] lithub-surface-sm flex flex-col items-center justify-center text-center">
           <p className="font-serif md:font-sans text-2xl sm:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight mb-1 tabular-nums leading-tight">
             {annual.activeMonths}
           </p>
@@ -199,7 +199,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
         {/* 1. Book Calendar — Real mini monthly grid preview */}
         <Link
           href="/stats/calendar"
-          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] md:border-neutral-200/80 p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-[#D8CFC6] md:hover:border-neutral-300 active:bg-[#FAF8F5] transition-colors group"
+          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface lithub-surface-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-[#D8CFC6] active:bg-[#FAF8F5] group"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -247,7 +247,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
         {/* 2. Daily Statistics */}
         <Link
           href="/stats/daily"
-          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] md:border-neutral-200/80 p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-[#D8CFC6] md:hover:border-neutral-300 active:bg-[#FAF8F5] transition-colors group"
+          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface lithub-surface-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-[#D8CFC6] active:bg-[#FAF8F5] group"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -288,7 +288,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
         {/* 3. Monthly Statistics */}
         <Link
           href="/stats/monthly"
-          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] md:border-neutral-200/80 p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-[#D8CFC6] md:hover:border-neutral-300 active:bg-[#FAF8F5] transition-colors group"
+          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface lithub-surface-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-[#D8CFC6] active:bg-[#FAF8F5] group"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -335,7 +335,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
         {/* 4. Annual Statistics */}
         <Link
           href="/stats/annual"
-          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] md:border-neutral-200/80 p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-[#D8CFC6] md:hover:border-neutral-300 active:bg-[#FAF8F5] transition-colors group"
+          className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface lithub-surface-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-[#D8CFC6] active:bg-[#FAF8F5] group"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -366,7 +366,7 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
       </div>
 
       {/* Preserved Monthly Reading Time Chart */}
-      <div className="bg-[#FFFFFF] rounded-xl md:rounded-3xl p-4 md:p-7 border border-[#EAE4DE] md:border-neutral-200/80 md:shadow-2xs space-y-4">
+      <div className="bg-[#FFFFFF] rounded-xl md:rounded-3xl p-4 md:p-7 border border-[#EAE4DE] lithub-surface space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-serif md:font-sans text-[17px] md:text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">

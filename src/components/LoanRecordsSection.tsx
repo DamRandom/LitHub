@@ -185,7 +185,7 @@ export default function LoanRecordsSection() {
     <>
       <section
         aria-labelledby="loan-records-heading"
-        className="bg-[#FFFFFF] md:lithub-card rounded-2xl border border-[#EAE4DE] md:border-neutral-200/80 p-4 sm:p-5 flex flex-col justify-between gap-3.5"
+        className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5 flex flex-col justify-between gap-3.5"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -329,7 +329,7 @@ export default function LoanRecordsSection() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 8 }}
               transition={{ duration: 0.2 }}
-              className="bg-[#FAF8F5] border border-[#EAE4DE] rounded-2xl max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden shadow-[0_16px_40px_rgba(56,49,43,0.16)]"
+              className="bg-[#FAF8F5] border border-[#EAE4DE] rounded-2xl max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden lithub-surface-lg"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-5 py-4 border-b border-[#EAE4DE] bg-[#FFFFFF] flex items-center justify-between gap-3 shrink-0">
@@ -510,7 +510,7 @@ export default function LoanRecordsSection() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 8 }}
               transition={{ duration: 0.2 }}
-              className="bg-[#FAF8F5] border border-[#EAE4DE] rounded-2xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-[0_16px_40px_rgba(56,49,43,0.16)]"
+              className="bg-[#FAF8F5] border border-[#EAE4DE] rounded-2xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden lithub-surface-lg"
               onClick={(e) => e.stopPropagation()}
             >
               <form onSubmit={handleSubmitForm} className="flex flex-col flex-1 min-h-0">

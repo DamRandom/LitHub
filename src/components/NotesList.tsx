@@ -72,7 +72,7 @@ export default function NotesList({ bookId }: Props) {
       ) : (
         <div className="space-y-3">
           {notes.map((note) => (
-            <div key={note.id} className="group bg-white border border-gray-100 rounded-xl p-4 shadow-sm hover:shadow-md transition">
+            <div key={note.id} className="group bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl p-4 lithub-surface-sm lithub-surface-sm-interactive">
               {editId === note.id ? (
                 <div className="space-y-2">
                   <textarea

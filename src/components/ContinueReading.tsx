@@ -45,7 +45,7 @@ export default function ContinueReading() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
-              className="md:hidden w-full bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] shadow-[0_2px_12px_rgba(56,49,43,0.04)] p-5 flex flex-col items-center overflow-hidden"
+              className="md:hidden w-full bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-5 flex flex-col items-center overflow-hidden"
             >
               {/* 1. Centered Cover (184–200px, 2:3) */}
               <button

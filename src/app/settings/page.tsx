@@ -353,7 +353,7 @@ export default function SettingsPage() {
       <div className="min-h-screen w-full flex flex-col justify-between">
         <Navbar />
         <main className="flex-1 flex items-center justify-center pt-24 pb-24 px-4 sm:px-6">
-          <div className="bg-[#FFFFFF] border border-[#EAE4DE] rounded-2xl p-7 max-w-md w-full text-center">
+          <div className="bg-[#FFFFFF] border border-[#EAE4DE] lithub-surface rounded-2xl p-7 max-w-md w-full text-center">
             <div className="w-12 h-12 rounded-full bg-[#F3EDE7] text-[#81766D] flex items-center justify-center mx-auto mb-3">
               <UserIcon size={22} className="stroke-[1.6]" />
             </div>
@@ -815,7 +815,7 @@ export default function SettingsPage() {
                 Data management
               </h2>
 
-              <div className="rounded-2xl border border-[#E6D5D5] bg-[#FDF9F9] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="rounded-2xl border border-[#E6D5D5] bg-[#FDF9F9] lithub-surface-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1 min-w-0">
                   <h3 className="font-serif text-[17px] font-semibold text-[#38312B] leading-snug">
                     Reset application data
@@ -860,7 +860,7 @@ export default function SettingsPage() {
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#FAF8F5] border border-[#EAE4DE] rounded-2xl shadow-2xl max-w-md w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+              className="bg-[#FAF8F5] border border-[#EAE4DE] rounded-2xl lithub-surface-lg max-w-md w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-start justify-between gap-3">
                 <h2

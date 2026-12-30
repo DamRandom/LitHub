@@ -1548,7 +1548,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       favorite: false,
     })
 
-    showToast(`✓ Quote saved (page ${currentPage})`)
+    showToast(`Quote saved (page ${currentPage})`)
     triggerAutoSave(progress, currentPage)
   }
 
@@ -1572,7 +1572,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       page: currentPage,
     })
 
-    showToast(`✓ Note saved (page ${currentPage})`)
+    showToast(`Note saved (page ${currentPage})`)
     triggerAutoSave(progress, currentPage)
   }
 

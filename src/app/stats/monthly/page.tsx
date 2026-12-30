@@ -265,7 +265,7 @@ export default function MonthlyStatisticsPage() {
           ) : (
             <>
               {/* Daily Reading Chart with Pages / Time toggle */}
-              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-4 sm:p-5 space-y-4">
+              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="font-serif text-[18px] font-semibold text-[#38312B]">
@@ -344,7 +344,7 @@ export default function MonthlyStatisticsPage() {
                   { label: 'Reading Days', value: String(stats.readingDays) },
                   { label: 'Daily Avg', value: `${stats.dailyAveragePages} p` },
                 ].map((m) => (
-                  <div key={m.label} className="bg-[#FFFFFF] rounded-xl border border-[#EAE4DE] p-3.5 text-center">
+                  <div key={m.label} className="bg-[#FFFFFF] rounded-xl border border-[#EAE4DE] lithub-surface-sm p-3.5 text-center">
                     <p className="font-serif text-[22px] font-semibold text-[#38312B] tabular-nums leading-tight">
                       {m.value}
                     </p>
@@ -356,7 +356,7 @@ export default function MonthlyStatisticsPage() {
               </div>
 
               {/* Monthly Goal Card */}
-              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-4 sm:p-5 space-y-3">
+              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-serif text-[18px] font-semibold text-[#38312B]">
                     Monthly Goal
@@ -478,7 +478,7 @@ export default function MonthlyStatisticsPage() {
               </section>
 
               {/* Planned Books for the Month (independent of global Book.status) */}
-              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-4 sm:p-5 space-y-3">
+              <section className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="font-serif text-[18px] font-semibold text-[#38312B]">
@@ -585,7 +585,7 @@ export default function MonthlyStatisticsPage() {
                   <h2 className="font-serif text-[19px] font-semibold text-[#38312B]">
                     Finished in {MONTH_FULL_NAMES[viewMonth]}
                   </h2>
-                  <div className="divide-y divide-[#EAE4DE] bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] px-4">
+                  <div className="divide-y divide-[#EAE4DE] bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface px-4">
                     {stats.finishedBooks.map((book) => (
                       <button
                         key={book.id}

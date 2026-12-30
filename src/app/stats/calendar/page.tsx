@@ -231,7 +231,7 @@ export default function BookCalendarPage() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 items-start">
               {/* Real 7-column Monthly Calendar Grid */}
-              <div className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-2.5 sm:p-4">
+              <div className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-2.5 sm:p-4">
                 <div className="grid grid-cols-7 gap-1 mb-1.5">
                   {WEEKDAY_ABBR.map((d) => (
                     <div
@@ -352,7 +352,7 @@ export default function BookCalendarPage() {
               {/* Contextual Day Details Panel (Right sidebar on desktop, bottom panel on mobile) */}
               <aside
                 aria-label="Selected date details"
-                className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-4 sm:p-5 space-y-4"
+                className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5 space-y-4"
               >
                 <div>
                   <h2 className="font-serif text-[19px] font-semibold text-[#38312B] leading-snug">

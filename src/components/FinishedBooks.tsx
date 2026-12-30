@@ -156,7 +156,7 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
                 key={book.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-4 bg-white hover:bg-neutral-50 rounded-2xl border border-neutral-200/80 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between group overflow-hidden"
+                className="p-4 bg-[#FFFFFF] hover:bg-[#FAF8F5] rounded-2xl border border-[#EAE4DE] lithub-surface-sm lithub-surface-sm-interactive flex flex-col justify-between group overflow-hidden"
               >
                 <div className="flex gap-3.5 items-start">
                   <div
