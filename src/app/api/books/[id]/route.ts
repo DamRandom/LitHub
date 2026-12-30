@@ -4,14 +4,17 @@ import { prisma } from '@/lib/prisma'
 import { deleteOwnedPrivateFile, isOwnedPrivateOrPublicUrl } from '@/lib/storage'
 import {
   asOptionalString,
+  isFutureCalendarDate,
   isNonEmptyString,
   isSafeUrl,
   isValidBookFormat,
   isValidBookStatus,
+  isValidCalendarDateKey,
   isValidIsoDateString,
   parseBoundedInt,
   safeParseTags,
 } from '@/lib/validation'
+import { formatLocalDateKey } from '@/lib/reading-streak'
 
 export async function GET(
   _req: Request,
@@ -143,7 +146,7 @@ export async function PUT(
           updateData.progress = 100
         }
         if (payload.dateFinished === undefined && !existing.dateFinished) {
-          updateData.dateFinished = new Date().toISOString().slice(0, 10)
+          updateData.dateFinished = formatLocalDateKey(new Date())
         }
       }
     }
@@ -196,10 +199,22 @@ export async function PUT(
     }
 
     if (payload.dateFinished !== undefined) {
-      updateData.dateFinished =
-        typeof payload.dateFinished === 'string' && payload.dateFinished.trim()
-          ? payload.dateFinished.trim().slice(0, 30)
-          : null
+      if (payload.dateFinished === null || payload.dateFinished === '') {
+        updateData.dateFinished = null
+      } else {
+        const normalizedFinished =
+          typeof payload.dateFinished === 'string' ? payload.dateFinished.trim().slice(0, 10) : ''
+        if (!isValidCalendarDateKey(normalizedFinished)) {
+          return NextResponse.json({ success: false, message: 'Invalid finished date.' }, { status: 400 })
+        }
+        if (isFutureCalendarDate(normalizedFinished)) {
+          return NextResponse.json(
+            { success: false, message: 'Finished date cannot be in the future.' },
+            { status: 400 }
+          )
+        }
+        updateData.dateFinished = normalizedFinished
+      }
     }
 
     if (payload.favorite !== undefined) {

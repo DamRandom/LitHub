@@ -4,14 +4,17 @@ import { prisma } from '@/lib/prisma'
 import { isOwnedPrivateOrPublicUrl } from '@/lib/storage'
 import {
   asOptionalString,
+  isFutureCalendarDate,
   isNonEmptyString,
   isSafeUrl,
   isValidBookFormat,
   isValidBookStatus,
+  isValidCalendarDateKey,
   isValidIsoDateString,
   parseBoundedInt,
   safeParseTags,
 } from '@/lib/validation'
+import { formatLocalDateKey } from '@/lib/reading-streak'
 
 export async function GET() {
   try {
@@ -156,6 +159,25 @@ export async function POST(req: Request) {
       parsedLastOpenedAt = new Date(lastOpenedAt as string)
     }
 
+    let finalDateFinished: string | null = null
+    if (dateFinished !== undefined && dateFinished !== null && dateFinished !== '') {
+      const normalizedFinished = typeof dateFinished === 'string' ? dateFinished.trim().slice(0, 10) : ''
+      if (!isValidCalendarDateKey(normalizedFinished)) {
+        return NextResponse.json({ success: false, message: 'Invalid finished date.' }, { status: 400 })
+      }
+      if (isFutureCalendarDate(normalizedFinished)) {
+        return NextResponse.json(
+          { success: false, message: 'Finished date cannot be in the future.' },
+          { status: 400 }
+        )
+      }
+      if (finalStatus === 'finished') {
+        finalDateFinished = normalizedFinished
+      }
+    } else if (finalStatus === 'finished') {
+      finalDateFinished = formatLocalDateKey(new Date())
+    }
+
     const newBook = await prisma.book.create({
       data: {
         title: title.trim().slice(0, 300),
@@ -175,7 +197,7 @@ export async function POST(req: Request) {
         rating: finalRating,
         favorite: Boolean(favorite),
         dateStarted: typeof dateStarted === 'string' && dateStarted.trim() ? dateStarted.trim().slice(0, 30) : null,
-        dateFinished: typeof dateFinished === 'string' && dateFinished.trim() ? dateFinished.trim().slice(0, 30) : null,
+        dateFinished: finalDateFinished,
         lastCfi: asOptionalString(lastCfi, 1024) ?? null,
         lastOpenedAt: parsedLastOpenedAt,
         usuario: user.usuario,

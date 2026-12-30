@@ -6,6 +6,8 @@ import { X, Upload, BookOpen, FileText, Play, Sparkles, CheckCircle2, Loader2 } 
 import { useApp } from '@/lib/context'
 import { useAuth } from '@/lib/auth-context'
 import { Book } from '@/lib/store'
+import { formatLocalDateKey } from '@/lib/reading-streak'
+import { isFutureCalendarDate, isValidCalendarDateKey } from '@/lib/validation'
 
 interface Props {
   open: boolean
@@ -19,6 +21,8 @@ export default function AddBookModal({ open, onClose }: Props) {
   const { isGuest } = useAuth()
   const fileRef = useRef<HTMLInputElement>(null)
 
+  const todayLocal = formatLocalDateKey(new Date())
+
   const [step, setStep] = useState<Step>('source')
   const [form, setForm] = useState({
     title: '',
@@ -27,6 +31,7 @@ export default function AddBookModal({ open, onClose }: Props) {
     format: 'physical' as Book['format'],
     description: '',
     status: 'unread' as Book['status'],
+    dateFinished: todayLocal,
     tags: '',
     sagaId: '',
     isbn: '',
@@ -61,6 +66,7 @@ export default function AddBookModal({ open, onClose }: Props) {
       format: 'physical',
       description: '',
       status: 'unread',
+      dateFinished: formatLocalDateKey(new Date()),
       tags: '',
       sagaId: '',
       isbn: '',
@@ -259,6 +265,24 @@ export default function AddBookModal({ open, onClose }: Props) {
     }
 
     const isFinished = form.status === 'finished'
+    const currentToday = formatLocalDateKey(new Date())
+    let resolvedFinishedDate: string | null = null
+
+    if (isFinished) {
+      const candidate = form.dateFinished.trim() || currentToday
+      if (!isValidCalendarDateKey(candidate)) {
+        setErrorMsg('Please select a valid finished date.')
+        setIsSubmitting(false)
+        return
+      }
+      if (isFutureCalendarDate(candidate)) {
+        setErrorMsg('Finished date cannot be in the future.')
+        setIsSubmitting(false)
+        return
+      }
+      resolvedFinishedDate = candidate
+    }
+
     const now = new Date().toISOString()
 
     const newBook = await addBook({
@@ -280,8 +304,8 @@ export default function AddBookModal({ open, onClose }: Props) {
       coverImage: form.coverImage,
       filePath: uploadedUrl,
       fileUrl: uploadedUrl,
-      dateStarted: shouldOpenNow ? now.slice(0, 10) : null,
-      dateFinished: isFinished ? now.slice(0, 10) : null,
+      dateStarted: shouldOpenNow ? currentToday : null,
+      dateFinished: resolvedFinishedDate,
       rating: isFinished ? 5 : null,
       favorite: false,
       lastOpenedAt: shouldOpenNow ? now : null,
@@ -533,7 +557,18 @@ export default function AddBookModal({ open, onClose }: Props) {
                     <label className="block text-xs font-medium text-[#38312B] mb-1">Status</label>
                     <select
                       value={form.status}
-                      onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as Book['status'] }))}
+                      onChange={(e) => {
+                        const nextStatus = e.target.value as Book['status']
+                        setErrorMsg(null)
+                        setForm((f) => ({
+                          ...f,
+                          status: nextStatus,
+                          dateFinished:
+                            nextStatus === 'finished'
+                              ? f.dateFinished || formatLocalDateKey(new Date())
+                              : f.dateFinished,
+                        }))
+                      }}
                       className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
                     >
                       <option value="unread">Want to Read</option>
@@ -543,6 +578,28 @@ export default function AddBookModal({ open, onClose }: Props) {
                     </select>
                   </div>
                 </div>
+
+                {form.status === 'finished' && (
+                  <div>
+                    <label
+                      htmlFor="add-book-finished-date"
+                      className="block text-xs font-medium text-[#38312B] mb-1"
+                    >
+                      Finished date
+                    </label>
+                    <input
+                      id="add-book-finished-date"
+                      type="date"
+                      max={todayLocal}
+                      value={form.dateFinished}
+                      onChange={(e) => {
+                        setErrorMsg(null)
+                        setForm((f) => ({ ...f, dateFinished: e.target.value }))
+                      }}
+                      className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
+                    />
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>

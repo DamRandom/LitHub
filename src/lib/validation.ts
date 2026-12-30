@@ -122,6 +122,41 @@ export function isValidIsoDateString(value: unknown): boolean {
 }
 
 /**
+ * Validates a strict YYYY-MM-DD local calendar date string (rejects invalid
+ * calendar dates like 2026-02-30 or malformed strings).
+ */
+export function isValidCalendarDateKey(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const trimmed = value.trim()
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
+  if (!match) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  if (year < 1000 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false
+  }
+  const check = new Date(Date.UTC(year, month - 1, day))
+  return (
+    check.getUTCFullYear() === year &&
+    check.getUTCMonth() === month - 1 &&
+    check.getUTCDate() === day
+  )
+}
+
+/**
+ * Returns true if a YYYY-MM-DD calendar date key is strictly in the future
+ * relative to the local date of `referenceNow`.
+ */
+export function isFutureCalendarDate(dateKey: string, referenceNow: Date = new Date()): boolean {
+  const y = referenceNow.getFullYear()
+  const m = String(referenceNow.getMonth() + 1).padStart(2, '0')
+  const d = String(referenceNow.getDate()).padStart(2, '0')
+  const todayKey = `${y}-${m}-${d}`
+  return dateKey > todayKey
+}
+
+/**
  * Validates binary magic bytes for EPUB (ZIP) and PDF files.
  */
 export function validateBookMagicBytes(buffer: Buffer, ext: 'epub' | 'pdf'): boolean {
