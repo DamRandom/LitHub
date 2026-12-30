@@ -353,7 +353,9 @@ describe('Other Books in Progress & Currently Reading List Rules', () => {
 
     const cardsSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/PausedAndAbandonedCards.tsx'), 'utf8')
     assert.equal(cardsSrc.includes('Paused Books'), true)
-    assert.equal(cardsSrc.includes("Books I&apos;ve Given Up Reading"), true)
+    assert.equal(cardsSrc.includes('Gave Up'), true)
+    assert.equal(cardsSrc.includes("Books I&apos;ve Given Up Reading"), false)
+    assert.equal(cardsSrc.includes('opacity-[0.045]'), false)
     assert.equal(cardsSrc.includes('href="/paused"'), true)
     assert.equal(cardsSrc.includes('href="/abandoned"'), true)
     assert.equal(cardsSrc.includes('grid-cols-2'), true)
