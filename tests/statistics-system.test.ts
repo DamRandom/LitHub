@@ -1,5 +1,7 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 
 process.env.LITHUB_TEST_HARNESS = '1'
 process.env.JWT_SECRET = 'test_only_jwt_secret_with_at_least_32_characters_12345'
@@ -145,11 +147,27 @@ describe('Statistics Engine: Daily, Monthly, Annual, Calendar, Comparisons & Tim
     assert.equal(dec30.pagesRead, 0)
   })
 
-  it('builds Book Calendar with multiple books on one day, empty days, and working filters', () => {
+  it('builds Book Calendar with real 28/29/30/31-day grids, leap years, multiple finished books, and working filters', () => {
     const now = new Date(2026, 11, 29, 12, 0, 0)
+
+    // 1. Verify exact day counts for 28, 29 (leap year), 30, and 31-day months
+    const feb2025 = computeMonthCalendar([], [], 2025, 1, 'all', now) // 28 days
+    const feb2024 = computeMonthCalendar([], [], 2024, 1, 'all', now) // 29 days (leap year)
+    const apr2026 = computeMonthCalendar([], [], 2026, 3, 'all', now) // 30 days
+    const dec2026 = computeMonthCalendar([], [], 2026, 11, 'all', now) // 31 days
+
+    assert.equal(feb2025.filter((c) => c.isCurrentMonth).length, 28)
+    assert.equal(feb2025.length % 7, 0)
+    assert.equal(feb2024.filter((c) => c.isCurrentMonth).length, 29)
+    assert.ok(feb2024.some((c) => c.dateKey === '2024-02-29' && c.isCurrentMonth))
+    assert.equal(apr2026.filter((c) => c.isCurrentMonth).length, 30)
+    assert.equal(dec2026.filter((c) => c.isCurrentMonth).length, 31)
+
+    // 2. Verify finished-book covers vs reading-only indicators + multiple finished books on one day
     const books = [
       makeBook({ id: 'b1', title: 'Alpha', status: 'reading' }),
       makeBook({ id: 'b2', title: 'Beta', status: 'finished', dateFinished: '2026-12-15' }),
+      makeBook({ id: 'b3', title: 'Gamma', status: 'finished', dateFinished: '2026-12-15' }),
     ]
     const sessions = [
       makeSession({ id: 's1', bookId: 'b1', date: '2026-12-15', seconds: 1200, pagesRead: 10 }),
@@ -159,15 +177,62 @@ describe('Statistics Engine: Daily, Monthly, Annual, Calendar, Comparisons & Tim
 
     const allCells = computeMonthCalendar(books, sessions, 2026, 11, 'all', now)
     const dec15All = allCells.find((c) => c.dateKey === '2026-12-15')!
+    const dec10ReadingOnly = allCells.find((c) => c.dateKey === '2026-12-10')!
     const dec12Empty = allCells.find((c) => c.dateKey === '2026-12-12')!
+
+    // Dec 15: 2 finished books shown as covers + 2 reading sessions in detail panel
     assert.equal(dec15All.displayBooks.length, 2)
+    assert.equal(dec15All.finishedBooks.length, 2)
+    assert.equal(dec15All.booksInvolved.length, 2)
     assert.equal(dec15All.hasReadingActivity, true)
     assert.equal(dec15All.hasFinishedBooks, true)
+
+    // Dec 10: reading-only day shows indicator, NO fabricated finished cover thumbnail
+    assert.equal(dec10ReadingOnly.hasReadingActivity, true)
+    assert.equal(dec10ReadingOnly.hasFinishedBooks, false)
+    assert.equal(dec10ReadingOnly.displayBooks.length, 0)
+
+    // Dec 12: empty day stays clean
     assert.equal(dec12Empty.isVisibleUnderFilter, false)
 
+    // Filter switching
     const finishedOnly = computeMonthCalendar(books, sessions, 2026, 11, 'finished', now)
     assert.equal(finishedOnly.find((c) => c.dateKey === '2026-12-15')!.isVisibleUnderFilter, true)
     assert.equal(finishedOnly.find((c) => c.dateKey === '2026-12-10')!.isVisibleUnderFilter, false)
+
+    const readingOnly = computeMonthCalendar(books, sessions, 2026, 11, 'reading', now)
+    assert.equal(readingOnly.find((c) => c.dateKey === '2026-12-10')!.isVisibleUnderFilter, true)
+    assert.equal(readingOnly.find((c) => c.dateKey === '2026-12-15')!.displayBooks.length, 0)
+
+    // Consistency across Daily, Monthly, and Annual aggregations
+    const daily15 = computeDailyStats(books, sessions, '2026-12-15')
+    const monthlyDec = computeMonthlyStats(books, sessions, 2026, 11, null, now)
+    const annual2026 = computeAnnualStats(books, sessions, 2026, 'all', now)
+    assert.equal(daily15.pagesRead, 18)
+    assert.equal(monthlyDec.totalPages, 30)
+    assert.equal(annual2026.totalPages, monthlyDec.totalPages)
+    assert.equal(annual2026.totalBooksFinished, monthlyDec.finishedBooks.length)
+  })
+
+  it('verifies zero decorative emojis remain in src/ (excluding legal © symbol)', () => {
+    const violations: string[] = []
+    function walk(dir: string) {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) {
+          walk(full)
+        } else if (/\.(ts|tsx)$/.test(entry.name)) {
+          const content = fs.readFileSync(full, 'utf8')
+          const matches = content.match(/\p{Extended_Pictographic}/gu) || []
+          const nonLegal = matches.filter((m) => m !== '©' && m !== '®' && m !== '™')
+          if (nonLegal.length > 0) {
+            violations.push(`${full}: ${nonLegal.join(', ')}`)
+          }
+        }
+      }
+    }
+    walk(path.join(process.cwd(), 'src'))
+    assert.deepEqual(violations, [])
   })
 
   it('computes monthly series, monthly goals, annual stats, format filters, and real year-over-year comparison', () => {

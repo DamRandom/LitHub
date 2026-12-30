@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { Sparkles } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
 import { useApp } from '@/lib/context'
 import { combineLoadingFlags } from '@/lib/ui-state'
@@ -50,8 +51,8 @@ export default function DashboardPage() {
         <div className="fixed bottom-[74px] md:bottom-6 left-1/2 -translate-x-1/2 z-40 w-full max-w-xl px-4 animate-fadeIn">
           <div className="flex items-center justify-between gap-2.5 sm:gap-4 bg-neutral-900/90 backdrop-blur-xl text-white rounded-2xl p-3 sm:px-5 sm:py-3.5 shadow-[0_16px_36px_-6px_rgba(0,0,0,0.3)] border border-white/15 ring-1 ring-white/10">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
-                ✨
+              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 flex-shrink-0">
+                <Sparkles size={14} className="stroke-[1.9]" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold leading-none flex items-center gap-1.5 sm:gap-2">

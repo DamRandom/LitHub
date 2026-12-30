@@ -260,16 +260,15 @@ export function computeMonthCalendar(
     let isVisibleUnderFilter = false
 
     if (filter === 'reading') {
-      displayBooks = booksInvolved
+      displayBooks = []
       isVisibleUnderFilter = hasReadingActivity
     } else if (filter === 'finished') {
       displayBooks = dayFinished
       isVisibleUnderFilter = hasFinishedBooks
     } else {
-      const combined = new Map<string, Book>()
-      for (const b of dayFinished) combined.set(b.id, b)
-      for (const b of booksInvolved) if (!combined.has(b.id)) combined.set(b.id, b)
-      displayBooks = Array.from(combined.values())
+      // Only show cover thumbnails on days with genuine book completions;
+      // reading-only days show a discreet reading indicator dot without fabricating finish covers.
+      displayBooks = dayFinished
       isVisibleUnderFilter = hasReadingActivity || hasFinishedBooks
     }
 

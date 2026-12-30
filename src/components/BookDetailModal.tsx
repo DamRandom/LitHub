@@ -693,7 +693,9 @@ export default function BookDetailModal({ book, onClose }: Props) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={currentBook.coverImage} alt={currentBook.title} className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-3xl">📖</div>
+                    <div className="w-full h-full flex items-center justify-center text-neutral-400">
+                      <BookOpen size={26} className="stroke-[1.5]" aria-hidden="true" />
+                    </div>
                   )}
                 </div>
 

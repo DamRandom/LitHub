@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { CheckCircle2, Star, RotateCcw, AlertCircle, ChevronRight } from 'lucide-react'
+import { CheckCircle2, Star, RotateCcw, AlertCircle, ChevronRight, BookOpen } from 'lucide-react'
 import { useApp } from '@/lib/context'
 import { resolveAsyncViewState } from '@/lib/ui-state'
 import { Book } from '@/lib/store'
@@ -167,7 +167,9 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs text-neutral-400">📖</div>
+                      <div className="w-full h-full flex items-center justify-center text-neutral-400">
+                        <BookOpen size={16} className="stroke-[1.6]" aria-hidden="true" />
+                      </div>
                     )}
                   </div>
 

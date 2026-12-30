@@ -67,8 +67,7 @@ export default function NotesList({ bookId }: Props) {
       {/* Notes list */}
       {notes.length === 0 ? (
         <div className="text-center py-6">
-          <p className="text-2xl mb-2">📝</p>
-          <p className="text-sm text-gray-500">No notes yet</p>
+          <p className="text-sm text-[#81766D] md:text-gray-500">No notes yet</p>
         </div>
       ) : (
         <div className="space-y-3">
