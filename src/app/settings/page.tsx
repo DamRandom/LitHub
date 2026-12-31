@@ -21,6 +21,7 @@ import Footer from '@/components/Footer'
 import { useAuth } from '@/lib/auth-context'
 import { useApp } from '@/lib/context'
 import { clearLocalPersonalData } from '@/lib/local-reset'
+import { useModalScrollLock } from '@/lib/use-modal-scroll-lock'
 import { Sexo } from '@/types/user'
 
 type SettingsCategoryId = 'account' | 'security'
@@ -291,6 +292,8 @@ export default function SettingsPage() {
     setResetConfirmed(false)
     setResetError(null)
   }
+
+  useModalScrollLock(resetModalOpen, closeResetModal)
 
   const handleFactoryReset = async (e: React.FormEvent) => {
     e.preventDefault()

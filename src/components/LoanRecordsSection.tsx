@@ -7,6 +7,7 @@ import { useApp } from '@/lib/context'
 import { resolveAsyncViewState } from '@/lib/ui-state'
 import { Book, LoanRecord } from '@/lib/store'
 import { formatLocalDateKey } from '@/lib/reading-streak'
+import { useModalScrollLock } from '@/lib/use-modal-scroll-lock'
 
 function formatShortDate(dateStr?: string | null): string {
   if (!dateStr) return ''
@@ -51,6 +52,11 @@ export default function LoanRecordsSection() {
   const [submitting, setSubmitting] = useState(false)
   const [returningId, setReturningId] = useState<string | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+
+  useModalScrollLock(historyOpen, () => setHistoryOpen(false))
+  useModalScrollLock(formOpen, () => {
+    if (!submitting) setFormOpen(false)
+  })
 
   const booksById = useMemo(() => {
     const map = new Map<string, Book>()

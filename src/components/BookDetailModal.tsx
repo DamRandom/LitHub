@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Star, BookOpen, Heart, Trash2, Pencil, Loader2 } from 'lucide-react'
+import { X, Star, BookOpen, Heart, Trash2, Pencil, Loader2, Upload } from 'lucide-react'
 import { useApp } from '@/lib/context'
+import { useAuth } from '@/lib/auth-context'
 import { getBookReadActionLabel } from '@/lib/ui-state'
 import {
   BOOK_STATUS_LABELS,
@@ -16,6 +17,8 @@ import {
   formatReadingDurationDays,
 } from '@/lib/reading-lifecycle'
 import { isFutureCalendarDate, isValidCalendarDateKey } from '@/lib/validation'
+import { uploadBookCoverFile, validateSelectedCoverFile } from '@/lib/cover-upload'
+import { useModalScrollLock } from '@/lib/use-modal-scroll-lock'
 import { Book } from '@/lib/store'
 import NotesList from './NotesList'
 import QuotesList from './QuotesList'
@@ -77,6 +80,7 @@ function buildEditForm(b: Book): EditFormState {
 
 export default function BookDetailModal({ book, onClose }: Props) {
   const { updateBook, deleteBook, data, openReader } = useApp()
+  const { isGuest } = useAuth()
   const currentBook = data.books.find((b) => b.id === book.id) || book
   const todayLocal = formatLocalDateKey(new Date())
 
@@ -84,8 +88,35 @@ export default function BookDetailModal({ book, onClose }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editForm, setEditForm] = useState<EditFormState>(() => buildEditForm(currentBook))
+  const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null)
+  const [pendingCoverPreview, setPendingCoverPreview] = useState<string | null>(null)
+  const [isUploadingCover, setIsUploadingCover] = useState(false)
   const [isSavingEdit, setIsSavingEdit] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (pendingCoverPreview && pendingCoverPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(pendingCoverPreview)
+      }
+    }
+  }, [pendingCoverPreview])
+
+  function clearPendingCover() {
+    if (pendingCoverPreview && pendingCoverPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(pendingCoverPreview)
+    }
+    setPendingCoverPreview(null)
+    setPendingCoverFile(null)
+  }
+
+  function handleCloseModal() {
+    if (isSavingEdit || isUploadingCover) return
+    clearPendingCover()
+    onClose()
+  }
+
+  useModalScrollLock(true, handleCloseModal)
 
   const series = data.collections.find((c) => c.id === currentBook.sagaId)
   const quotes = data.quotes.filter((q) => q.bookId === currentBook.id)
@@ -130,6 +161,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
   }
 
   function handleStartEdit() {
+    clearPendingCover()
     setEditForm(buildEditForm(currentBook))
     setEditError(null)
     setConfirmDelete(false)
@@ -137,13 +169,34 @@ export default function BookDetailModal({ book, onClose }: Props) {
   }
 
   function handleCancelEdit() {
+    if (isSavingEdit || isUploadingCover) return
+    clearPendingCover()
     setIsEditing(false)
     setEditError(null)
   }
 
+  function handleEditCoverSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    const check = validateSelectedCoverFile(file)
+    if (!check.valid) {
+      setEditError(check.error)
+      return
+    }
+
+    setEditError(null)
+    if (pendingCoverPreview && pendingCoverPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(pendingCoverPreview)
+    }
+    setPendingCoverFile(file)
+    setPendingCoverPreview(URL.createObjectURL(file))
+  }
+
   async function handleSaveEdit(e: React.FormEvent) {
     e.preventDefault()
-    if (isSavingEdit) return
+    if (isSavingEdit || isUploadingCover) return
     setEditError(null)
 
     const trimmedTitle = editForm.title.trim()
@@ -216,12 +269,25 @@ export default function BookDetailModal({ book, onClose }: Props) {
       updates.dateFinished = null
     }
 
-    if (Object.keys(updates).length === 0) {
+    if (Object.keys(updates).length === 0 && !pendingCoverFile) {
       setIsEditing(false)
       return
     }
 
     setIsSavingEdit(true)
+
+    if (pendingCoverFile) {
+      setIsUploadingCover(true)
+      const uploadResult = await uploadBookCoverFile(pendingCoverFile, isGuest)
+      setIsUploadingCover(false)
+      if (!uploadResult.ok || !uploadResult.coverImage) {
+        setEditError(uploadResult.error || 'Could not upload the new cover image.')
+        setIsSavingEdit(false)
+        return
+      }
+      updates.coverImage = uploadResult.coverImage
+    }
+
     const result = await updateBook(currentBook.id, updates)
     setIsSavingEdit(false)
 
@@ -230,6 +296,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
       return
     }
 
+    clearPendingCover()
     setIsEditing(false)
   }
 
@@ -243,8 +310,8 @@ export default function BookDetailModal({ book, onClose }: Props) {
   return (
     <AnimatePresence>
       <div
-        className="fixed inset-0 bg-neutral-950/60 backdrop-blur-md flex items-center justify-center z-[100] p-2.5 sm:p-4 animate-fadeIn"
-        onClick={onClose}
+        className="fixed inset-0 bg-neutral-950/60 backdrop-blur-md flex items-center justify-center z-[100] p-2.5 sm:p-4 overflow-hidden overscroll-none animate-fadeIn"
+        onClick={handleCloseModal}
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -277,7 +344,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                 </button>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-6">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-6">
                 {editError && (
                   <div
                     role="alert"
@@ -286,6 +353,70 @@ export default function BookDetailModal({ book, onClose }: Props) {
                     {editError}
                   </div>
                 )}
+
+                {/* Cover image editor */}
+                <fieldset className="space-y-2.5" disabled={isSavingEdit || isUploadingCover}>
+                  <legend className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] md:text-neutral-500">
+                    Book cover
+                  </legend>
+                  <div className="flex items-center gap-4">
+                    <div className="relative w-16 h-24 rounded-xl bg-[#F3EFE8] border border-[#EAE4DE] overflow-hidden shrink-0 flex items-center justify-center text-[#A49A91]">
+                      {pendingCoverPreview || currentBook.coverImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={pendingCoverPreview || currentBook.coverImage || ''}
+                          alt={currentBook.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <BookOpen size={20} className="stroke-[1.6]" aria-hidden="true" />
+                      )}
+                      {isUploadingCover && (
+                        <div className="absolute inset-0 bg-[#38312B]/55 flex items-center justify-center">
+                          <Loader2 size={16} className="animate-spin text-[#FAF8F5]" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label
+                          htmlFor="edit-book-cover"
+                          className={`min-h-[38px] px-3.5 py-2 rounded-xl border border-[#EAE4DE] bg-[#FFFFFF] hover:bg-[#F3EFE8]/70 text-xs font-medium text-[#38312B] inline-flex items-center gap-1.5 transition-colors ${
+                            isSavingEdit || isUploadingCover ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
+                          }`}
+                        >
+                          <Upload size={13} className="text-[#81766D]" aria-hidden="true" />
+                          <span>{currentBook.coverImage || pendingCoverPreview ? 'Change cover' : 'Upload cover'}</span>
+                          <input
+                            id="edit-book-cover"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"
+                            disabled={isSavingEdit || isUploadingCover}
+                            className="hidden"
+                            onChange={handleEditCoverSelect}
+                          />
+                        </label>
+
+                        {pendingCoverFile && (
+                          <button
+                            type="button"
+                            onClick={clearPendingCover}
+                            disabled={isSavingEdit || isUploadingCover}
+                            className="min-h-[38px] px-3 py-2 rounded-xl text-xs font-medium text-[#81766D] hover:text-[#38312B] transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            Revert
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[11.5px] text-[#81766D] leading-snug">
+                        {pendingCoverFile
+                          ? `Selected: ${pendingCoverFile.name}`
+                          : 'JPEG, PNG, WebP or HEIC up to 10 MB.'}
+                      </p>
+                    </div>
+                  </div>
+                </fieldset>
 
                 {/* Group 1: Basic information */}
                 <fieldset className="space-y-3.5" disabled={isSavingEdit}>
@@ -456,8 +587,14 @@ export default function BookDetailModal({ book, onClose }: Props) {
                   disabled={isSavingEdit}
                   className="min-h-[42px] px-5 py-2 rounded-xl bg-[#38312B] md:bg-neutral-900 active:bg-[#2B2520] md:hover:bg-neutral-800 disabled:opacity-50 text-[#FBF9F7] md:text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
                 >
-                  {isSavingEdit && <Loader2 size={15} className="animate-spin" />}
-                  <span>{isSavingEdit ? 'Saving...' : 'Save changes'}</span>
+                  {(isSavingEdit || isUploadingCover) && <Loader2 size={15} className="animate-spin" />}
+                  <span>
+                    {isUploadingCover
+                      ? 'Uploading cover...'
+                      : isSavingEdit
+                      ? 'Saving...'
+                      : 'Save changes'}
+                  </span>
                 </button>
               </div>
             </form>
@@ -737,7 +874,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
               </div>
 
               {/* Tab content */}
-              <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
                 {activeTab === 'info' && (
                   <div className="space-y-4">
                     {currentBook.description && (

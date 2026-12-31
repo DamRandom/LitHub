@@ -1,5 +1,5 @@
 export const MAX_BOOK_FILE_BYTES = 50 * 1024 * 1024 // 50 MB
-export const MAX_COVER_FILE_BYTES = 5 * 1024 * 1024 // 5 MB
+export const MAX_COVER_FILE_BYTES = 10 * 1024 * 1024 // 10 MB (accommodates mobile photos)
 export const MIN_PASSWORD_LENGTH = 12
 export const MAX_PASSWORD_LENGTH = 128
 
@@ -15,6 +15,8 @@ export const ALLOWED_COVER_MIMES: Record<string, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
   'image/gif': 'gif',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
 }
 
 export function isNonEmptyString(value: unknown): value is string {
@@ -193,7 +195,7 @@ export function validateBookMagicBytes(buffer: Buffer, ext: 'epub' | 'pdf'): boo
  */
 export function detectSafeCoverImage(
   buffer: Buffer
-): { mime: string; ext: 'jpg' | 'png' | 'webp' | 'gif' } | null {
+): { mime: string; ext: 'jpg' | 'png' | 'webp' | 'gif' | 'heic' | 'heif' } | null {
   if (!buffer || buffer.length < 12) return null
 
   // JPEG: FF D8 FF
@@ -239,6 +241,22 @@ export function detectSafeCoverImage(
     buffer[11] === 0x50
   ) {
     return { mime: 'image/webp', ext: 'webp' }
+  }
+
+  // HEIC / HEIF ISO Base Media File Format: ....ftyp<brand>
+  if (
+    buffer[4] === 0x66 && // f
+    buffer[5] === 0x74 && // t
+    buffer[6] === 0x79 && // y
+    buffer[7] === 0x70 // p
+  ) {
+    const brand = buffer.subarray(8, 12).toString('ascii')
+    if (brand === 'heic' || brand === 'heix' || brand === 'hevc' || brand === 'hevx') {
+      return { mime: 'image/heic', ext: 'heic' }
+    }
+    if (brand === 'mif1' || brand === 'msf1' || brand === 'heif') {
+      return { mime: 'image/heif', ext: 'heif' }
+    }
   }
 
   return null

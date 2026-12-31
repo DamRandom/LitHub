@@ -331,6 +331,26 @@ export async function PUT(
       },
     })
 
+    // Clean up replaced private cover file ONLY if no other book of this user references it
+    if (
+      payload.coverImage !== undefined &&
+      existing.coverImage &&
+      existing.coverImage !== updated.coverImage
+    ) {
+      const otherRefs = await prisma.book.findMany({
+        where: {
+          usuario: user.usuario,
+          coverImage: existing.coverImage,
+          deletedAt: null,
+        },
+        select: { id: true },
+      })
+      const stillReferenced = otherRefs.some((b) => b.id !== id)
+      if (!stillReferenced) {
+        await deleteOwnedPrivateFile(existing.coverImage, user.usuario)
+      }
+    }
+
     return NextResponse.json({
       success: true,
       message: 'Book updated successfully.',

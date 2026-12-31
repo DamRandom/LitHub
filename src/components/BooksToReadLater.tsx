@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { Plus, ChevronRight, X, BookOpen, Play, AlertCircle } from 'lucide-react'
 import { useApp } from '@/lib/context'
 import { resolveAsyncViewState } from '@/lib/ui-state'
+import { useModalScrollLock } from '@/lib/use-modal-scroll-lock'
 import AddBookModal from './AddBookModal'
 import BookDetailModal from './BookDetailModal'
 import { Book } from '@/lib/store'
@@ -18,16 +19,8 @@ export default function BooksToReadLater() {
 
   const pendingBooks = data.books.filter((b) => b.status === 'unread')
 
-  useEffect(() => {
-    if (!open) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prev
-    }
-  }, [open])
-
   const closeModal = () => setOpen(false)
+  useModalScrollLock(open, closeModal)
 
   return (
     <>

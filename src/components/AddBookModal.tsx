@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, DragEvent } from 'react'
+import { useState, useRef, useEffect, DragEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Upload, BookOpen, FileText, Play, Sparkles, CheckCircle2, Loader2 } from 'lucide-react'
 import { useApp } from '@/lib/context'
@@ -9,6 +9,8 @@ import { Book } from '@/lib/store'
 import { formatLocalDateKey } from '@/lib/reading-streak'
 import { EDITABLE_BOOK_STATUS_OPTIONS } from '@/lib/reading-list'
 import { isFutureCalendarDate, isValidCalendarDateKey } from '@/lib/validation'
+import { uploadBookCoverFile, validateSelectedCoverFile } from '@/lib/cover-upload'
+import { useModalScrollLock } from '@/lib/use-modal-scroll-lock'
 
 interface Props {
   open: boolean
@@ -45,6 +47,9 @@ export default function AddBookModal({ open, onClose }: Props) {
   })
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [selectedCoverFile, setSelectedCoverFile] = useState<File | null>(null)
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null)
+  const [isUploadingCover, setIsUploadingCover] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isExtracting, setIsExtracting] = useState(false)
   const [extractionMsg, setExtractionMsg] = useState('')
@@ -52,9 +57,27 @@ export default function AddBookModal({ open, onClose }: Props) {
   const [isDragging, setIsDragging] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
+  useEffect(() => {
+    return () => {
+      if (coverPreviewUrl && coverPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(coverPreviewUrl)
+      }
+    }
+  }, [coverPreviewUrl])
+
+  function revokeCoverPreview() {
+    if (coverPreviewUrl && coverPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(coverPreviewUrl)
+    }
+    setCoverPreviewUrl(null)
+    setSelectedCoverFile(null)
+  }
+
   function reset() {
+    revokeCoverPreview()
     setStep('source')
     setSelectedFile(null)
+    setIsUploadingCover(false)
     setIsSubmitting(false)
     setIsExtracting(false)
     setExtractionMsg('')
@@ -82,9 +105,12 @@ export default function AddBookModal({ open, onClose }: Props) {
   }
 
   function handleClose() {
+    if (isSubmitting || isUploadingCover) return
     reset()
     onClose()
   }
+
+  useModalScrollLock(open, handleClose)
 
   function fallbackFromFilename(filename: string) {
     let clean = filename.replace(/\.(pdf|epub)$/i, '')
@@ -225,20 +251,44 @@ export default function AddBookModal({ open, onClose }: Props) {
 
   function handleCoverSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = (ev) => {
-      setForm((f) => ({ ...f, coverImage: ev.target?.result as string }))
+
+    const check = validateSelectedCoverFile(file)
+    if (!check.valid) {
+      setErrorMsg(check.error)
+      return
     }
-    reader.readAsDataURL(file)
+
+    setErrorMsg(null)
+    if (coverPreviewUrl && coverPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(coverPreviewUrl)
+    }
+    setSelectedCoverFile(file)
+    setCoverPreviewUrl(URL.createObjectURL(file))
   }
 
   async function handleSubmit(shouldOpenNow: boolean = false) {
-    if (!form.title.trim() || !form.author.trim() || isSubmitting) return
+    if (!form.title.trim() || !form.author.trim() || isSubmitting || isUploadingCover) return
 
     setErrorMsg(null)
     setIsSubmitting(true)
     let uploadedUrl = form.filePath || null
+    let resolvedCoverImage: string | null =
+      form.coverImage && !form.coverImage.startsWith('blob:') ? form.coverImage : null
+
+    // Upload selected local cover image via multipart/form-data (never send raw blob: or oversized base64)
+    if (selectedCoverFile) {
+      setIsUploadingCover(true)
+      const coverResult = await uploadBookCoverFile(selectedCoverFile, isGuest)
+      setIsUploadingCover(false)
+      if (!coverResult.ok || !coverResult.coverImage) {
+        setErrorMsg(coverResult.error || 'Could not upload the cover image.')
+        setIsSubmitting(false)
+        return
+      }
+      resolvedCoverImage = coverResult.coverImage
+    }
 
     // If file was not uploaded during extraction (e.g. offline/fallback), upload it now for authenticated users only
     if (!uploadedUrl && selectedFile && !isGuest) {
@@ -328,7 +378,7 @@ export default function AddBookModal({ open, onClose }: Props) {
       isbn: form.isbn.trim(),
       publisher: form.publisher.trim(),
       language: form.language,
-      coverImage: form.coverImage,
+      coverImage: resolvedCoverImage,
       filePath: uploadedUrl,
       fileUrl: uploadedUrl,
       dateStarted: resolvedStartedDate,
@@ -356,7 +406,7 @@ export default function AddBookModal({ open, onClose }: Props) {
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 bg-[#231E1A]/45 backdrop-blur-xs flex items-center justify-center z-[100] px-4 py-5 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 bg-[#231E1A]/45 backdrop-blur-xs flex items-center justify-center z-[100] px-4 py-5 sm:p-6 overflow-hidden overscroll-none"
           style={{
             paddingTop: 'max(1.25rem, env(safe-area-inset-top, 0px))',
             paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 0px))',
@@ -509,7 +559,7 @@ export default function AddBookModal({ open, onClose }: Props) {
 
             {/* Details Step */}
             {!isExtracting && step === 'details' && (
-              <div className="space-y-4 overflow-y-auto pr-1 flex-1 min-h-0">
+              <div className="space-y-4 overflow-y-auto overscroll-contain pr-1 flex-1 min-h-0">
                 {extractedSuccess && (
                   <div className="bg-[#DDE9DF]/55 border border-[#C8DBC9] text-[#354E3A] rounded-xl p-3 flex items-start gap-2.5 text-xs">
                     <CheckCircle2 size={15} className="text-[#4F6B56] mt-0.5 flex-shrink-0" />
@@ -524,24 +574,39 @@ export default function AddBookModal({ open, onClose }: Props) {
 
                 {/* Cover and basic info */}
                 <div className="flex gap-4 items-start">
-                  <label className="cursor-pointer flex-shrink-0 relative group">
-                    <div className="w-20 h-28 rounded-xl bg-[#F3EFE8] border border-[#EAE4DE] hover:border-[#C9BFB4] transition flex flex-col items-center justify-center text-[#81766D] hover:text-[#38312B] overflow-hidden">
-                      {form.coverImage ? (
+                  <label className={`flex-shrink-0 relative group ${isSubmitting || isUploadingCover ? 'pointer-events-none opacity-70' : 'cursor-pointer'}`}>
+                    <div className="w-20 h-28 rounded-xl bg-[#F3EFE8] border border-[#EAE4DE] hover:border-[#C9BFB4] transition flex flex-col items-center justify-center text-[#81766D] hover:text-[#38312B] overflow-hidden relative">
+                      {coverPreviewUrl || form.coverImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={form.coverImage} alt="cover" className="w-full h-full object-cover" />
+                        <img
+                          src={coverPreviewUrl || form.coverImage || ''}
+                          alt="cover"
+                          className="w-full h-full object-cover"
+                        />
                       ) : (
                         <>
                           <Upload size={16} strokeWidth={1.75} />
                           <span className="text-[10.5px] mt-1 text-center px-1">Cover</span>
                         </>
                       )}
+                      {isUploadingCover && (
+                        <div className="absolute inset-0 bg-[#38312B]/55 flex items-center justify-center">
+                          <Loader2 size={18} className="animate-spin text-[#FAF8F5]" />
+                        </div>
+                      )}
                     </div>
-                    {form.coverImage && (
+                    {(coverPreviewUrl || form.coverImage) && !isUploadingCover && (
                       <div className="absolute inset-0 bg-[#38312B]/50 opacity-0 group-hover:opacity-100 transition rounded-xl flex items-center justify-center text-[#FAF8F5] text-[10px] font-medium text-center p-1">
                         Change cover
                       </div>
                     )}
-                    <input type="file" accept="image/*" className="hidden" onChange={handleCoverSelect} />
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"
+                      disabled={isSubmitting || isUploadingCover}
+                      className="hidden"
+                      onChange={handleCoverSelect}
+                    />
                   </label>
 
                   <div className="flex-1 space-y-3 min-w-0">
