@@ -8,9 +8,10 @@ import {
   buildUserStorageKey,
   getContentTypeForExtension,
   getStorageProvider,
+  parseAndValidateStorageKey,
   sanitizeFilename,
   StorageNotConfiguredError,
-  StorageProvider,
+  type StorageProvider,
 } from '@/lib/storage'
 import {
   detectSafeCoverImage,
@@ -189,55 +190,125 @@ export async function POST(req: Request) {
     }
 
     const provider = getStorageProvider()
+    const contentTypeHeader = (req.headers.get('content-type') || '').toLowerCase()
 
-    const formData = await req.formData()
-    const file = formData.get('file') as File | null
-    if (!file) {
-      return NextResponse.json({ success: false, message: 'No file provided.' }, { status: 400 })
+    let buffer: Buffer
+    let ext: 'epub' | 'pdf'
+    let originalName: string
+    let storedUrl: string
+
+    if (contentTypeHeader.includes('application/json')) {
+      // R2 / direct-upload extraction mode: accepts `{ key, originalFilename? }` JSON (~80 bytes)
+      // so EPUB/PDF files > 4.5 MB NEVER hit Vercel's serverless request-body limit.
+      const body = await req.json().catch(() => null)
+      if (!body || typeof body !== 'object' || typeof (body as { key?: unknown }).key !== 'string') {
+        return NextResponse.json({ success: false, message: 'Storage key is required.' }, { status: 400 })
+      }
+      const rawKey = (body as { key: string }).key.trim()
+      const parsed = parseAndValidateStorageKey(rawKey.split('/'))
+      if (!parsed || parsed.category !== 'books') {
+        return NextResponse.json({ success: false, message: 'Invalid book storage key.' }, { status: 400 })
+      }
+      // Strict ownership check: never allow extracting metadata from another user's files
+      if (parsed.usuario !== user.usuario) {
+        return NextResponse.json({ success: false, message: 'Forbidden.' }, { status: 403 })
+      }
+
+      const keyExt = parsed.filename.split('.').pop()?.toLowerCase()
+      if (keyExt !== 'epub' && keyExt !== 'pdf') {
+        return NextResponse.json(
+          { success: false, message: 'Only PDF and EPUB files are supported.' },
+          { status: 400 }
+        )
+      }
+
+      const retrieved = await provider.get(parsed.key)
+      if (!retrieved) {
+        return NextResponse.json({ success: false, message: 'Uploaded file not found.' }, { status: 404 })
+      }
+      if (retrieved.buffer.length <= 0 || retrieved.buffer.length > MAX_BOOK_FILE_BYTES) {
+        await provider.delete(parsed.key).catch(() => {})
+        return NextResponse.json(
+          {
+            success: false,
+            message: `File size must be between 1 byte and ${MAX_BOOK_FILE_BYTES / (1024 * 1024)} MB.`,
+          },
+          { status: 413 }
+        )
+      }
+      if (!validateBookMagicBytes(retrieved.buffer, keyExt)) {
+        await provider.delete(parsed.key).catch(() => {})
+        return NextResponse.json(
+          {
+            success: false,
+            message: `Uploaded file content does not match a valid ${keyExt.toUpperCase()} file.`,
+          },
+          { status: 400 }
+        )
+      }
+
+      buffer = retrieved.buffer
+      ext = keyExt
+      originalName =
+        typeof (body as { originalFilename?: unknown }).originalFilename === 'string' &&
+        (body as { originalFilename: string }).originalFilename.trim()
+          ? (body as { originalFilename: string }).originalFilename.trim()
+          : parsed.filename
+      storedUrl = `/api/files/${parsed.key}`
+    } else {
+      const formData = await req.formData()
+      const file = formData.get('file') as File | null
+      if (!file) {
+        return NextResponse.json({ success: false, message: 'No file provided.' }, { status: 400 })
+      }
+
+      if (file.size <= 0 || file.size > MAX_BOOK_FILE_BYTES) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `File size must be between 1 byte and ${MAX_BOOK_FILE_BYTES / (1024 * 1024)} MB.`,
+          },
+          { status: 413 }
+        )
+      }
+
+      const fileExt = file.name.split('.').pop()?.toLowerCase()
+      if (fileExt !== 'epub' && fileExt !== 'pdf') {
+        return NextResponse.json(
+          { success: false, message: 'Only PDF and EPUB files are supported.' },
+          { status: 400 }
+        )
+      }
+
+      const bytes = await file.arrayBuffer()
+      buffer = Buffer.from(bytes)
+
+      if (!validateBookMagicBytes(buffer, fileExt)) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `Uploaded file content does not match a valid ${fileExt.toUpperCase()} file.`,
+          },
+          { status: 400 }
+        )
+      }
+
+      const safeFileName = sanitizeFilename(file.name, fileExt)
+      const key = buildUserStorageKey(user.usuario, 'books', safeFileName)
+      const contentType = getContentTypeForExtension(fileExt)
+      const stored = await provider.put(key, buffer, contentType)
+
+      ext = fileExt
+      originalName = file.name
+      storedUrl = stored.url
     }
-
-    if (file.size <= 0 || file.size > MAX_BOOK_FILE_BYTES) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: `File size must be between 1 byte and ${MAX_BOOK_FILE_BYTES / (1024 * 1024)} MB.`,
-        },
-        { status: 413 }
-      )
-    }
-
-    const ext = file.name.split('.').pop()?.toLowerCase()
-    if (ext !== 'epub' && ext !== 'pdf') {
-      return NextResponse.json(
-        { success: false, message: 'Only PDF and EPUB files are supported.' },
-        { status: 400 }
-      )
-    }
-
-    const bytes = await file.arrayBuffer()
-    const buffer = Buffer.from(bytes)
-
-    if (!validateBookMagicBytes(buffer, ext)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: `Uploaded file content does not match a valid ${ext.toUpperCase()} file.`,
-        },
-        { status: 400 }
-      )
-    }
-
-    const safeFileName = sanitizeFilename(file.name, ext)
-    const key = buildUserStorageKey(user.usuario, 'books', safeFileName)
-    const contentType = getContentTypeForExtension(ext)
-    const stored = await provider.put(key, buffer, contentType)
 
     let meta =
       ext === 'epub'
         ? await extractEpubMeta(buffer, user.usuario, provider)
         : await extractPdfMeta(buffer)
 
-    const fallback = fallbackFromFilename(file.name)
+    const fallback = fallbackFromFilename(originalName)
     if (!meta) {
       meta = {
         title: fallback.title,
@@ -256,7 +327,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      fileUrl: stored.url,
+      fileUrl: storedUrl,
       format: ext,
       meta: {
         title: meta.title,

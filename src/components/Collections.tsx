@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
-import Image from 'next/image'
 import { motion } from 'framer-motion'
 import {
   FolderPlus,
@@ -24,6 +23,7 @@ import {
   filterAndSortCollections,
   getBooksForCollection,
   getCollectionAuthorsLabel,
+  getCollectionCoverImage,
   type CollectionSortDirection,
   type CollectionSortField,
 } from '@/lib/collections'
@@ -181,7 +181,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
     const contextBooks = getBooksForCollection(books, activeCollection.id)
     // Prefer context books so live edits (progress/status/delete/collection change) reflect immediately;
     // use server-verified remoteBooks if context hasn't populated yet.
-    const collectionBooks = contextBooks.length > 0 || !remoteBooks ? contextBooks : remoteBooks
+    const collectionBooks = hasLoadedData ? contextBooks : (remoteBooks ?? contextBooks)
     const detailViewState = resolveAsyncViewState({
       isLoading: isLoadingData || detailLoading,
       hasLoaded: hasLoadedData && (!isAuthenticated || detailLoaded || contextBooks.length > 0),
@@ -260,12 +260,13 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
                 >
                   <div className="relative w-14 h-[84px] rounded-md overflow-hidden bg-[#F6F2EE] md:bg-neutral-100 shrink-0 shadow-[0_3px_10px_rgba(56,49,43,0.12)]">
                     {validCover ? (
-                      <Image
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
                         src={validCover}
                         alt={book.title}
-                        fill
-                        sizes="64px"
-                        className="object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
@@ -567,11 +568,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
           {filteredAndSortedCollections.map((col) => {
             const colBooks = getBooksForCollection(books, col.id)
             const authorsLabel = getCollectionAuthorsLabel(colBooks)
-            const primaryBook = colBooks.find((b) => b.coverImage && b.coverImage.trim() !== '') || colBooks[0]
-            const coverSrc =
-              primaryBook?.coverImage && primaryBook.coverImage.trim() !== ''
-                ? primaryBook.coverImage
-                : null
+            const coverSrc = getCollectionCoverImage(books, col.id)
 
             return (
               <motion.div
@@ -588,12 +585,13 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
                   {/* Representative Cover (consistent 2:3 ratio) */}
                   <div className="relative w-14 h-[84px] md:w-16 md:h-24 rounded-md overflow-hidden shrink-0 bg-[#F6F2EE] md:bg-neutral-100 shadow-[0_3px_10px_rgba(56,49,43,0.12)] md:shadow-sm">
                     {coverSrc ? (
-                      <Image
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
                         src={coverSrc}
                         alt={col.name}
-                        fill
-                        sizes="72px"
-                        className="object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <div className="w-full h-full border border-dashed border-[#D8CFC6] md:border-neutral-300 rounded-md flex items-center justify-center text-[#A49A91]">

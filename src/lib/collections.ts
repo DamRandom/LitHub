@@ -9,8 +9,74 @@ export interface CollectionFilterOptions {
   sortDir: CollectionSortDirection
 }
 
+type OrderedBook = Book & {
+  createdAt?: string | null
+  seriesOrder?: number | null
+}
+
+function compareSeriesBooks(a: OrderedBook, b: OrderedBook): number {
+  const aOrder = typeof a.seriesOrder === 'number' && Number.isFinite(a.seriesOrder) ? a.seriesOrder : null
+  const bOrder = typeof b.seriesOrder === 'number' && Number.isFinite(b.seriesOrder) ? b.seriesOrder : null
+  if (aOrder !== null && bOrder !== null && aOrder !== bOrder) {
+    return aOrder - bOrder
+  }
+  if (aOrder !== null && bOrder === null) return -1
+  if (aOrder === null && bOrder !== null) return 1
+
+  const aCreated = (a.createdAt || a.addedAt || '').trim()
+  const bCreated = (b.createdAt || b.addedAt || '').trim()
+  if (aCreated && bCreated && aCreated !== bCreated) {
+    return aCreated.localeCompare(bCreated)
+  }
+
+  const titleCmp = (a.title || '').localeCompare(b.title || '')
+  if (titleCmp !== 0) return titleCmp
+  return (a.id || '').localeCompare(b.id || '')
+}
+
 export function getBooksForCollection(books: Book[], collectionId: string): Book[] {
-  return books.filter((b) => b.sagaId === collectionId)
+  return books
+    .filter((b) => b.sagaId === collectionId)
+    .sort((a, b) => compareSeriesBooks(a as OrderedBook, b as OrderedBook))
+}
+
+function compareLatestAddedDesc(a: OrderedBook, b: OrderedBook): number {
+  const aCreated = (a.createdAt || a.addedAt || '').trim()
+  const bCreated = (b.createdAt || b.addedAt || '').trim()
+  if (aCreated && bCreated && aCreated !== bCreated) {
+    return bCreated.localeCompare(aCreated)
+  }
+  if (aCreated && !bCreated) return -1
+  if (!aCreated && bCreated) return 1
+
+  const aOrder = typeof a.seriesOrder === 'number' && Number.isFinite(a.seriesOrder) ? a.seriesOrder : null
+  const bOrder = typeof b.seriesOrder === 'number' && Number.isFinite(b.seriesOrder) ? b.seriesOrder : null
+  if (aOrder !== null && bOrder !== null && aOrder !== bOrder) {
+    return bOrder - aOrder
+  }
+  if (aOrder !== null && bOrder === null) return -1
+  if (aOrder === null && bOrder !== null) return 1
+
+  const titleCmp = (b.title || '').localeCompare(a.title || '')
+  if (titleCmp !== 0) return titleCmp
+  return (b.id || '').localeCompare(a.id || '')
+}
+
+/**
+ * Derives the representative cover image of a series directly from its books
+ * (single source of truth — never stored separately on Collection).
+ * Deterministically selects the cover of the most recently added book in the series
+ * that has a non-empty coverImage.
+ */
+export function getCollectionCoverImage(books: Book[], collectionId: string): string | null {
+  const candidates = books.filter(
+    (b) => b.sagaId === collectionId && typeof b.coverImage === 'string' && b.coverImage.trim() !== ''
+  ) as OrderedBook[]
+
+  if (candidates.length === 0) return null
+
+  candidates.sort(compareLatestAddedDesc)
+  return candidates[0]?.coverImage ? candidates[0].coverImage.trim() : null
 }
 
 export function getCollectionAuthorsLabel(colBooks: Book[]): string {

@@ -1,7 +1,7 @@
-import { mkdir, readFile, unlink, writeFile } from 'fs/promises'
+import { mkdir, readFile, stat, unlink, writeFile } from 'fs/promises'
 import path from 'path'
 import { SAFE_CONTENT_TYPES } from './types'
-import type { RetrievedFile, StorageProvider, StoredFileResult } from './types'
+import type { FileHeadResult, RetrievedFile, StorageProvider, StoredFileResult } from './types'
 
 /**
  * Local private storage provider for development and self-hosted environments.
@@ -46,6 +46,21 @@ export class LocalPrivateStorageProvider implements StorageProvider {
       const ext = path.extname(filePath).slice(1).toLowerCase()
       const contentType = SAFE_CONTENT_TYPES[ext] || 'application/octet-stream'
       return { buffer, contentType }
+    } catch (err: unknown) {
+      if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
+        return null
+      }
+      throw err
+    }
+  }
+
+  async head(key: string): Promise<FileHeadResult | null> {
+    try {
+      const filePath = this.resolveSafePath(key)
+      const info = await stat(filePath)
+      const ext = path.extname(filePath).slice(1).toLowerCase()
+      const contentType = SAFE_CONTENT_TYPES[ext] || 'application/octet-stream'
+      return { contentType, size: info.size }
     } catch (err: unknown) {
       if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
         return null

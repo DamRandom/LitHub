@@ -177,23 +177,12 @@ export default function ContinueReading() {
 
               <div className="flex flex-col justify-between w-full relative z-10">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <span className="text-[11px] font-bold bg-emerald-500/15 text-emerald-800 border border-emerald-500/25 px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1.5 shadow-2xs">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      Reading now
-                    </span>
-                    {featuredBook.format && (
-                      <span className="text-[11px] font-semibold bg-white text-neutral-700 border border-neutral-200/90 px-2.5 py-0.5 rounded-full uppercase tracking-wide shadow-2xs">
-                        {featuredBook.format === 'physical' ? 'Physical Book' : featuredBook.format.toUpperCase()}
-                      </span>
-                    )}
-                    {featuredBook.lastOpenedAt && (
-                      <span className="text-[11px] text-neutral-400 flex items-center gap-1 ml-auto">
-                        <Clock size={12} />
-                        Last read: {new Date(featuredBook.lastOpenedAt).toLocaleDateString()}
-                      </span>
-                    )}
-                  </div>
+                  {featuredBook.lastOpenedAt && (
+                    <div className="flex items-center gap-1.5 mb-2.5 text-[11px] text-neutral-400">
+                      <Clock size={12} />
+                      <span>Last read: {new Date(featuredBook.lastOpenedAt).toLocaleDateString()}</span>
+                    </div>
+                  )}
 
                   <h1 className="text-3xl md:text-4xl font-extrabold text-neutral-900 mb-1.5 leading-tight tracking-tight">
                     {featuredBook.title}
@@ -243,10 +232,9 @@ export default function ContinueReading() {
                     <button
                       type="button"
                       onClick={() => openReader(featuredBook)}
-                      className="bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold px-6 py-3 rounded-2xl shadow-[0_8px_20px_-4px_rgba(0,0,0,0.25)] hover:shadow-[0_12px_24px_-4px_rgba(0,0,0,0.3)] transition-all flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                      className="bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold px-6 py-3 rounded-2xl shadow-[0_8px_20px_-4px_rgba(0,0,0,0.25)] hover:shadow-[0_12px_24px_-4px_rgba(0,0,0,0.3)] transition-all flex items-center justify-center hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                     >
-                      <BookOpen size={16} />
-                      <span>{featuredBook.progress > 0 ? 'Continue' : 'Start reading'}</span>
+                      Continue reading
                     </button>
                     <button
                       type="button"
@@ -349,7 +337,7 @@ export default function ContinueReading() {
                   <div className="w-11 h-[66px] rounded-md bg-[#F6F2EE] md:bg-neutral-100 overflow-hidden flex-shrink-0 relative shadow-[0_2px_8px_rgba(56,49,43,0.1)]">
                     {other.coverImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={other.coverImage} alt={other.title} className="w-full h-full object-cover" />
+                      <img src={other.coverImage} alt={other.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
                         <BookOpen size={15} />

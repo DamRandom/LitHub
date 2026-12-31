@@ -23,6 +23,8 @@ import { Book } from '@/lib/store'
 import NotesList from './NotesList'
 import QuotesList from './QuotesList'
 import SessionLogger from './SessionLogger'
+import FinishBookModal from './FinishBookModal'
+import { hasRealBookRating } from '@/lib/finish-book'
 
 interface Props {
   book: Book
@@ -30,14 +32,6 @@ interface Props {
 }
 
 const STATUS_LABELS: Record<Book['status'], string> = BOOK_STATUS_LABELS
-
-const STATUS_COLORS: Record<Book['status'], string> = {
-  reading: 'bg-blue-100 text-blue-700',
-  finished: 'bg-green-100 text-green-700',
-  unread: 'bg-gray-100 text-gray-600',
-  paused: 'bg-amber-100 text-amber-800',
-  abandoned: 'bg-red-100 text-red-700',
-}
 
 function formatEditorialDate(dateStr?: string | null): string {
   if (!dateStr) return '—'
@@ -64,6 +58,7 @@ interface EditFormState {
   status: Book['status']
   dateStarted: string
   dateFinished: string
+  rating: number
 }
 
 function buildEditForm(b: Book): EditFormState {
@@ -75,6 +70,7 @@ function buildEditForm(b: Book): EditFormState {
     status: b.status || 'unread',
     dateStarted: b.dateStarted ? b.dateStarted.slice(0, 10) : '',
     dateFinished: b.dateFinished ? b.dateFinished.slice(0, 10) : '',
+    rating: hasRealBookRating(b.rating) ? (b.rating as number) : 0,
   }
 }
 
@@ -93,6 +89,9 @@ export default function BookDetailModal({ book, onClose }: Props) {
   const [isUploadingCover, setIsUploadingCover] = useState(false)
   const [isSavingEdit, setIsSavingEdit] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)
+  const [showFinishModal, setShowFinishModal] = useState(false)
+  const [isFinishingBook, setIsFinishingBook] = useState(false)
+  const [finishModalError, setFinishModalError] = useState<string | null>(null)
 
   useEffect(() => {
     return () => {
@@ -111,7 +110,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
   }
 
   function handleCloseModal() {
-    if (isSavingEdit || isUploadingCover) return
+    if (isSavingEdit || isUploadingCover || showFinishModal || isFinishingBook) return
     clearPendingCover()
     onClose()
   }
@@ -132,10 +131,39 @@ export default function BookDetailModal({ book, onClose }: Props) {
     : []
 
   function handleStatusChange(status: Book['status']) {
+    if (status === currentBook.status) return
+    if (status === 'finished') {
+      setFinishModalError(null)
+      setShowFinishModal(true)
+      return
+    }
     const updates = buildStatusTransitionUpdates(currentBook, status)
     if (Object.keys(updates).length > 0) {
       updateBook(currentBook.id, updates)
     }
+  }
+
+  async function handleConfirmFinish(values: { dateFinished: string; rating: number }) {
+    setIsFinishingBook(true)
+    setFinishModalError(null)
+    const statusUpdates = buildStatusTransitionUpdates(currentBook, 'finished')
+    const result = await updateBook(currentBook.id, {
+      ...statusUpdates,
+      dateFinished: values.dateFinished,
+      rating: values.rating,
+    })
+    setIsFinishingBook(false)
+    if (!result.ok) {
+      setFinishModalError(result.error || 'Could not save finished book. Please try again.')
+      return
+    }
+    setShowFinishModal(false)
+  }
+
+  function handleCancelFinish() {
+    if (isFinishingBook) return
+    setShowFinishModal(false)
+    setFinishModalError(null)
   }
 
   function handleStartOrContinueReading() {
@@ -269,6 +297,13 @@ export default function BookDetailModal({ book, onClose }: Props) {
       updates.dateFinished = null
     }
 
+    const currentRating = hasRealBookRating(currentBook.rating) ? (currentBook.rating as number) : 0
+    const nextRating =
+      editForm.rating >= 1 && editForm.rating <= 5 ? editForm.rating : 0
+    if (nextRating !== currentRating) {
+      updates.rating = nextRating
+    }
+
     if (Object.keys(updates).length === 0 && !pendingCoverFile) {
       setIsEditing(false)
       return
@@ -308,11 +343,13 @@ export default function BookDetailModal({ book, onClose }: Props) {
   ]
 
   return (
-    <AnimatePresence>
-      <div
-        className="fixed inset-0 bg-neutral-950/60 backdrop-blur-md flex items-center justify-center z-[100] p-2.5 sm:p-4 overflow-hidden overscroll-none animate-fadeIn"
-        onClick={handleCloseModal}
-      >
+    <>
+      <AnimatePresence>
+        <div
+          key="book-detail-backdrop"
+          className="fixed inset-0 bg-neutral-950/60 backdrop-blur-md flex items-center justify-center z-[100] p-2.5 sm:p-4 overflow-hidden overscroll-none animate-fadeIn"
+          onClick={handleCloseModal}
+        >
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -569,6 +606,56 @@ export default function BookDetailModal({ book, onClose }: Props) {
                         />
                       </div>
                     )}
+
+                    {(editForm.status === 'finished' || editForm.rating > 0) && (
+                      <div className="sm:col-span-2">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="block text-xs font-medium text-[#38312B] md:text-neutral-700">
+                            Rating
+                          </span>
+                          {editForm.rating > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditError(null)
+                                setEditForm((f) => ({ ...f, rating: 0 }))
+                              }}
+                              className="text-[11px] font-medium text-[#81766D] hover:text-[#38312B] md:text-neutral-500 md:hover:text-neutral-900 transition cursor-pointer"
+                            >
+                              Clear rating
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1" role="radiogroup" aria-label="Book rating">
+                          {[1, 2, 3, 4, 5].map((star) => {
+                            const isFilled = editForm.rating >= star
+                            return (
+                              <button
+                                key={star}
+                                type="button"
+                                onClick={() => {
+                                  setEditError(null)
+                                  setEditForm((f) => ({ ...f, rating: star }))
+                                }}
+                                role="radio"
+                                aria-checked={editForm.rating === star}
+                                aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
+                                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                                  isFilled
+                                    ? 'text-amber-500'
+                                    : 'text-[#D6CEC6] md:text-neutral-300 hover:text-[#A49A91] md:hover:text-neutral-500'
+                                }`}
+                              >
+                                <Star size={20} fill={isFilled ? 'currentColor' : 'none'} className="stroke-[1.75]" />
+                              </button>
+                            )
+                          })}
+                          <span className="ml-2 text-xs text-[#81766D] md:text-neutral-500 tabular-nums">
+                            {editForm.rating > 0 ? `${editForm.rating} / 5` : 'Not rated'}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </fieldset>
               </div>
@@ -759,8 +846,8 @@ export default function BookDetailModal({ book, onClose }: Props) {
                         onClick={() => handleStatusChange(s)}
                         className={`text-xs font-medium px-2.5 py-1 rounded-full transition cursor-pointer ${
                           currentBook.status === s
-                            ? STATUS_COLORS[s] + ' ring-2 ring-offset-1 ring-current'
-                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                            ? 'bg-neutral-900 text-white'
+                            : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/80'
                         }`}
                       >
                         {STATUS_LABELS[s]}
@@ -788,18 +875,26 @@ export default function BookDetailModal({ book, onClose }: Props) {
                   {/* Rating */}
                   {currentBook.status === 'finished' && (
                     <div className="flex items-center gap-1 mt-2">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          type="button"
-                          key={star}
-                          onClick={() => updateBook(currentBook.id, { rating: star })}
-                          className={`transition cursor-pointer ${(currentBook.rating || 0) >= star ? 'text-neutral-900' : 'text-neutral-200 hover:text-neutral-400'}`}
-                        >
-                          <Star size={14} fill="currentColor" />
-                        </button>
-                      ))}
-                      <span className="text-[11px] text-gray-400 ml-1">
-                        {currentBook.rating ? `${currentBook.rating}/5` : 'Not rated'}
+                      {[1, 2, 3, 4, 5].map((star) => {
+                        const isFilled = hasRealBookRating(currentBook.rating) && (currentBook.rating || 0) >= star
+                        return (
+                          <button
+                            type="button"
+                            key={star}
+                            onClick={() => updateBook(currentBook.id, { rating: star })}
+                            aria-label={`Rate ${star} out of 5`}
+                            className={`transition cursor-pointer ${
+                              isFilled
+                                ? 'text-amber-500'
+                                : 'text-neutral-300 hover:text-neutral-500'
+                            }`}
+                          >
+                            <Star size={14} fill={isFilled ? 'currentColor' : 'none'} className="stroke-[1.75]" />
+                          </button>
+                        )
+                      })}
+                      <span className="text-[11px] text-neutral-500 ml-1 tabular-nums">
+                        {hasRealBookRating(currentBook.rating) ? `${currentBook.rating}/5` : 'Not rated'}
                       </span>
                     </div>
                   )}
@@ -962,7 +1057,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                             )
                             return (
                               <li
-                                key={cycle.id}
+                                key={cycle.id || `cycle-${cycle.cycleNumber}`}
                                 className="text-xs text-[#38312B] flex flex-wrap items-center justify-between gap-2 py-1"
                               >
                                 <span className="font-medium">
@@ -1071,8 +1166,21 @@ export default function BookDetailModal({ book, onClose }: Props) {
               </div>
             </>
           )}
-        </motion.div>
-      </div>
-    </AnimatePresence>
+          </motion.div>
+        </div>
+      </AnimatePresence>
+
+      <FinishBookModal
+        open={showFinishModal}
+        bookTitle={currentBook.title}
+        dateStarted={currentBook.dateStarted}
+        initialDateFinished={currentBook.dateFinished}
+        initialRating={currentBook.rating}
+        isSubmitting={isFinishingBook}
+        submitError={finishModalError}
+        onConfirm={handleConfirmFinish}
+        onCancel={handleCancelFinish}
+      />
+    </>
   )
 }

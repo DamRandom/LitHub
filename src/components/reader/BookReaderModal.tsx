@@ -547,9 +547,6 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         }
         lastFlushedProgressKeyRef.current = dedupeKey
         try {
-          // Automatically flush any unlogged reading session checkpoint
-          flushReadingSessionRef.current?.({ isFinal: false })
-
           await updateBook(pending.bookId, pending.updates)
           if (pending.seq === progressSaveSeqRef.current) {
             setSaveStatus('saved')
@@ -1565,25 +1562,70 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     setIsUploading(true)
 
     try {
-      const formData = new FormData()
-      formData.append('file', file)
-      formData.append('bookId', currentBook.id)
+      let resolvedFileUrl: string | null = null
+      let resolvedFormat: 'epub' | 'pdf' = file.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'epub'
 
-      const res = await fetch('/api/upload', {
+      const presignRes = await fetch('/api/upload/presign', {
         method: 'POST',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: 'books',
+          filename: file.name,
+          sizeBytes: file.size,
+          bookId: currentBook.id,
+        }),
       })
+      const presignData = await presignRes.json().catch(() => ({}))
 
-      const uploadData = await res.json()
-      if (!res.ok || !uploadData.success) {
-        throw new Error(uploadData.message || 'Error uploading file')
+      if (presignRes.ok && presignData.success && presignData.mode === 'presigned' && presignData.uploadUrl) {
+        const putRes = await fetch(presignData.uploadUrl, {
+          method: 'PUT',
+          headers: presignData.requiredHeaders || { 'Content-Type': presignData.contentType },
+          body: file,
+        })
+        if (!putRes.ok) {
+          throw new Error('Error uploading file to cloud storage')
+        }
+        const confirmRes = await fetch('/api/upload/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: presignData.key, bookId: currentBook.id }),
+        })
+        const confirmData = await confirmRes.json().catch(() => ({}))
+        if (!confirmRes.ok || !confirmData.success || !confirmData.fileUrl) {
+          throw new Error(confirmData.message || 'Error confirming uploaded file')
+        }
+        resolvedFileUrl = confirmData.fileUrl
+        if (presignData.format === 'pdf' || presignData.format === 'epub') {
+          resolvedFormat = presignData.format
+        }
+      } else {
+        const formData = new FormData()
+        formData.append('file', file)
+        formData.append('bookId', currentBook.id)
+
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData,
+        })
+
+        const uploadData = await res.json()
+        if (!res.ok || !uploadData.success) {
+          throw new Error(uploadData.message || 'Error uploading file')
+        }
+        resolvedFileUrl = uploadData.fileUrl
+        if (uploadData.format === 'pdf' || uploadData.format === 'epub') {
+          resolvedFormat = uploadData.format
+        }
       }
 
-      await updateBook(currentBook.id, {
-        fileUrl: uploadData.fileUrl,
-        filePath: uploadData.fileUrl,
-        format: uploadData.format,
-      })
+      if (resolvedFileUrl) {
+        await updateBook(currentBook.id, {
+          fileUrl: resolvedFileUrl,
+          filePath: resolvedFileUrl,
+          format: resolvedFormat,
+        })
+      }
     } catch (err: any) {
       console.error(err)
       setUploadError(err.message || 'Error uploading book file')

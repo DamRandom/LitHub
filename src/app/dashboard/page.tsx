@@ -91,7 +91,7 @@ export default function DashboardPage() {
         </header>
         <ContinueReading />
         <BooksToReadLater />
-        <div className="px-4 sm:px-6 pt-5 md:pt-7 max-w-5xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+        <div className="px-4 sm:px-6 pt-5 md:pt-7 md:mb-10 max-w-5xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
           <ReadingStreakSection />
           <LoanRecordsSection />
         </div>

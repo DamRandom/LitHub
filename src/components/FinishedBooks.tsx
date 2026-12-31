@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { CheckCircle2, Star, RotateCcw, AlertCircle, ChevronRight, BookOpen } from 'lucide-react'
+import { Star, RotateCcw, AlertCircle, ChevronRight, BookOpen } from 'lucide-react'
 import { useApp } from '@/lib/context'
+import { hasRealBookRating } from '@/lib/finish-book'
 import { resolveAsyncViewState } from '@/lib/ui-state'
 import { Book } from '@/lib/store'
 import BookDetailModal from './BookDetailModal'
@@ -44,13 +45,10 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
       <header className="flex items-center justify-between gap-3">
         {embeddedInTabs ? (
           <div className="hidden md:block">
-            <h2 className="text-2xl font-bold text-neutral-900 tracking-tight flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                <CheckCircle2 size={17} className="text-emerald-600 stroke-[2.2]" />
-              </span>
-              <span>Finished Books</span>
+            <h2 className="text-2xl font-bold text-neutral-900 tracking-tight">
+              Finished Books
             </h2>
-            <p className="text-neutral-500 text-xs mt-0.5 ml-10.5">
+            <p className="text-neutral-500 text-xs mt-0.5">
               {finishedBooks.length} {finishedBooks.length === 1 ? 'completed book' : 'completed books'}
             </p>
           </div>
@@ -106,7 +104,6 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
         if (viewState === 'empty') {
           return (
             <div className="py-6 md:py-10 px-2 md:px-4 text-left md:text-center md:bg-neutral-50/60 md:rounded-3xl md:border md:border-dashed md:border-neutral-200">
-              <CheckCircle2 size={24} className="hidden md:block text-emerald-700 mx-auto mb-2.5 stroke-[1.6]" />
               <p className="font-serif md:font-sans text-[15px] md:text-base font-medium md:font-bold text-[#38312B] md:text-neutral-900">
                 No finished books yet
               </p>
@@ -130,7 +127,7 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
                 <div className="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/80 shadow-[0_2px_8px_rgba(56,49,43,0.08)]">
                   {book.coverImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
+                    <img src={book.coverImage} alt={book.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center p-2 text-center bg-[#F6F2EE]">
                       <span className="font-serif text-[11px] text-[#81766D] line-clamp-3">
@@ -165,7 +162,7 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
                   >
                     {book.coverImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
+                      <img src={book.coverImage} alt={book.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-neutral-400">
                         <BookOpen size={16} className="stroke-[1.6]" aria-hidden="true" />
@@ -174,30 +171,27 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <span className="text-xs font-medium bg-emerald-500/15 text-emerald-800 px-2.5 py-0.5 rounded-full">
-                        Finished
-                      </span>
-                    </div>
                     <h4
                       onClick={() => setSelectedBook(book)}
                       className="text-sm font-bold text-neutral-900 truncate cursor-pointer leading-snug tracking-tight"
                     >
                       {book.title}
                     </h4>
-                    <p className="text-[13px] text-neutral-500 truncate mb-1.5">{book.author}</p>
+                    <p className="text-[13px] text-neutral-500 truncate mb-2">{book.author}</p>
 
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-0.5 text-amber-400">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <Star
-                            key={star}
-                            size={12}
-                            fill={(book.rating || 0) >= star ? 'currentColor' : 'none'}
-                            className={(book.rating || 0) >= star ? 'text-amber-400' : 'text-neutral-200'}
-                          />
-                        ))}
-                      </div>
+                    <div className="flex items-center justify-between gap-2 min-h-[16px]">
+                      {hasRealBookRating(book.rating) && (
+                        <div className="flex items-center gap-0.5 text-amber-500" aria-label={`Rated ${book.rating} out of 5`}>
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              size={12}
+                              fill={(book.rating || 0) >= star ? 'currentColor' : 'none'}
+                              className={(book.rating || 0) >= star ? 'text-amber-500' : 'text-neutral-200'}
+                            />
+                          ))}
+                        </div>
+                      )}
                       {book.dateFinished && (
                         <p className="text-[11.5px] text-neutral-400">
                           {new Date(book.dateFinished).toLocaleDateString()}

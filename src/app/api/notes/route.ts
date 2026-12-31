@@ -15,7 +15,16 @@ export async function GET() {
     }
 
     const notes = await prisma.note.findMany({
-      where: { usuario: user.usuario },
+      where: { usuario: user.usuario, deletedAt: null },
+      select: {
+        id: true,
+        bookId: true,
+        content: true,
+        page: true,
+        chapter: true,
+        createdAt: true,
+        updatedAt: true,
+      },
       orderBy: { createdAt: 'desc' },
     })
 

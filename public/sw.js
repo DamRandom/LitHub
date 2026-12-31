@@ -6,7 +6,7 @@
 // - Automatically purges any legacy caches not in ACTIVE_CACHES on activate
 
 const STATIC_CACHE = 'lithub-static-v5'
-const CATALOG_CACHE = 'lithub-public-catalog-v1'
+const CATALOG_CACHE = 'lithub-public-catalog-v2'
 const ACTIVE_CACHES = new Set([STATIC_CACHE, CATALOG_CACHE])
 
 const PRECACHE_ASSETS = [

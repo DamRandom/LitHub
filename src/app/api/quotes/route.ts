@@ -12,7 +12,17 @@ export async function GET() {
     }
 
     const quotes = await prisma.quote.findMany({
-      where: { usuario: user.usuario },
+      where: { usuario: user.usuario, deletedAt: null },
+      select: {
+        id: true,
+        bookId: true,
+        text: true,
+        page: true,
+        favorite: true,
+        imageUrl: true,
+        readCount: true,
+        createdAt: true,
+      },
       orderBy: { createdAt: 'desc' },
     })
 

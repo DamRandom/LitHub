@@ -9,6 +9,7 @@ import {
   sanitizeFilename,
   StorageNotConfiguredError,
 } from '@/lib/storage'
+import { enforceRemoteBookRetention } from '@/lib/storage/book-retention'
 import {
   MAX_BOOK_FILE_BYTES,
   validateBookMagicBytes,
@@ -95,6 +96,7 @@ export async function POST(req: Request) {
       if (oldFileUrl && oldFileUrl !== stored.url) {
         await deleteOwnedPrivateFile(oldFileUrl, user.usuario)
       }
+      await enforceRemoteBookRetention(prisma, user.usuario, existingBook.id)
     }
 
     return NextResponse.json({

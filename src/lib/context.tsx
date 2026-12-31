@@ -13,6 +13,7 @@ import {
 import { useAuth } from './auth-context'
 import { getGuestInitialData } from './sample-books'
 import { precacheDefaultCatalogEpubs } from './offline/epub-cache'
+import { clearReadingGoalsMemoryCache } from './reading-goals-cache'
 import BookReaderModal from '@/components/reader/BookReaderModal'
 
 interface AppContextValue {
@@ -78,7 +79,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [activeReaderBook, setActiveReaderBook] = useState<Book | null>(null)
   const requestSeqRef = useRef<number>(0)
+  const inFlightRefreshRef = useRef<Promise<void> | null>(null)
   const { currentUser, isAuthenticated, isGuest, isLoading: isAuthLoading } = useAuth()
+  const currentUsername = currentUser?.usuario ?? null
 
   const reportSaveError = useCallback((msg: string) => {
     setSaveError(msg)
@@ -133,7 +136,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      if (!isAuthenticated || !currentUser) {
+      if (!isAuthenticated || !currentUsername) {
         if (reqId !== requestSeqRef.current) return
         setData({ books: [], collections: [], quotes: [], notes: [], sessions: [], loans: [] })
         setHasLoadedData(false)
@@ -141,43 +144,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      const [booksRes, colsRes, quotesRes, notesRes, sessionsRes, loansRes] = await Promise.all([
-        fetch('/api/books', { cache: 'no-store' }),
-        fetch('/api/collections', { cache: 'no-store' }),
-        fetch('/api/quotes', { cache: 'no-store' }),
-        fetch('/api/notes', { cache: 'no-store' }),
-        fetch('/api/sessions', { cache: 'no-store' }),
-        fetch('/api/loans', { cache: 'no-store' }),
-      ])
+      // Single consolidated Online-First bootstrap request (replaces 6 parallel API calls)
+      const res = await fetch('/api/library', { cache: 'no-store' })
 
       if (reqId !== requestSeqRef.current) return
 
-      const allResponses = [booksRes, colsRes, quotesRes, notesRes, sessionsRes, loansRes]
-      if (allResponses.some((r) => !r.ok)) {
+      if (!res.ok) {
         setLoadError('Could not load your library data. Please try again.')
         setHasLoadedData(true)
         setIsLoadingData(false)
         return
       }
 
-      const [booksData, colsData, quotesData, notesData, sessionsData, loansData] = await Promise.all([
-        booksRes.json(),
-        colsRes.json(),
-        quotesRes.json(),
-        notesRes.json(),
-        sessionsRes.json(),
-        loansRes.json(),
-      ])
+      const payload = await res.json()
 
       if (reqId !== requestSeqRef.current) return
 
       const freshData: AppData = {
-        books: booksData.books || [],
-        collections: colsData.collections || [],
-        quotes: quotesData.quotes || [],
-        notes: notesData.notes || [],
-        sessions: sessionsData.sessions || [],
-        loans: loansData.loans || [],
+        books: payload.books || [],
+        collections: payload.collections || [],
+        quotes: payload.quotes || [],
+        notes: payload.notes || [],
+        sessions: payload.sessions || [],
+        loans: payload.loans || [],
       }
       setData(freshData)
       // Proactively cache the 2 permanent default EPUB binaries in IndexedDB to avoid repeated downloads
@@ -192,11 +181,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setHasLoadedData(true)
       setIsLoadingData(false)
     }
-  }, [currentUser, isAuthenticated, isGuest, isAuthLoading])
+  }, [currentUsername, isAuthenticated, isGuest, isAuthLoading])
+
+  const refreshDeduped = useCallback(async () => {
+    if (inFlightRefreshRef.current) {
+      return inFlightRefreshRef.current
+    }
+    const promise = refresh().finally(() => {
+      inFlightRefreshRef.current = null
+    })
+    inFlightRefreshRef.current = promise
+    return promise
+  }, [refresh])
 
   useEffect(() => {
-    refresh()
-  }, [refresh])
+    refreshDeduped()
+  }, [refreshDeduped])
 
   const addBook = async (book: Omit<Book, 'id' | 'addedAt'>): Promise<Book | null> => {
     if (isGuest) {
@@ -318,6 +318,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const errBody = await res.json().catch(() => ({}))
         reportSaveError(errBody.message || 'Failed to delete book.')
         await refresh()
+      } else {
+        // Deleting a book cascades MonthlyPlannedBook in PostgreSQL; invalidate goals/plans RAM cache
+        clearReadingGoalsMemoryCache()
       }
     } catch (error) {
       console.error('Error deleting book:', error)

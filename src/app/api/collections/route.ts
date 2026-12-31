@@ -11,7 +11,14 @@ export async function GET() {
     }
 
     const collections = await prisma.collection.findMany({
-      where: { usuario: user.usuario },
+      where: { usuario: user.usuario, deletedAt: null },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        createdAt: true,
+        updatedAt: true,
+      },
       orderBy: { createdAt: 'desc' },
     })
 

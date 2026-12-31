@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
 import { isOwnedPrivateOrPublicUrl } from '@/lib/storage'
+import { enforceRemoteBookRetention } from '@/lib/storage/book-retention'
 import {
   asOptionalString,
   isFutureCalendarDate,
@@ -237,6 +238,11 @@ export async function POST(req: Request) {
         usuario: user.usuario,
       },
     })
+
+    // Enforce Remote 2+2 active book binary retention when a personal book has an uploaded binary
+    if (typeof newBook.fileUrl === 'string' && newBook.fileUrl.startsWith('/api/files/')) {
+      await enforceRemoteBookRetention(prisma, user.usuario, newBook.id)
+    }
 
     return NextResponse.json(
       {

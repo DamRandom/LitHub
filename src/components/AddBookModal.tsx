@@ -168,13 +168,51 @@ export default function AddBookModal({ open, onClose }: Props) {
     )
 
     try {
-      const formData = new FormData()
-      formData.append('file', file)
+      let res: Response
 
-      const res = await fetch('/api/upload/extract', {
+      // Attempt presigned direct upload to R2 first so EPUB/PDF > 4.5 MB bypass Vercel's body limit
+      const presignRes = await fetch('/api/upload/presign', {
         method: 'POST',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: 'books',
+          filename: file.name,
+          sizeBytes: file.size,
+        }),
       })
+      const presignData = await presignRes.json().catch(() => ({}))
+
+      if (presignRes.ok && presignData.success && presignData.mode === 'presigned' && presignData.uploadUrl) {
+        const putRes = await fetch(presignData.uploadUrl, {
+          method: 'PUT',
+          headers: presignData.requiredHeaders || { 'Content-Type': presignData.contentType },
+          body: file,
+        })
+        if (!putRes.ok) {
+          throw new Error('Direct R2 upload failed')
+        }
+        const confirmRes = await fetch('/api/upload/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: presignData.key }),
+        })
+        if (!confirmRes.ok) {
+          throw new Error('Upload confirmation failed')
+        }
+        res = await fetch('/api/upload/extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: presignData.key, originalFilename: file.name }),
+        })
+      } else {
+        const formData = new FormData()
+        formData.append('file', file)
+
+        res = await fetch('/api/upload/extract', {
+          method: 'POST',
+          body: formData,
+        })
+      }
 
       if (res.ok) {
         const data = await res.json()
@@ -290,22 +328,59 @@ export default function AddBookModal({ open, onClose }: Props) {
       resolvedCoverImage = coverResult.coverImage
     }
 
-    // If file was not uploaded during extraction (e.g. offline/fallback), upload it now for authenticated users only
+    // If file was not uploaded during extraction (e.g. offline/fallback), upload it now for authenticated users only.
+    // Supports direct presigned PUT to Cloudflare R2 (bypassing Vercel ~4.5 MB body limit) with automatic fallback to /api/upload.
     if (!uploadedUrl && selectedFile && !isGuest) {
       try {
-        const formData = new FormData()
-        formData.append('file', selectedFile)
-        const uploadRes = await fetch('/api/upload', {
+        const presignRes = await fetch('/api/upload/presign', {
           method: 'POST',
-          body: formData,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: 'books',
+            filename: selectedFile.name,
+            sizeBytes: selectedFile.size,
+          }),
         })
-        const uploadData = await uploadRes.json().catch(() => ({}))
-        if (uploadRes.ok && uploadData.success && uploadData.fileUrl) {
-          uploadedUrl = uploadData.fileUrl
-        } else if (!uploadRes.ok) {
-          setErrorMsg(uploadData.message || 'Could not upload the book file.')
-          setIsSubmitting(false)
-          return
+        const presignData = await presignRes.json().catch(() => ({}))
+
+        if (presignRes.ok && presignData.success && presignData.mode === 'presigned' && presignData.uploadUrl) {
+          const putRes = await fetch(presignData.uploadUrl, {
+            method: 'PUT',
+            headers: presignData.requiredHeaders || { 'Content-Type': presignData.contentType },
+            body: selectedFile,
+          })
+          if (!putRes.ok) {
+            setErrorMsg('Could not upload the book file to cloud storage.')
+            setIsSubmitting(false)
+            return
+          }
+          const confirmRes = await fetch('/api/upload/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key: presignData.key }),
+          })
+          const confirmData = await confirmRes.json().catch(() => ({}))
+          if (!confirmRes.ok || !confirmData.success || !confirmData.fileUrl) {
+            setErrorMsg(confirmData.message || 'Could not confirm the uploaded book file.')
+            setIsSubmitting(false)
+            return
+          }
+          uploadedUrl = confirmData.fileUrl
+        } else {
+          const formData = new FormData()
+          formData.append('file', selectedFile)
+          const uploadRes = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData,
+          })
+          const uploadData = await uploadRes.json().catch(() => ({}))
+          if (uploadRes.ok && uploadData.success && uploadData.fileUrl) {
+            uploadedUrl = uploadData.fileUrl
+          } else if (!uploadRes.ok) {
+            setErrorMsg(uploadData.message || 'Could not upload the book file.')
+            setIsSubmitting(false)
+            return
+          }
         }
       } catch (err) {
         console.error('Error uploading book file:', err)

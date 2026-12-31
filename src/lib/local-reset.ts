@@ -1,6 +1,7 @@
 'use client'
 
 import { clearUserOfflineData } from './offline/db'
+import { clearReadingGoalsMemoryCache } from './reading-goals-cache'
 
 /**
  * Clears all personal client-side reading state from localStorage and IndexedDB
@@ -8,6 +9,7 @@ import { clearUserOfflineData } from './offline/db'
  * Service Worker registration, manifest, or shared permanent default EPUBs.
  */
 export async function clearLocalPersonalData(usuario?: string): Promise<void> {
+  clearReadingGoalsMemoryCache()
   if (typeof window === 'undefined') return
 
   // 1. Remove personal localStorage keys (CFIs, pending session checkpoints, TTS prefs, offline user cache)

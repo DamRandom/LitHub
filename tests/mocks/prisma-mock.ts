@@ -142,8 +142,10 @@ const prismaModels = {
   },
 
   collection: {
-    async findMany({ where }: { where?: Record<string, unknown> }) {
-      return db.collections.filter((c) => matchesWhere(c, where)).map((c) => ({ ...c }))
+    async findMany({ where, select }: { where?: Record<string, unknown>; select?: Record<string, boolean> }) {
+      return db.collections
+        .filter((c) => matchesWhere(c, where))
+        .map((c) => applySelect({ ...c }, select)!)
     },
     async findFirst({ where, select }: { where: Record<string, unknown>; select?: Record<string, boolean> }) {
       const found = db.collections.find((c) => matchesWhere(c, where)) ?? null
@@ -192,20 +194,29 @@ const prismaModels = {
     async findMany({
       where,
       include,
+      select,
     }: {
       where?: Record<string, unknown>
       include?: Record<string, { where?: Record<string, unknown> } | boolean>
+      select?: Record<string, unknown>
     }) {
       return db.books
         .filter((b) => matchesWhere(b, where))
         .map((b) => {
           const clone: Row = { ...b }
-          if (include?.readingCycles) {
-            const rcWhere =
-              typeof include.readingCycles === 'object' ? include.readingCycles.where : undefined
+          const rcSpec = include?.readingCycles ?? (select?.readingCycles as { where?: Record<string, unknown> } | boolean | undefined)
+          if (rcSpec) {
+            const rcWhere = typeof rcSpec === 'object' ? rcSpec.where : undefined
             clone.readingCycles = db.readingCycles.filter(
               (rc) => rc.bookId === b.id && matchesWhere(rc, rcWhere)
             )
+          }
+          if (select) {
+            const out: Row = {}
+            for (const [k, v] of Object.entries(select)) {
+              if (v) out[k] = clone[k]
+            }
+            return out
           }
           return clone
         })
@@ -347,8 +358,10 @@ const prismaModels = {
   },
 
   quote: {
-    async findMany({ where }: { where?: Record<string, unknown> }) {
-      return db.quotes.filter((q) => matchesWhere(q, where)).map((q) => ({ ...q }))
+    async findMany({ where, select }: { where?: Record<string, unknown>; select?: Record<string, boolean> }) {
+      return db.quotes
+        .filter((q) => matchesWhere(q, where))
+        .map((q) => applySelect({ ...q }, select)!)
     },
     async findFirst({ where }: { where: Record<string, unknown> }) {
       const found = db.quotes.find((q) => matchesWhere(q, where)) ?? null
@@ -389,8 +402,10 @@ const prismaModels = {
   },
 
   note: {
-    async findMany({ where }: { where?: Record<string, unknown> }) {
-      return db.notes.filter((n) => matchesWhere(n, where)).map((n) => ({ ...n }))
+    async findMany({ where, select }: { where?: Record<string, unknown>; select?: Record<string, boolean> }) {
+      return db.notes
+        .filter((n) => matchesWhere(n, where))
+        .map((n) => applySelect({ ...n }, select)!)
     },
     async findFirst({ where }: { where: Record<string, unknown> }) {
       const found = db.notes.find((n) => matchesWhere(n, where)) ?? null
@@ -459,8 +474,10 @@ const prismaModels = {
   },
 
   readingSession: {
-    async findMany({ where }: { where?: Record<string, unknown> }) {
-      return db.sessions.filter((s) => matchesWhere(s, where)).map((s) => ({ ...s }))
+    async findMany({ where, select }: { where?: Record<string, unknown>; select?: Record<string, boolean> }) {
+      return db.sessions
+        .filter((s) => matchesWhere(s, where))
+        .map((s) => applySelect({ ...s }, select)!)
     },
     async findFirst({ where }: { where: Record<string, unknown> }) {
       const found = db.sessions.find((s) => matchesWhere(s, where)) ?? null
@@ -502,8 +519,10 @@ const prismaModels = {
   },
 
   loanRecord: {
-    async findMany({ where }: { where?: Record<string, unknown> }) {
-      return db.loans.filter((l) => matchesWhere(l, where)).map((l) => ({ ...l }))
+    async findMany({ where, select }: { where?: Record<string, unknown>; select?: Record<string, boolean> }) {
+      return db.loans
+        .filter((l) => matchesWhere(l, where))
+        .map((l) => applySelect({ ...l }, select)!)
     },
     async findFirst({ where, select }: { where: Record<string, unknown>; select?: Record<string, boolean> }) {
       const found = db.loans.find((l) => matchesWhere(l, where)) ?? null

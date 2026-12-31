@@ -3,6 +3,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from './auth-context'
 import type { MonthlyPlannedBook, ReadingGoal } from './store'
+import {
+  clearReadingGoalsMemoryCache,
+  fetchGoalsAndPlansFromServer,
+  getGoalsMemoryCache,
+  setGoalsMemoryCache,
+  subscribeGoalsMemoryCache,
+} from './reading-goals-cache'
+
+export { clearReadingGoalsMemoryCache }
 
 const GUEST_GOALS_KEY = 'lithub_guest_reading_goals'
 const GUEST_PLANNED_KEY = 'lithub_guest_planned_books'
@@ -28,77 +37,106 @@ function writeGuestJson(key: string, value: unknown) {
 
 export function useReadingGoalsAndPlans() {
   const { currentUser, isAuthenticated, isGuest, isLoading: authLoading } = useAuth()
-  const [goals, setGoals] = useState<ReadingGoal[]>([])
-  const [plannedBooks, setPlannedBooks] = useState<MonthlyPlannedBook[]>([])
-  const [isLoading, setIsLoading] = useState<boolean>(true)
-  const [hasLoaded, setHasLoaded] = useState<boolean>(false)
+  const username = currentUser?.usuario ?? null
+  const cached = getGoalsMemoryCache()
+  const initialHit = username && cached?.usuario === username ? cached : null
+
+  const [goals, setGoals] = useState<ReadingGoal[]>(() => initialHit?.goals ?? [])
+  const [plannedBooks, setPlannedBooks] = useState<MonthlyPlannedBook[]>(
+    () => initialHit?.plannedBooks ?? []
+  )
+  const [isLoading, setIsLoading] = useState<boolean>(() => !initialHit)
+  const [hasLoaded, setHasLoaded] = useState<boolean>(() => Boolean(initialHit))
   const [error, setError] = useState<string | null>(null)
   const reqSeqRef = useRef(0)
 
-  const reload = useCallback(async () => {
-    if (authLoading) {
-      setIsLoading(true)
-      return
+  // Keep all mounted instances synchronized with in-memory mutations
+  useEffect(() => {
+    const syncFromMemory = () => {
+      const current = getGoalsMemoryCache()
+      if (username && current?.usuario === username) {
+        setGoals(current.goals)
+        setPlannedBooks(current.plannedBooks)
+        setHasLoaded(true)
+        setIsLoading(false)
+      } else if (!username && !isGuest) {
+        setGoals([])
+        setPlannedBooks([])
+        setHasLoaded(false)
+      }
     }
-    const reqId = ++reqSeqRef.current
-    setIsLoading(true)
-    setError(null)
+    return subscribeGoalsMemoryCache(syncFromMemory)
+  }, [username, isGuest])
 
-    if (isGuest) {
-      const g = readGuestJson<ReadingGoal[]>(GUEST_GOALS_KEY, [])
-      const p = readGuestJson<MonthlyPlannedBook[]>(GUEST_PLANNED_KEY, [])
-      if (reqId !== reqSeqRef.current) return
-      setGoals(g)
-      setPlannedBooks(p)
-      setHasLoaded(true)
-      setIsLoading(false)
-      return
-    }
+  const loadData = useCallback(
+    async (forceRefresh: boolean) => {
+      if (authLoading) {
+        setIsLoading(true)
+        return
+      }
+      const reqId = ++reqSeqRef.current
+      setError(null)
 
-    if (!isAuthenticated || !currentUser) {
-      if (reqId !== reqSeqRef.current) return
-      setGoals([])
-      setPlannedBooks([])
-      setHasLoaded(false)
-      setIsLoading(false)
-      return
-    }
-
-    try {
-      const [goalsRes, plannedRes] = await Promise.all([
-        fetch('/api/stats/goals', { cache: 'no-store' }),
-        fetch('/api/stats/planned-books', { cache: 'no-store' }),
-      ])
-      if (reqId !== reqSeqRef.current) return
-
-      if (!goalsRes.ok || !plannedRes.ok) {
-        setError('Could not load reading goals and plans.')
+      if (isGuest) {
+        const g = readGuestJson<ReadingGoal[]>(GUEST_GOALS_KEY, [])
+        const p = readGuestJson<MonthlyPlannedBook[]>(GUEST_PLANNED_KEY, [])
+        if (reqId !== reqSeqRef.current) return
+        setGoals(g)
+        setPlannedBooks(p)
         setHasLoaded(true)
         setIsLoading(false)
         return
       }
 
-      const [goalsBody, plannedBody] = await Promise.all([goalsRes.json(), plannedRes.json()])
-      if (reqId !== reqSeqRef.current) return
+      if (!isAuthenticated || !username) {
+        if (reqId !== reqSeqRef.current) return
+        setGoals([])
+        setPlannedBooks([])
+        setHasLoaded(false)
+        setIsLoading(false)
+        return
+      }
 
-      const nextGoals = Array.isArray(goalsBody.goals) ? goalsBody.goals : []
-      const nextPlanned = Array.isArray(plannedBody.plannedBooks) ? plannedBody.plannedBooks : []
-      setGoals(nextGoals)
-      setPlannedBooks(nextPlanned)
-      setError(null)
-      setHasLoaded(true)
-      setIsLoading(false)
-    } catch {
-      if (reqId !== reqSeqRef.current) return
-      setError('Network error while loading goals.')
-      setHasLoaded(true)
-      setIsLoading(false)
-    }
-  }, [authLoading, currentUser, isAuthenticated, isGuest])
+      // Reuse already-loaded in-memory data for the same user on route/tab switch
+      const mem = getGoalsMemoryCache()
+      if (!forceRefresh && mem?.usuario === username) {
+        setGoals(mem.goals)
+        setPlannedBooks(mem.plannedBooks)
+        setHasLoaded(true)
+        setIsLoading(false)
+        return
+      }
+
+      setIsLoading(true)
+      try {
+        const entry = await fetchGoalsAndPlansFromServer(username)
+        if (reqId !== reqSeqRef.current) return
+        if (!entry) {
+          setError('Could not load reading goals and plans.')
+          setHasLoaded(true)
+          setIsLoading(false)
+          return
+        }
+        setGoals(entry.goals)
+        setPlannedBooks(entry.plannedBooks)
+        setError(null)
+        setHasLoaded(true)
+        setIsLoading(false)
+      } catch {
+        if (reqId !== reqSeqRef.current) return
+        setError('Network error while loading goals.')
+        setHasLoaded(true)
+        setIsLoading(false)
+      }
+    },
+    [authLoading, username, isAuthenticated, isGuest]
+  )
+
+  const reload = useCallback(() => loadData(true), [loadData])
 
   useEffect(() => {
-    reload()
-  }, [reload])
+    void loadData(false)
+  }, [loadData])
 
   const saveGoal = useCallback(
     async (payload: {
@@ -142,14 +180,23 @@ export function useReadingGoalsAndPlans() {
           const idx = prev.findIndex(
             (g) => g.scope === saved.scope && g.periodKey === saved.periodKey
           )
-          return idx >= 0 ? prev.map((g, i) => (i === idx ? saved : g)) : [saved, ...prev]
+          const next = idx >= 0 ? prev.map((g, i) => (i === idx ? saved : g)) : [saved, ...prev]
+          if (username) {
+            const mem = getGoalsMemoryCache()
+            setGoalsMemoryCache({
+              usuario: username,
+              goals: next,
+              plannedBooks: mem?.usuario === username ? mem.plannedBooks : plannedBooks,
+            })
+          }
+          return next
         })
         return { ok: true }
       } catch {
         return { ok: false, error: 'Network error while saving goal.' }
       }
     },
-    [isGuest]
+    [isGuest, username]
   )
 
   const deleteGoal = useCallback(
@@ -172,13 +219,24 @@ export function useReadingGoalsAndPlans() {
           const body = await res.json().catch(() => ({}))
           return { ok: false, error: body.message || 'Could not delete goal.' }
         }
-        setGoals((prev) => prev.filter((g) => !(g.scope === scope && g.periodKey === periodKey)))
+        setGoals((prev) => {
+          const next = prev.filter((g) => !(g.scope === scope && g.periodKey === periodKey))
+          if (username) {
+            const mem = getGoalsMemoryCache()
+            setGoalsMemoryCache({
+              usuario: username,
+              goals: next,
+              plannedBooks: mem?.usuario === username ? mem.plannedBooks : plannedBooks,
+            })
+          }
+          return next
+        })
         return { ok: true }
       } catch {
         return { ok: false, error: 'Network error while deleting goal.' }
       }
     },
-    [isGuest]
+    [isGuest, username]
   )
 
   const addPlannedBook = useCallback(
@@ -207,15 +265,24 @@ export function useReadingGoalsAndPlans() {
           return { ok: false, error: body.message || 'Could not add planned book.' }
         }
         const saved = body.plannedBook as MonthlyPlannedBook
-        setPlannedBooks((prev) =>
-          prev.some((p) => p.id === saved.id) ? prev : [saved, ...prev]
-        )
+        setPlannedBooks((prev) => {
+          const next = prev.some((p) => p.id === saved.id) ? prev : [saved, ...prev]
+          if (username) {
+            const mem = getGoalsMemoryCache()
+            setGoalsMemoryCache({
+              usuario: username,
+              goals: mem?.usuario === username ? mem.goals : goals,
+              plannedBooks: next,
+            })
+          }
+          return next
+        })
         return { ok: true }
       } catch {
         return { ok: false, error: 'Network error while adding planned book.' }
       }
     },
-    [isGuest]
+    [isGuest, username]
   )
 
   const removePlannedBook = useCallback(
@@ -238,15 +305,24 @@ export function useReadingGoalsAndPlans() {
           const body = await res.json().catch(() => ({}))
           return { ok: false, error: body.message || 'Could not remove planned book.' }
         }
-        setPlannedBooks((prev) =>
-          prev.filter((p) => !(p.bookId === bookId && p.monthKey === monthKey))
-        )
+        setPlannedBooks((prev) => {
+          const next = prev.filter((p) => !(p.bookId === bookId && p.monthKey === monthKey))
+          if (username) {
+            const mem = getGoalsMemoryCache()
+            setGoalsMemoryCache({
+              usuario: username,
+              goals: mem?.usuario === username ? mem.goals : goals,
+              plannedBooks: next,
+            })
+          }
+          return next
+        })
         return { ok: true }
       } catch {
         return { ok: false, error: 'Network error while removing planned book.' }
       }
     },
-    [isGuest]
+    [isGuest, username]
   )
 
   const dailyGoal = goals.find((g) => g.scope === 'daily' && g.periodKey === 'default') || null

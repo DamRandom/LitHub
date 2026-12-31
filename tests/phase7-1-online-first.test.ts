@@ -181,7 +181,7 @@ describe('Phase 7.1 — Online-First Architecture Verification', () => {
   it('4. Service Worker preserves PWA installability while removing HTML/RSC caches and blocking private APIs', () => {
     const sw = fs.readFileSync(path.join(process.cwd(), 'public/sw.js'), 'utf8')
     assert.equal(sw.includes("const STATIC_CACHE = 'lithub-static-v5'"), true)
-    assert.equal(sw.includes("const CATALOG_CACHE = 'lithub-public-catalog-v1'"), true)
+    assert.equal(sw.includes("const CATALOG_CACHE = 'lithub-public-catalog-v2'"), true)
     assert.equal(sw.includes('lithub-pages-v1'), false)
     assert.equal(sw.includes('lithub-rsc-v1'), false)
     assert.equal(sw.includes("if (request.mode === 'navigate') return"), true)

@@ -77,6 +77,25 @@ export function selectLruEvictionKeys(
   return toEvict
 }
 
+export function isCachedBinaryValid(
+  record: { fileUrl?: string | null; sha256?: string | null; sizeBytes?: number | null } | null | undefined,
+  expectedUrl: string,
+  expectedSha256: string | null | undefined,
+  actualByteLength: number
+): boolean {
+  if (!record || actualByteLength <= 0) return false
+  if (typeof record.sizeBytes === 'number' && record.sizeBytes > 0 && actualByteLength !== record.sizeBytes) {
+    return false
+  }
+  if (record.fileUrl && expectedUrl && record.fileUrl !== expectedUrl) {
+    return false
+  }
+  if (expectedSha256 && record.sha256 && record.sha256 !== expectedSha256) {
+    return false
+  }
+  return true
+}
+
 export async function computeBufferSha256Hex(buffer: ArrayBuffer): Promise<string | null> {
   if (typeof crypto === 'undefined' || !crypto.subtle) return null
   try {
@@ -284,26 +303,37 @@ export async function loadBookBinaryWithCache(params: {
   if (db) {
     try {
       if (defaultEntry) {
-        const tx = db.transaction(STORE_SHARED_CATALOG, 'readonly')
+        const tx = db.transaction(STORE_SHARED_CATALOG, 'readwrite')
+        const store = tx.objectStore(STORE_SHARED_CATALOG)
         const cached = (await idbRequest(
-          tx.objectStore(STORE_SHARED_CATALOG).get(defaultEntry.defaultBookKey)
+          store.get(defaultEntry.defaultBookKey)
         )) as SharedCatalogAssetRecord | undefined
-        if (cached && cached.blob && (!effectiveSha || cached.sha256 === effectiveSha)) {
+        if (cached && cached.blob) {
           const buf = await cached.blob.arrayBuffer()
-          emitEpubCacheEvent('cache_hit', 'default', buf.byteLength)
-          return { buffer: buf, source: 'cache' }
+          if (isCachedBinaryValid(cached, effectiveUrl, effectiveSha, buf.byteLength)) {
+            emitEpubCacheEvent('cache_hit', 'default', buf.byteLength)
+            return { buffer: buf, source: 'cache' }
+          }
+          // Corrupted or outdated catalog entry: purge so network fallback heals it
+          store.delete(defaultEntry.defaultBookKey)
+          emitEpubCacheEvent('integrity_failed', 'default', buf.byteLength)
         }
       } else if (usuario) {
         const key = `${usuario}:${bookId}`
         const tx = db.transaction(STORE_USER_EPUBS, 'readwrite')
         const store = tx.objectStore(STORE_USER_EPUBS)
         const cached = (await idbRequest(store.get(key))) as UserEpubCacheRecord | undefined
-        if (cached && cached.blob && cached.fileUrl === effectiveUrl) {
-          cached.lastAccessedAt = Date.now()
-          store.put(cached)
+        if (cached && cached.blob) {
           const buf = await cached.blob.arrayBuffer()
-          emitEpubCacheEvent('cache_hit', 'personal', buf.byteLength)
-          return { buffer: buf, source: 'cache' }
+          if (isCachedBinaryValid(cached, effectiveUrl, effectiveSha, buf.byteLength)) {
+            cached.lastAccessedAt = Date.now()
+            store.put(cached)
+            emitEpubCacheEvent('cache_hit', 'personal', buf.byteLength)
+            return { buffer: buf, source: 'cache' }
+          }
+          // Corrupted or version-changed personal entry: purge so network fallback heals it
+          store.delete(key)
+          emitEpubCacheEvent('integrity_failed', 'personal', buf.byteLength)
         }
       }
     } catch {
@@ -436,7 +466,7 @@ async function persistDownloadedBinary(args: {
     await attemptWrite()
   } catch (err) {
     // Handle QuotaExceededError gracefully: clear expendable cover cache first,
-    // then oldest non-protected personal EPUB; NEVER touch user_snapshots or shared_catalog_assets.
+    // then oldest non-protected personal EPUB; NEVER touch shared_catalog_assets.
     if (err instanceof DOMException && err.name === 'QuotaExceededError') {
       try {
         const cleanupTx = db.transaction(STORE_USER_COVERS, 'readwrite')

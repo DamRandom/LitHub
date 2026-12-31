@@ -104,7 +104,7 @@ describe('Phase 6: Local Storage, EPUB 2+2 LRU Policy, ETag Caching & Offline SW
     assert.equal(firstRes.status, 200)
     const etag = firstRes.headers.get('etag')
     assert.ok(etag && etag.startsWith('"'))
-    assert.equal(firstRes.headers.get('cache-control'), 'private, max-age=31536000, immutable')
+    assert.equal(firstRes.headers.get('cache-control'), 'private, no-cache, must-revalidate')
 
     // Conditional GET with matching If-None-Match -> 304 Not Modified (zero body transfer)
     const condRes = await filesGET(
@@ -119,7 +119,7 @@ describe('Phase 6: Local Storage, EPUB 2+2 LRU Policy, ETag Caching & Offline SW
   it('verifies Online-First SW static/catalog caching, privacy blocklist, and multi-user local isolation', () => {
     const sw = fs.readFileSync(path.join(process.cwd(), 'public/sw.js'), 'utf8')
     assert.equal(sw.includes('lithub-static-v5'), true)
-    assert.equal(sw.includes('lithub-public-catalog-v1'), true)
+    assert.equal(sw.includes('lithub-public-catalog-v2'), true)
     assert.equal(sw.includes('lithub-pages-v1'), false)
     assert.equal(sw.includes('lithub-rsc-v1'), false)
     assert.equal(sw.includes('OFFLINE_SHELL_ROUTES'), false)

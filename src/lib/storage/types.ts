@@ -14,11 +14,38 @@ export interface RetrievedFile {
   contentType: string
 }
 
+export interface FileHeadResult {
+  contentType: string
+  size: number
+  etag?: string | null
+}
+
+export interface PresignedGetResult {
+  url: string
+  expiresAt: string
+  expiresInSeconds: number
+}
+
+export interface PresignedPutResult {
+  url: string
+  expiresAt: string
+  expiresInSeconds: number
+  requiredHeaders: Record<string, string>
+}
+
 export interface StorageProvider {
   readonly name: string
   put(key: string, buffer: Buffer, contentType: string): Promise<StoredFileResult>
   get(key: string): Promise<RetrievedFile | null>
+  head(key: string): Promise<FileHeadResult | null>
   delete(key: string): Promise<void>
+  getPresignedGetUrl?(key: string, ttlSeconds?: number): Promise<PresignedGetResult>
+  getPresignedPutUrl?(
+    key: string,
+    contentType: string,
+    contentLength: number,
+    ttlSeconds?: number
+  ): Promise<PresignedPutResult>
 }
 
 export class StorageNotConfiguredError extends Error {
