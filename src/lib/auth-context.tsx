@@ -111,13 +111,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return
         }
       }
-      // Explicit 401/403 from server: session revoked or unauthenticated — clear cached identity
+      // Explicit 401/403 from server: session revoked or unauthenticated — purge local personal data
       if (res.status === 401 || res.status === 403) {
-        try {
-          localStorage.removeItem(OFFLINE_USER_KEY)
-        } catch {
-          /* ignore */
-        }
+        const prevOffline = readOfflineUserIdentity()
+        await clearLocalPersonalData(prevOffline?.usuario)
       }
       setCurrentUser(null)
     } catch {

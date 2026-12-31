@@ -33,8 +33,16 @@ export async function GET(
       return NextResponse.json({ success: false, message: 'Forbidden.' }, { status: 403 })
     }
 
-    // Strong immutable ETag derived from unique content-versioned storage key
-    const etag = `"${Buffer.from(parsed.key).toString('base64url')}"`
+    const provider = getStorageProvider()
+    const file = await provider.get(parsed.key)
+
+    if (!file) {
+      return NextResponse.json({ success: false, message: 'File not found.' }, { status: 404 })
+    }
+
+    // Strong immutable ETag derived from unique content-versioned storage key + byte length.
+    // Evaluated AFTER verifying the file still exists so deleted files always return 404, never 304.
+    const etag = `"${Buffer.from(`${parsed.key}:${file.buffer.length}`).toString('base64url')}"`
     const ifNoneMatch = req.headers.get('if-none-match')
     if (ifNoneMatch && ifNoneMatch.trim() === etag) {
       return new NextResponse(null, {
@@ -44,13 +52,6 @@ export async function GET(
           'Cache-Control': 'private, max-age=31536000, immutable',
         },
       })
-    }
-
-    const provider = getStorageProvider()
-    const file = await provider.get(parsed.key)
-
-    if (!file) {
-      return NextResponse.json({ success: false, message: 'File not found.' }, { status: 404 })
     }
 
     return new NextResponse(new Uint8Array(file.buffer), {

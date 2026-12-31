@@ -291,6 +291,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refresh()
   }, [refresh])
 
+  // Keep local IndexedDB snapshot synchronized after every in-memory mutation
+  useEffect(() => {
+    if (!isAuthenticated || !currentUser || !hasLoadedData) return
+    void saveUserSnapshot(currentUser.usuario, { data })
+  }, [data, isAuthenticated, currentUser, hasLoadedData])
+
   const addBook = async (book: Omit<Book, 'id' | 'addedAt'>): Promise<Book | null> => {
     if (isGuest) {
       const newBook: Book = {

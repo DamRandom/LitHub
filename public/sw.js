@@ -118,7 +118,17 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok && !response.redirected && response.type === 'basic') {
+          const cc = (response.headers.get('cache-control') || '').toLowerCase()
+          const hasSetCookie = response.headers.has('set-cookie')
+          if (
+            response &&
+            response.ok &&
+            !response.redirected &&
+            response.type === 'basic' &&
+            !hasSetCookie &&
+            !cc.includes('no-store') &&
+            !cc.includes('private')
+          ) {
             const copy = response.clone()
             caches.open(PAGES_CACHE).then((cache) => cache.put(pathname, copy)).catch(() => {})
           }

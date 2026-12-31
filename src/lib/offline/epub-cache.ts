@@ -316,21 +316,29 @@ async function persistDownloadedBinary(args: {
       downloadedAt: now,
       lastAccessedAt: now,
     }
-    await idbRequest(store.put(newRec))
 
-    const allUserEpubs = (await idbRequest(
+    // Evict excess LRU entries BEFORE writing the new blob inside the same atomic IDB transaction
+    // (only executed after the new download is 100% complete & verified in memory)
+    const existingUserEpubs = (await idbRequest(
       store.index('by_usuario').getAll(usuario)
     )) as UserEpubCacheRecord[]
-    const toEvict = selectLruEvictionKeys(allUserEpubs, MAX_PERSONAL_EPUB_SLOTS, bookId)
+    const projected = [
+      ...existingUserEpubs.filter((r) => r.key !== key),
+      { key, bookId, lastAccessedAt: now },
+    ]
+    const toEvict = selectLruEvictionKeys(projected, MAX_PERSONAL_EPUB_SLOTS, bookId)
     for (const evictKey of toEvict) {
       store.delete(evictKey)
     }
+
+    await idbRequest(store.put(newRec))
   }
 
   try {
     await attemptWrite()
   } catch (err) {
-    // Handle QuotaExceededError gracefully: clear expendable cover cache first, never user records/default EPUBs
+    // Handle QuotaExceededError gracefully: clear expendable cover cache first,
+    // then oldest non-protected personal EPUB; NEVER touch user_snapshots or shared_catalog_assets.
     if (err instanceof DOMException && err.name === 'QuotaExceededError') {
       try {
         const cleanupTx = db.transaction(STORE_USER_COVERS, 'readwrite')
@@ -341,7 +349,26 @@ async function persistDownloadedBinary(args: {
         })
         await attemptWrite()
       } catch {
-        /* non-fatal: reader can still display in-memory buffer */
+        if (usuario && !defaultEntry) {
+          try {
+            const evictTx = db.transaction(STORE_USER_EPUBS, 'readwrite')
+            const epubStore = evictTx.objectStore(STORE_USER_EPUBS)
+            const all = (await idbRequest(
+              epubStore.index('by_usuario').getAll(usuario)
+            )) as UserEpubCacheRecord[]
+            const oldest = all
+              .filter((r) => r.bookId !== bookId)
+              .sort((a, b) => a.lastAccessedAt - b.lastAccessedAt)[0]
+            if (oldest) epubStore.delete(oldest.key)
+            await new Promise<void>((resolve) => {
+              evictTx.oncomplete = () => resolve()
+              evictTx.onerror = () => resolve()
+            })
+            await attemptWrite()
+          } catch {
+            /* non-fatal: reader still displays in-memory buffer */
+          }
+        }
       }
     }
   }

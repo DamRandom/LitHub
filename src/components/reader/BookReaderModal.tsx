@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { Book } from '@/lib/store'
 import { useApp } from '@/lib/context'
+import { useAuth } from '@/lib/auth-context'
 import { loadBookBinaryWithCache } from '@/lib/offline/epub-cache'
 import {
   clearPendingSessionCheckpoint,
@@ -107,6 +108,7 @@ function getClampedCoordinates(params: {
 export default function BookReaderModal({ book, open, onClose }: Props) {
   const router = useRouter()
   const { updateBook, data, addSession, updateSession, addQuote, addNote, deleteQuote, deleteNote } = useApp()
+  const { currentUser } = useAuth()
   const currentBook = data.books.find((b) => b.id === book.id) || book
 
   const totalPages = currentBook.pages || 100
@@ -1658,7 +1660,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           const { buffer: arrayBuffer } = await loadBookBinaryWithCache({
             bookId: currentBook.id,
             fileUrl: activeFileUrl,
-            usuario: currentBook.usuario || null,
+            usuario: currentUser?.usuario || currentBook.usuario || null,
             defaultBookKey:
               (currentBook as Book & { defaultBookKey?: string | null }).defaultBookKey || null,
           })
