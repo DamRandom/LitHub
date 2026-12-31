@@ -1,14 +1,13 @@
 'use client'
 
-import type { AppData, MonthlyPlannedBook, ReadingGoal } from '../store'
-
 export const OFFLINE_DB_NAME = 'lithub_offline_db'
-export const OFFLINE_DB_VERSION = 1
+export const OFFLINE_DB_VERSION = 3
 
 export const STORE_SHARED_CATALOG = 'shared_catalog_assets'
-export const STORE_USER_SNAPSHOTS = 'user_snapshots'
 export const STORE_USER_EPUBS = 'user_epub_cache'
 export const STORE_USER_COVERS = 'user_cover_cache'
+
+const LEGACY_STORES_TO_DELETE = ['user_snapshots', 'sync_outbox', 'sync_meta']
 
 export interface SharedCatalogAssetRecord {
   assetKey: string // e.g. 'default:blood-and-moonlight'
@@ -18,14 +17,6 @@ export interface SharedCatalogAssetRecord {
   contentType: string
   blob: Blob
   downloadedAt: number
-}
-
-export interface UserSnapshotRecord {
-  usuario: string
-  data: AppData
-  goals?: ReadingGoal[]
-  plannedBooks?: MonthlyPlannedBook[]
-  updatedAt: number
 }
 
 export interface UserEpubCacheRecord {
@@ -66,11 +57,16 @@ export function openOfflineDb(): Promise<IDBDatabase | null> {
 
       req.onupgradeneeded = () => {
         const db = req.result
+
+        // Remove deprecated Offline-First stores from v1/v2 cleanly
+        for (const legacyStore of LEGACY_STORES_TO_DELETE) {
+          if (db.objectStoreNames.contains(legacyStore)) {
+            db.deleteObjectStore(legacyStore)
+          }
+        }
+
         if (!db.objectStoreNames.contains(STORE_SHARED_CATALOG)) {
           db.createObjectStore(STORE_SHARED_CATALOG, { keyPath: 'assetKey' })
-        }
-        if (!db.objectStoreNames.contains(STORE_USER_SNAPSHOTS)) {
-          db.createObjectStore(STORE_USER_SNAPSHOTS, { keyPath: 'usuario' })
         }
         if (!db.objectStoreNames.contains(STORE_USER_EPUBS)) {
           const store = db.createObjectStore(STORE_USER_EPUBS, { keyPath: 'key' })
@@ -115,72 +111,22 @@ export function idbRequest<T>(req: IDBRequest<T>): Promise<T> {
   })
 }
 
-export async function saveUserSnapshot(
-  usuario: string,
-  partial: Partial<Omit<UserSnapshotRecord, 'usuario' | 'updatedAt'>>
-): Promise<void> {
-  const db = await openOfflineDb()
-  if (!db || !usuario) return
-  try {
-    const tx = db.transaction(STORE_USER_SNAPSHOTS, 'readwrite')
-    const store = tx.objectStore(STORE_USER_SNAPSHOTS)
-    const existing = (await idbRequest(store.get(usuario))) as UserSnapshotRecord | undefined
-    const merged: UserSnapshotRecord = {
-      usuario,
-      data: partial.data ?? existing?.data ?? {
-        books: [],
-        collections: [],
-        quotes: [],
-        notes: [],
-        sessions: [],
-        loans: [],
-      },
-      goals: partial.goals !== undefined ? partial.goals : existing?.goals,
-      plannedBooks:
-        partial.plannedBooks !== undefined ? partial.plannedBooks : existing?.plannedBooks,
-      updatedAt: Date.now(),
-    }
-    await idbRequest(store.put(merged))
-  } catch {
-    /* non-fatal local cache write failure */
-  }
-}
-
-export async function loadUserSnapshot(usuario: string): Promise<UserSnapshotRecord | null> {
-  const db = await openOfflineDb()
-  if (!db || !usuario) return null
-  try {
-    const tx = db.transaction(STORE_USER_SNAPSHOTS, 'readonly')
-    const record = (await idbRequest(
-      tx.objectStore(STORE_USER_SNAPSHOTS).get(usuario)
-    )) as UserSnapshotRecord | undefined
-    return record ?? null
-  } catch {
-    return null
-  }
-}
-
 /**
- * Deletes all personal IndexedDB data for a specific user (or all users if `usuario` is omitted)
- * while ALWAYS preserving `shared_catalog_assets` (the 2 permanent default EPUBs).
+ * Deletes all personal binary caches (EPUBs & covers) in IndexedDB for a specific user
+ * (or all users if `usuario` is omitted) while ALWAYS preserving `shared_catalog_assets`
+ * (the 2 permanent default EPUBs).
  */
 export async function clearUserOfflineData(usuario?: string): Promise<void> {
   const db = await openOfflineDb()
   if (!db) return
 
   try {
-    const tx = db.transaction(
-      [STORE_USER_SNAPSHOTS, STORE_USER_EPUBS, STORE_USER_COVERS],
-      'readwrite'
-    )
+    const tx = db.transaction([STORE_USER_EPUBS, STORE_USER_COVERS], 'readwrite')
 
     if (!usuario) {
-      tx.objectStore(STORE_USER_SNAPSHOTS).clear()
       tx.objectStore(STORE_USER_EPUBS).clear()
       tx.objectStore(STORE_USER_COVERS).clear()
     } else {
-      tx.objectStore(STORE_USER_SNAPSHOTS).delete(usuario)
-
       const epubStore = tx.objectStore(STORE_USER_EPUBS)
       const epubKeys = (await idbRequest(
         epubStore.index('by_usuario').getAllKeys(usuario)

@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from './auth-context'
 import type { MonthlyPlannedBook, ReadingGoal } from './store'
-import { loadUserSnapshot, saveUserSnapshot } from './offline/db'
 
 const GUEST_GOALS_KEY = 'lithub_guest_reading_goals'
 const GUEST_PLANNED_KEY = 'lithub_guest_planned_books'
@@ -65,21 +64,6 @@ export function useReadingGoalsAndPlans() {
       return
     }
 
-    let hydratedFromCache = false
-    const snapshot = await loadUserSnapshot(currentUser.usuario)
-    if (reqId !== reqSeqRef.current) return
-    if (snapshot && (Array.isArray(snapshot.goals) || Array.isArray(snapshot.plannedBooks))) {
-      setGoals(Array.isArray(snapshot.goals) ? snapshot.goals : [])
-      setPlannedBooks(Array.isArray(snapshot.plannedBooks) ? snapshot.plannedBooks : [])
-      setHasLoaded(true)
-      setIsLoading(false)
-      hydratedFromCache = true
-    }
-
-    if (typeof navigator !== 'undefined' && navigator.onLine === false && hydratedFromCache) {
-      return
-    }
-
     try {
       const [goalsRes, plannedRes] = await Promise.all([
         fetch('/api/stats/goals', { cache: 'no-store' }),
@@ -88,9 +72,7 @@ export function useReadingGoalsAndPlans() {
       if (reqId !== reqSeqRef.current) return
 
       if (!goalsRes.ok || !plannedRes.ok) {
-        if (!hydratedFromCache) {
-          setError('Could not load reading goals and plans.')
-        }
+        setError('Could not load reading goals and plans.')
         setHasLoaded(true)
         setIsLoading(false)
         return
@@ -103,15 +85,12 @@ export function useReadingGoalsAndPlans() {
       const nextPlanned = Array.isArray(plannedBody.plannedBooks) ? plannedBody.plannedBooks : []
       setGoals(nextGoals)
       setPlannedBooks(nextPlanned)
-      void saveUserSnapshot(currentUser.usuario, { goals: nextGoals, plannedBooks: nextPlanned })
       setError(null)
       setHasLoaded(true)
       setIsLoading(false)
     } catch {
       if (reqId !== reqSeqRef.current) return
-      if (!hydratedFromCache) {
-        setError('Network error while loading goals.')
-      }
+      setError('Network error while loading goals.')
       setHasLoaded(true)
       setIsLoading(false)
     }

@@ -361,6 +361,9 @@ const prismaModels = {
         favorite: false,
         imageUrl: '',
         readCount: 0,
+        version: 1,
+        serverSeq: 0,
+        deletedAt: null,
         createdAt: new Date(),
         ...data,
       }
@@ -395,7 +398,17 @@ const prismaModels = {
     },
     async create({ data }: { data: Row }) {
       const now = new Date()
-      const row: Row = { id: cuid(), page: null, chapter: null, createdAt: now, updatedAt: now, ...data }
+      const row: Row = {
+        id: cuid(),
+        page: null,
+        chapter: null,
+        version: 1,
+        serverSeq: 0,
+        deletedAt: null,
+        createdAt: now,
+        updatedAt: now,
+        ...data,
+      }
       db.notes.push(row)
       return { ...row }
     },
@@ -424,7 +437,17 @@ const prismaModels = {
     },
     async create({ data }: { data: Row }) {
       const now = new Date()
-      const row: Row = { id: cuid(), color: 'amber', note: '', createdAt: now, updatedAt: now, ...data }
+      const row: Row = {
+        id: cuid(),
+        color: 'amber',
+        note: '',
+        version: 1,
+        serverSeq: 0,
+        deletedAt: null,
+        createdAt: now,
+        updatedAt: now,
+        ...data,
+      }
       db.highlights.push(row)
       return { ...row }
     },
@@ -451,6 +474,9 @@ const prismaModels = {
         durationSeconds: 0,
         startedAt: null,
         endedAt: null,
+        version: 1,
+        serverSeq: 0,
+        deletedAt: null,
         createdAt: new Date(),
         ...data,
       }
@@ -491,6 +517,9 @@ const prismaModels = {
         returnedAt: null,
         status: 'on_loan',
         notes: '',
+        version: 1,
+        serverSeq: 0,
+        deletedAt: null,
         createdAt: now,
         updatedAt: now,
         ...data,

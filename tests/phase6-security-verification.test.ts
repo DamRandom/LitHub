@@ -218,7 +218,7 @@ describe('Phase 6.3 Security Review: File Invalidation, Deduplication & Cache Is
       assert.equal(store.has('epub_cfi_book1'), false)
       assert.equal(store.has('lithub_tts_rate'), false)
       assert.equal(store.has('lithub_pwa_install_dismissed'), true, 'Global UI preference preserved')
-      assert.deepEqual(deletedCaches, ['lithub-pages-v1'])
+      assert.deepEqual(deletedCaches, ['lithub-pages-v1', 'lithub-rsc-v1'])
     } finally {
       ;(globalThis as Record<string, unknown>).window = origWindow
       ;(globalThis as Record<string, unknown>).caches = origCaches

@@ -2,9 +2,8 @@ import { formatLocalDateKey } from './reading-streak'
 
 export const INACTIVITY_THRESHOLD_MS = 5 * 60 * 1000 // 5 minutes
 export const CONFIRMATION_COUNTDOWN_MS = 30 * 1000 // 30 seconds
-export const CHECKPOINT_INTERVAL_MS = 15 * 1000 // 15 seconds
+export const CHECKPOINT_INTERVAL_MS = 30 * 1000 // 30 seconds (optimized Online-First server persistence)
 export const MAX_TICK_DELTA_MS = 10 * 1000 // Guard against OS sleep / throttled background jumps
-export const PENDING_SESSION_STORAGE_KEY = 'lithub_pending_reading_session_v1'
 
 export type TrackerLifecycleState =
   | 'idle'
@@ -58,19 +57,6 @@ export interface ReadingSessionSnapshot {
   progress: number
   lastCfi: string | null
   visitedCount: number
-}
-
-export interface PendingSessionCheckpoint {
-  sessionId: string | null
-  bookId: string
-  date: string
-  startedAt: string
-  endedAt: string
-  seconds: number
-  minutes: number
-  pagesRead: number
-  isGuest: boolean
-  updatedAt: number
 }
 
 /**
@@ -501,37 +487,5 @@ export class ReadingTrackerEngine {
     const snapshot = this.getSnapshot()
     this.state = 'finalized'
     return snapshot
-  }
-}
-
-export function savePendingSessionCheckpoint(checkpoint: PendingSessionCheckpoint): void {
-  if (typeof window === 'undefined') return
-  try {
-    localStorage.setItem(PENDING_SESSION_STORAGE_KEY, JSON.stringify(checkpoint))
-  } catch {
-    /* ignore storage quota errors */
-  }
-}
-
-export function loadPendingSessionCheckpoint(): PendingSessionCheckpoint | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = localStorage.getItem(PENDING_SESSION_STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PendingSessionCheckpoint
-    if (!parsed || typeof parsed.bookId !== 'string' || !parsed.bookId) return null
-    if (typeof parsed.seconds !== 'number' || parsed.seconds < 0) return null
-    return parsed
-  } catch {
-    return null
-  }
-}
-
-export function clearPendingSessionCheckpoint(): void {
-  if (typeof window === 'undefined') return
-  try {
-    localStorage.removeItem(PENDING_SESSION_STORAGE_KEY)
-  } catch {
-    /* ignore */
   }
 }

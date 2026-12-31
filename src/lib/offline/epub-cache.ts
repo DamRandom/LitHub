@@ -18,8 +18,42 @@ import { DEFAULT_BOOK_CATALOG } from '../sample-books'
 export const MAX_PERSONAL_EPUB_SLOTS = 2
 const SAFETY_HEADROOM_BYTES = 20 * 1024 * 1024 // 20 MB minimum free quota headroom
 
+export type EpubCacheEventType =
+  | 'cache_hit'
+  | 'cache_miss'
+  | 'download_started'
+  | 'download_completed'
+  | 'integrity_failed'
+  | 'parse_failed'
+
+export interface EpubCacheTelemetryEvent {
+  type: EpubCacheEventType
+  scope: 'default' | 'personal'
+  timestamp: number
+  bytes?: number
+}
+
+const recentTelemetry: EpubCacheTelemetryEvent[] = []
+export function emitEpubCacheEvent(
+  type: EpubCacheEventType,
+  scope: 'default' | 'personal',
+  bytes?: number
+) {
+  const evt: EpubCacheTelemetryEvent = { type, scope, timestamp: Date.now(), bytes }
+  recentTelemetry.push(evt)
+  if (recentTelemetry.length > 50) recentTelemetry.shift()
+  if (typeof console !== 'undefined' && typeof console.info === 'function') {
+    console.info(`[epub-cache] ${type} (${scope}${bytes ? `, ${bytes}B` : ''})`)
+  }
+}
+
+export function getRecentEpubCacheEvents(): EpubCacheTelemetryEvent[] {
+  return [...recentTelemetry]
+}
+
 const inFlightDownloads = new Map<string, Promise<ArrayBuffer>>()
 let persistenceRequested = false
+let defaultPrecachePromise: Promise<void> | null = null
 
 /**
  * Pure LRU selector: given current cached personal EPUB records and an optional
@@ -151,12 +185,57 @@ async function hasEnoughQuotaForBytes(bytesNeeded: number): Promise<boolean> {
   }
 }
 
-function resolveDefaultCatalogEntry(fileUrl: string, defaultBookKey?: string | null) {
+export function resolveDefaultCatalogEntry(fileUrl: string, defaultBookKey?: string | null) {
   if (defaultBookKey) {
     const byKey = DEFAULT_BOOK_CATALOG.find((b) => b.defaultBookKey === defaultBookKey)
     if (byKey) return byKey
   }
-  return DEFAULT_BOOK_CATALOG.find((b) => b.fileUrl === fileUrl || b.filePath === fileUrl) || null
+  const normalized = (fileUrl || '').trim()
+  const byUrl = DEFAULT_BOOK_CATALOG.find(
+    (b) => b.fileUrl === normalized || b.filePath === normalized
+  )
+  if (byUrl) return byUrl
+
+  // Legacy pre-Phase-5 paths (e.g. /uploads/books/blood-and-moonlight.epub)
+  const fileName = normalized.split('/').pop()?.toLowerCase()
+  if (fileName) {
+    return (
+      DEFAULT_BOOK_CATALOG.find((b) => b.fileUrl.split('/').pop()?.toLowerCase() === fileName) ||
+      null
+    )
+  }
+  return null
+}
+
+/**
+ * Proactively caches the two permanent default EPUBs into `shared_catalog_assets`
+ * when online so they are immediately readable offline even on first open.
+ * Deduplicated and non-blocking; never re-downloads if SHA-256 already matches locally.
+ */
+export function precacheDefaultCatalogEpubs(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve()
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve()
+  if (defaultPrecachePromise) return defaultPrecachePromise
+
+  defaultPrecachePromise = (async () => {
+    for (const entry of DEFAULT_BOOK_CATALOG) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) break
+      try {
+        await loadBookBinaryWithCache({
+          bookId: entry.defaultBookKey,
+          fileUrl: entry.fileUrl,
+          defaultBookKey: entry.defaultBookKey,
+          expectedSha256: entry.fileSha256,
+        })
+      } catch {
+        /* non-fatal background precache error; will retry on next online open */
+      }
+    }
+  })().finally(() => {
+    defaultPrecachePromise = null
+  })
+
+  return defaultPrecachePromise
 }
 
 async function fetchBufferStrict(url: string): Promise<{ buffer: ArrayBuffer; contentType: string }> {
@@ -196,10 +275,12 @@ export async function loadBookBinaryWithCache(params: {
   }
 
   const defaultEntry = resolveDefaultCatalogEntry(fileUrl, defaultBookKey)
+  const effectiveUrl = defaultEntry ? defaultEntry.fileUrl : fileUrl
   const effectiveSha = expectedSha256 || defaultEntry?.fileSha256 || null
+  const scope: 'default' | 'personal' = defaultEntry ? 'default' : 'personal'
   const db = await openOfflineDb()
 
-  // 1. Check local IndexedDB first
+  // 1. Check local IndexedDB first (zero network traffic on hit)
   if (db) {
     try {
       if (defaultEntry) {
@@ -208,17 +289,21 @@ export async function loadBookBinaryWithCache(params: {
           tx.objectStore(STORE_SHARED_CATALOG).get(defaultEntry.defaultBookKey)
         )) as SharedCatalogAssetRecord | undefined
         if (cached && cached.blob && (!effectiveSha || cached.sha256 === effectiveSha)) {
-          return { buffer: await cached.blob.arrayBuffer(), source: 'cache' }
+          const buf = await cached.blob.arrayBuffer()
+          emitEpubCacheEvent('cache_hit', 'default', buf.byteLength)
+          return { buffer: buf, source: 'cache' }
         }
       } else if (usuario) {
         const key = `${usuario}:${bookId}`
         const tx = db.transaction(STORE_USER_EPUBS, 'readwrite')
         const store = tx.objectStore(STORE_USER_EPUBS)
         const cached = (await idbRequest(store.get(key))) as UserEpubCacheRecord | undefined
-        if (cached && cached.blob && cached.fileUrl === fileUrl) {
+        if (cached && cached.blob && cached.fileUrl === effectiveUrl) {
           cached.lastAccessedAt = Date.now()
           store.put(cached)
-          return { buffer: await cached.blob.arrayBuffer(), source: 'cache' }
+          const buf = await cached.blob.arrayBuffer()
+          emitEpubCacheEvent('cache_hit', 'personal', buf.byteLength)
+          return { buffer: buf, source: 'cache' }
         }
       }
     } catch {
@@ -226,16 +311,29 @@ export async function loadBookBinaryWithCache(params: {
     }
   }
 
+  emitEpubCacheEvent('cache_miss', scope)
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error(
+      "This book isn't downloaded for offline reading. Connect to the internet to open it."
+    )
+  }
+
   // 2. Deduplicated network download
-  const dedupeKey = defaultEntry ? defaultEntry.defaultBookKey : `${usuario || 'anon'}:${bookId}:${fileUrl}`
+  const dedupeKey = defaultEntry
+    ? defaultEntry.defaultBookKey
+    : `${usuario || 'anon'}:${bookId}:${effectiveUrl}`
   let downloadPromise = inFlightDownloads.get(dedupeKey)
   if (!downloadPromise) {
     downloadPromise = (async () => {
-      const { buffer, contentType } = await fetchBufferStrict(fileUrl)
+      emitEpubCacheEvent('download_started', scope)
+      const { buffer, contentType } = await fetchBufferStrict(effectiveUrl)
+      emitEpubCacheEvent('download_completed', scope, buffer.byteLength)
 
       // Integrity verification for default catalog books
       const actualSha = await computeBufferSha256Hex(buffer)
       if (effectiveSha && actualSha && actualSha !== effectiveSha) {
+        emitEpubCacheEvent('integrity_failed', scope, buffer.byteLength)
         throw new Error('Downloaded book failed integrity verification.')
       }
 
@@ -249,7 +347,7 @@ export async function loadBookBinaryWithCache(params: {
             defaultEntry,
             usuario: usuario || null,
             bookId,
-            fileUrl,
+            fileUrl: effectiveUrl,
             sha256: actualSha || effectiveSha || '',
             contentType,
             buffer,

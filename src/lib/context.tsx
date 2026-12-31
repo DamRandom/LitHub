@@ -12,11 +12,7 @@ import {
 } from './store'
 import { useAuth } from './auth-context'
 import { getGuestInitialData } from './sample-books'
-import {
-  clearPendingSessionCheckpoint,
-  loadPendingSessionCheckpoint,
-} from './reading-tracker'
-import { loadUserSnapshot, saveUserSnapshot } from './offline/db'
+import { precacheDefaultCatalogEpubs } from './offline/epub-cache'
 import BookReaderModal from '@/components/reader/BookReaderModal'
 
 interface AppContextValue {
@@ -145,22 +141,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      // 1. Instant local-first hydration from IndexedDB (works offline & eliminates empty flash)
-      let hydratedFromCache = false
-      const cachedSnapshot = await loadUserSnapshot(currentUser.usuario)
-      if (reqId !== requestSeqRef.current) return
-      if (cachedSnapshot?.data) {
-        setData(cachedSnapshot.data)
-        setHasLoadedData(true)
-        setIsLoadingData(false)
-        hydratedFromCache = true
-      }
-
-      // If browser reports offline and we already hydrated local data, avoid noisy failed fetches
-      if (typeof navigator !== 'undefined' && navigator.onLine === false && hydratedFromCache) {
-        return
-      }
-
       const [booksRes, colsRes, quotesRes, notesRes, sessionsRes, loansRes] = await Promise.all([
         fetch('/api/books', { cache: 'no-store' }),
         fetch('/api/collections', { cache: 'no-store' }),
@@ -174,9 +154,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const allResponses = [booksRes, colsRes, quotesRes, notesRes, sessionsRes, loansRes]
       if (allResponses.some((r) => !r.ok)) {
-        if (!hydratedFromCache) {
-          setLoadError('Could not load your library data. Please try again.')
-        }
+        setLoadError('Could not load your library data. Please try again.')
         setHasLoadedData(true)
         setIsLoadingData(false)
         return
@@ -193,109 +171,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       if (reqId !== requestSeqRef.current) return
 
-      let loadedSessions: ReadingSession[] = sessionsData.sessions || []
-
-      // Recover any interrupted reading session checkpoint saved prior to crash/offline close
-      const pending = loadPendingSessionCheckpoint()
-      if (pending && !pending.isGuest && (pending.seconds > 0 || pending.pagesRead > 0)) {
-        try {
-          const matchingById = pending.sessionId
-            ? loadedSessions.find((s) => s.id === pending.sessionId)
-            : undefined
-          const matchingByStart = loadedSessions.find(
-            (s) => s.bookId === pending.bookId && s.startedAt === pending.startedAt
-          )
-          const existing = matchingById || matchingByStart
-
-          if (existing) {
-            const existingSecs = existing.seconds !== undefined ? existing.seconds : existing.minutes * 60
-            if (pending.seconds > existingSecs || pending.pagesRead > existing.pagesRead) {
-              const putRes = await fetch(`/api/sessions/${existing.id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  seconds: Math.max(existingSecs, pending.seconds),
-                  minutes: Math.floor(Math.max(existingSecs, pending.seconds) / 60),
-                  pagesRead: Math.max(existing.pagesRead, pending.pagesRead),
-                  endedAt: pending.endedAt,
-                }),
-              })
-              if (putRes.ok) {
-                const putJson = await putRes.json().catch(() => null)
-                if (putJson?.session) {
-                  loadedSessions = loadedSessions.map((s) =>
-                    s.id === existing.id ? putJson.session : s
-                  )
-                }
-                clearPendingSessionCheckpoint()
-              }
-            } else {
-              clearPendingSessionCheckpoint()
-            }
-          } else {
-            const postRes = await fetch('/api/sessions', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                bookId: pending.bookId,
-                date: pending.date,
-                seconds: pending.seconds,
-                minutes: pending.minutes,
-                pagesRead: pending.pagesRead,
-                startedAt: pending.startedAt,
-                endedAt: pending.endedAt,
-              }),
-            })
-            if (postRes.ok) {
-              const postJson = await postRes.json().catch(() => null)
-              if (postJson?.session) {
-                loadedSessions = [postJson.session, ...loadedSessions]
-              }
-              clearPendingSessionCheckpoint()
-            } else if (postRes.status === 403 || postRes.status === 400) {
-              clearPendingSessionCheckpoint()
-            }
-          }
-        } catch {
-          /* keep pending checkpoint for next reconnect */
-        }
-      }
-
-      if (reqId !== requestSeqRef.current) return
-
       const freshData: AppData = {
         books: booksData.books || [],
         collections: colsData.collections || [],
         quotes: quotesData.quotes || [],
         notes: notesData.notes || [],
-        sessions: loadedSessions,
+        sessions: sessionsData.sessions || [],
         loans: loansData.loans || [],
       }
       setData(freshData)
-      void saveUserSnapshot(currentUser.usuario, { data: freshData })
+      // Proactively cache the 2 permanent default EPUB binaries in IndexedDB to avoid repeated downloads
+      void precacheDefaultCatalogEpubs()
       setLoadError(null)
       setHasLoadedData(true)
       setIsLoadingData(false)
     } catch (err) {
       if (reqId !== requestSeqRef.current) return
-      console.error('Error synchronizing data with server:', err)
-      if (!hasLoadedData) {
-        setLoadError('Could not synchronize library data with the server.')
-      }
+      console.error('Error loading data from server:', err)
+      setLoadError('Could not connect to the server. Please check your internet connection.')
       setHasLoadedData(true)
       setIsLoadingData(false)
     }
-  }, [currentUser, isAuthenticated, isGuest, isAuthLoading, reportSaveError])
+  }, [currentUser, isAuthenticated, isGuest, isAuthLoading])
 
   useEffect(() => {
     refresh()
   }, [refresh])
-
-  // Keep local IndexedDB snapshot synchronized after every in-memory mutation
-  useEffect(() => {
-    if (!isAuthenticated || !currentUser || !hasLoadedData) return
-    void saveUserSnapshot(currentUser.usuario, { data })
-  }, [data, isAuthenticated, currentUser, hasLoadedData])
 
   const addBook = async (book: Omit<Book, 'id' | 'addedAt'>): Promise<Book | null> => {
     if (isGuest) {
@@ -384,7 +285,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       console.error('Error updating book:', error)
       const errMsg = 'Network error while saving book changes.'
       reportSaveError(errMsg)
-      await refresh()
       return { ok: false, error: errMsg }
     }
   }
@@ -568,7 +468,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       reportSaveError(result.message || 'Failed to save quote.')
       return null
     } catch (error) {
-      console.error('Error creating quote:', error)
+      console.error('Error saving quote:', error)
       reportSaveError('Network error while saving quote.')
       return null
     }
@@ -774,7 +674,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       reportSaveError(result.message || 'Failed to save note.')
       return null
     } catch (error) {
-      console.error('Error creating note:', error)
+      console.error('Error saving note:', error)
       reportSaveError('Network error while saving note.')
       return null
     }
@@ -877,7 +777,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       reportSaveError(result.message || 'Failed to save reading session.')
       return null
     } catch (error) {
-      console.error('Error creating reading session:', error)
+      console.error('Error saving reading session:', error)
       reportSaveError('Network error while saving reading session.')
       return null
     }

@@ -39,11 +39,14 @@ export async function clearLocalPersonalData(usuario?: string): Promise<void> {
   // 2. Clear personal IndexedDB stores while preserving shared_catalog_assets (2 default EPUBs)
   await clearUserOfflineData(usuario)
 
-  // 3. Clear cached navigation HTML pages (`lithub-pages-v1`) so no authenticated shell
+  // 3. Clear cached navigation HTML & RSC caches so no authenticated shell
   //    persists across logout, account switch, or Factory Reset. Preserves static & public catalog caches.
   try {
     if (typeof caches !== 'undefined' && typeof caches.delete === 'function') {
-      await caches.delete('lithub-pages-v1')
+      await Promise.all([
+        caches.delete('lithub-pages-v1'),
+        caches.delete('lithub-rsc-v1'),
+      ])
     }
   } catch {
     /* ignore Cache Storage restrictions */

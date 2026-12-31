@@ -27,11 +27,10 @@ import {
 import { Book } from '@/lib/store'
 import { useApp } from '@/lib/context'
 import { useAuth } from '@/lib/auth-context'
-import { loadBookBinaryWithCache } from '@/lib/offline/epub-cache'
+import { emitEpubCacheEvent, loadBookBinaryWithCache } from '@/lib/offline/epub-cache'
+import { computeEpubBoundaryState } from '@/lib/epub-navigation'
 import {
-  clearPendingSessionCheckpoint,
   ReadingTrackerEngine,
-  savePendingSessionCheckpoint,
   type ReadingSessionSnapshot,
   type TrackedBookFormat,
 } from '@/lib/reading-tracker'
@@ -125,6 +124,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     currentPageRef.current = currentPage
   }, [currentPage])
   const [progress, setProgress] = useState<number>(currentBook.progress || 0)
+  const [epubBoundary, setEpubBoundary] = useState<{ atStart: boolean; atEnd: boolean }>({
+    atStart: false,
+    atEnd: false,
+  })
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [isUploading, setIsUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
@@ -557,7 +560,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           lastFlushedProgressKeyRef.current = ''
           setSaveStatus('idle')
         }
-      }, 500)
+      }, 2500)
     },
     [currentBook, updateBook]
   )
@@ -722,12 +725,12 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         setIsDragging(false)
         return
       }
-      if (direction === 'prev' && currentPage <= 1) {
+      if (direction === 'prev' && (isEpub ? epubBoundary.atStart : currentPage <= 1)) {
         setDragOffset(0)
         setIsDragging(false)
         return
       }
-      if (direction === 'next' && currentPage >= totalPages) {
+      if (direction === 'next' && (isEpub ? epubBoundary.atEnd : currentPage >= totalPages)) {
         setDragOffset(0)
         setIsDragging(false)
         return
@@ -975,18 +978,6 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           return Promise.resolve()
         }
         const isGuestBook = snap.bookId.startsWith('guest-')
-        savePendingSessionCheckpoint({
-          sessionId: snap.sessionId,
-          bookId: snap.bookId,
-          date: snap.date,
-          startedAt: snap.startedAt,
-          endedAt: snap.endedAt,
-          seconds: snap.seconds,
-          minutes: snap.minutes,
-          pagesRead: snap.pagesRead,
-          isGuest: isGuestBook,
-          updatedAt: Date.now(),
-        })
         if (!isGuestBook && typeof fetch === 'function') {
           try {
             const url = snap.sessionId ? `/api/sessions/${snap.sessionId}` : '/api/sessions'
@@ -1006,7 +997,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               keepalive: true,
             }).catch(() => {})
           } catch {
-            /* pending checkpoint in localStorage will recover on next load */
+            /* best-effort keepalive on tab unload */
           }
         }
         return Promise.resolve()
@@ -1019,25 +1010,11 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         if (snap.seconds <= 0 && snap.pagesRead <= 0) return
 
         const existingSessionId = trackerRef.current.getSessionId() || snap.sessionId
-        const unchanged =
-          existingSessionId !== null &&
-          snap.seconds === lastPersistedRef.current.seconds &&
-          snap.pagesRead === lastPersistedRef.current.pagesRead
-        if (unchanged && !isFinal) return
-
-        const isGuestBook = snap.bookId.startsWith('guest-')
-        savePendingSessionCheckpoint({
-          sessionId: existingSessionId,
-          bookId: snap.bookId,
-          date: snap.date,
-          startedAt: snap.startedAt,
-          endedAt: snap.endedAt,
-          seconds: snap.seconds,
-          minutes: snap.minutes,
-          pagesRead: snap.pagesRead,
-          isGuest: isGuestBook,
-          updatedAt: Date.now(),
-        })
+        const secondsDelta = snap.seconds - lastPersistedRef.current.seconds
+        const pagesChanged = snap.pagesRead !== lastPersistedRef.current.pagesRead
+        const unchangedOrInsignificant =
+          existingSessionId !== null && !pagesChanged && secondsDelta < 15
+        if (unchangedOrInsignificant && !isFinal) return
 
         try {
           if (!existingSessionId) {
@@ -1053,7 +1030,6 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             if (created?.id) {
               trackerRef.current.setSessionId(created.id)
               lastPersistedRef.current = { seconds: snap.seconds, pagesRead: snap.pagesRead }
-              clearPendingSessionCheckpoint()
             }
           } else {
             await updateSession(existingSessionId, {
@@ -1063,7 +1039,6 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               endedAt: snap.endedAt,
             })
             lastPersistedRef.current = { seconds: snap.seconds, pagesRead: snap.pagesRead }
-            clearPendingSessionCheckpoint()
           }
         } catch (err) {
           console.warn('Error flushing reading session:', err)
@@ -1340,7 +1315,9 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           } catch {}
         }
         let clampedDx = dx
-        if ((currentPage <= 1 && dx > 0) || (currentPage >= totalPages && dx < 0)) {
+        const blockedPrev = isEpub ? epubBoundary.atStart : currentPage <= 1
+        const blockedNext = isEpub ? epubBoundary.atEnd : currentPage >= totalPages
+        if ((blockedPrev && dx > 0) || (blockedNext && dx < 0)) {
           clampedDx = dx * 0.25
         }
         setDragOffset(clampedDx)
@@ -1985,6 +1962,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           recordActivityRef.current?.()
           applyThemeToRendition(themeRef.current)
           if (location && location.start) {
+            const totalSpineItems = epubBook.spine?.items?.length || 0
+            const boundary = computeEpubBoundaryState(location, totalSpineItems)
+            setEpubBoundary({ atStart: boundary.atStart, atEnd: boundary.atEnd })
+
             if (location.start.cfi && typeof window !== 'undefined') {
               try {
                 localStorage.setItem(`epub_cfi_${currentBook.id}`, location.start.cfi)
@@ -2089,8 +2070,17 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       } catch (err: any) {
         console.error('EPUB render error:', err)
         if (isMounted) {
+          const msg = err instanceof Error ? err.message : ''
+          const isExplicitOfflineOrIntegrity =
+            msg.includes("isn't downloaded for offline reading") ||
+            msg.includes('integrity verification')
+          if (!isExplicitOfflineOrIntegrity) {
+            emitEpubCacheEvent('parse_failed', 'personal')
+          }
           setEpubError(
-            'Could not display the EPUB directly in this browser. You can download it or track your reading manually.'
+            isExplicitOfflineOrIntegrity
+              ? msg
+              : 'Could not display the EPUB directly in this browser. You can download it or track your reading manually.'
           )
           setEpubLoading(false)
         }
@@ -2944,7 +2934,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
             {/* Subtle Side Page Turners */}
             <button
               onClick={() => triggerPageTurn('prev')}
-              disabled={currentPage <= 1}
+              disabled={isEpub ? epubBoundary.atStart : currentPage <= 1}
               className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-white/70 dark:bg-zinc-800/70 hover:bg-white dark:hover:bg-zinc-800 text-neutral-700 dark:text-neutral-200 shadow-md border border-black/5 dark:border-white/10 opacity-0 hover:opacity-100 transition-all duration-200 disabled:opacity-0 disabled:pointer-events-none hover:scale-105 active:scale-95 cursor-pointer"
               title="Previous page (←)"
             >
@@ -2953,7 +2943,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
             <button
               onClick={() => triggerPageTurn('next')}
-              disabled={currentPage >= totalPages}
+              disabled={isEpub ? epubBoundary.atEnd : currentPage >= totalPages}
               className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-white/70 dark:bg-zinc-800/70 hover:bg-white dark:hover:bg-zinc-800 text-neutral-700 dark:text-neutral-200 shadow-md border border-black/5 dark:border-white/10 opacity-0 hover:opacity-100 transition-all duration-200 disabled:opacity-0 disabled:pointer-events-none hover:scale-105 active:scale-95 cursor-pointer"
               title="Next page (→)"
             >
@@ -3100,7 +3090,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                 <button
                   type="button"
                   onClick={() => triggerPageTurn('prev')}
-                  disabled={currentPage <= 1}
+                  disabled={isEpub ? epubBoundary.atStart : currentPage <= 1}
                   aria-label="Previous page"
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer shrink-0 active:bg-black/5 dark:active:bg-white/10"
                 >
@@ -3174,7 +3164,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
                 <button
                   type="button"
                   onClick={() => triggerPageTurn('next')}
-                  disabled={currentPage >= totalPages}
+                  disabled={isEpub ? epubBoundary.atEnd : currentPage >= totalPages}
                   aria-label="Next page"
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer shrink-0 active:bg-black/5 dark:active:bg-white/10"
                 >
@@ -3291,7 +3281,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               {/* Previous Page Button */}
               <button
                 onClick={() => triggerPageTurn('prev')}
-                disabled={currentPage <= 1}
+                disabled={isEpub ? epubBoundary.atStart : currentPage <= 1}
                 aria-label="Previous page"
                 className="min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-semibold transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
                 title="Previous page (←)"
@@ -3368,7 +3358,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
               {/* Next Page Button */}
               <button
                 onClick={() => triggerPageTurn('next')}
-                disabled={currentPage >= totalPages}
+                disabled={isEpub ? epubBoundary.atEnd : currentPage >= totalPages}
                 className="flex items-center gap-1 sm:gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-semibold transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
                 title="Next page (→)"
               >

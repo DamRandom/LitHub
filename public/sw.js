@@ -1,14 +1,13 @@
-// LitHub Privacy-First Offline-Ready Service Worker
+// LitHub Online-First PWA Service Worker
 // - Cache-First for immutable Next.js static bundles (/_next/static/*) and branding icons
 // - Cache-First (dedicated cache) for public starter catalog covers (/catalog/defaults/*.jpg)
-// - Network-First with offline fallback cache for app-shell navigation routes
-// - NEVER caches /api/*, authentication, cookies, private books (EPUB/PDF), or private user data
-//   (private data and the 2+2 EPUB binaries are managed per-user inside IndexedDB `lithub_offline_db`)
+// - Network-Only for HTML documents, Next.js RSC navigations, and all /api/* routes
+// - NEVER caches /api/*, HTML/RSC pages, authentication, cookies, private books (EPUB/PDF), or private user data
+// - Automatically purges any legacy caches not in ACTIVE_CACHES on activate
 
-const STATIC_CACHE = 'lithub-static-v3'
+const STATIC_CACHE = 'lithub-static-v5'
 const CATALOG_CACHE = 'lithub-public-catalog-v1'
-const PAGES_CACHE = 'lithub-pages-v1'
-const ACTIVE_CACHES = new Set([STATIC_CACHE, CATALOG_CACHE, PAGES_CACHE])
+const ACTIVE_CACHES = new Set([STATIC_CACHE, CATALOG_CACHE])
 
 const PRECACHE_ASSETS = [
   '/manifest.webmanifest',
@@ -20,22 +19,6 @@ const PRECACHE_ASSETS = [
   '/images/logo-horizontal.png',
   '/images/logo-vertical.png',
 ]
-
-const OFFLINE_SHELL_ROUTES = new Set([
-  '/dashboard',
-  '/collections',
-  '/quotes',
-  '/stats',
-  '/stats/daily',
-  '/stats/monthly',
-  '/stats/annual',
-  '/stats/calendar',
-  '/settings',
-  '/finished',
-  '/paused',
-  '/abandoned',
-  '/reading',
-])
 
 function isBlockedPrivatePath(pathname) {
   return (
@@ -67,12 +50,21 @@ function isPublicCatalogCover(pathname) {
   )
 }
 
+function isSafeCacheableResponse(response) {
+  if (!response || !response.ok || response.redirected || response.type !== 'basic') {
+    return false
+  }
+  const cc = (response.headers.get('cache-control') || '').toLowerCase()
+  const hasSetCookie = response.headers.has('set-cookie')
+  return !hasSetCookie && !cc.includes('no-store') && !cc.includes('private')
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
       .then((cache) => cache.addAll(PRECACHE_ASSETS))
-      .catch(() => {})
+      .catch(() => { })
   )
   // Controlled activation via SKIP_WAITING so active reading sessions are never interrupted
 })
@@ -111,37 +103,9 @@ self.addEventListener('fetch', (event) => {
   // STRICT PRIVACY BLOCKLIST — never cache APIs, uploads, or book binaries in Cache Storage
   if (isBlockedPrivatePath(pathname)) return
 
-  // App-shell navigation: Network-First with offline fallback for known app routes only
-  if (request.mode === 'navigate') {
-    if (!OFFLINE_SHELL_ROUTES.has(pathname)) return
-
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const cc = (response.headers.get('cache-control') || '').toLowerCase()
-          const hasSetCookie = response.headers.has('set-cookie')
-          if (
-            response &&
-            response.ok &&
-            !response.redirected &&
-            response.type === 'basic' &&
-            !hasSetCookie &&
-            !cc.includes('no-store') &&
-            !cc.includes('private')
-          ) {
-            const copy = response.clone()
-            caches.open(PAGES_CACHE).then((cache) => cache.put(pathname, copy)).catch(() => {})
-          }
-          return response
-        })
-        .catch(() =>
-          caches.open(PAGES_CACHE).then((cache) =>
-            cache.match(pathname).then((hit) => hit || cache.match('/dashboard'))
-          )
-        )
-    )
-    return
-  }
+  // Online-First: never cache HTML document navigations or Next.js RSC payloads
+  if (request.mode === 'navigate') return
+  if (request.headers.get('rsc') === '1' || url.searchParams.has('_rsc')) return
 
   // Public starter catalog covers: Cache-First in dedicated catalog cache
   if (isPublicCatalogCover(pathname)) {
@@ -150,8 +114,8 @@ self.addEventListener('fetch', (event) => {
         cache.match(request).then((cached) => {
           if (cached) return cached
           return fetch(request).then((response) => {
-            if (response && response.ok && response.type === 'basic') {
-              cache.put(request, response.clone()).catch(() => {})
+            if (isSafeCacheableResponse(response)) {
+              cache.put(request, response.clone()).catch(() => { })
             }
             return response
           })
@@ -168,8 +132,8 @@ self.addEventListener('fetch', (event) => {
         cache.match(request).then((cached) => {
           if (cached) return cached
           return fetch(request).then((response) => {
-            if (response && response.ok && response.type === 'basic') {
-              cache.put(request, response.clone()).catch(() => {})
+            if (isSafeCacheableResponse(response)) {
+              cache.put(request, response.clone()).catch(() => { })
             }
             return response
           })

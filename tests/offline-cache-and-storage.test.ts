@@ -116,16 +116,18 @@ describe('Phase 6: Local Storage, EPUB 2+2 LRU Policy, ETag Caching & Offline SW
     assert.equal(condRes.status, 304)
   })
 
-  it('verifies SW offline app-shell caching, privacy blocklist, and multi-user local isolation', () => {
+  it('verifies Online-First SW static/catalog caching, privacy blocklist, and multi-user local isolation', () => {
     const sw = fs.readFileSync(path.join(process.cwd(), 'public/sw.js'), 'utf8')
-    assert.equal(sw.includes('lithub-static-v3'), true)
+    assert.equal(sw.includes('lithub-static-v5'), true)
     assert.equal(sw.includes('lithub-public-catalog-v1'), true)
-    assert.equal(sw.includes('lithub-pages-v1'), true)
-    assert.equal(sw.includes('OFFLINE_SHELL_ROUTES'), true)
+    assert.equal(sw.includes('lithub-pages-v1'), false)
+    assert.equal(sw.includes('lithub-rsc-v1'), false)
+    assert.equal(sw.includes('OFFLINE_SHELL_ROUTES'), false)
 
     const authSrc = fs.readFileSync(path.join(process.cwd(), 'src/lib/auth-context.tsx'), 'utf8')
     assert.equal(authSrc.includes('clearLocalPersonalData'), true)
-    assert.equal(authSrc.includes('OFFLINE_USER_KEY'), true)
+    assert.equal(authSrc.includes('cacheOfflineUserIdentity'), false)
+    assert.equal(authSrc.includes('readOfflineUserIdentity'), false)
 
     const resetSrc = fs.readFileSync(path.join(process.cwd(), 'src/lib/local-reset.ts'), 'utf8')
     assert.equal(resetSrc.includes('clearUserOfflineData'), true)

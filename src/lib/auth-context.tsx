@@ -5,44 +5,6 @@ import { usePathname, useRouter } from 'next/navigation'
 import { User, CreateUserInput, UpdateUserInput } from '@/types/user'
 import { clearLocalPersonalData } from './local-reset'
 
-const OFFLINE_USER_KEY = 'lithub_offline_user_v1'
-
-function cacheOfflineUserIdentity(user: User) {
-  if (typeof window === 'undefined') return
-  try {
-    // Store only non-sensitive display identity for offline PWA boot (never passwords or tokens)
-    localStorage.setItem(
-      OFFLINE_USER_KEY,
-      JSON.stringify({
-        usuario: user.usuario,
-        nombre: user.nombre,
-        apellido: user.apellido,
-        rol: user.rol,
-        avatar: user.avatar || '',
-        bio: user.bio || '',
-        createdAt: user.createdAt,
-      })
-    )
-  } catch {
-    /* ignore */
-  }
-}
-
-function readOfflineUserIdentity(): User | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = localStorage.getItem(OFFLINE_USER_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (parsed && typeof parsed.usuario === 'string' && parsed.usuario.trim()) {
-      return parsed as User
-    }
-  } catch {
-    /* ignore */
-  }
-  return null
-}
-
 interface AuthContextType {
   currentUser: User | null
   isAuthenticated: boolean
@@ -79,6 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('lithub_data')
         localStorage.removeItem('lithub_users')
         localStorage.removeItem('lithub_current_session')
+        localStorage.removeItem('lithub_offline_user_v1')
       } catch {
         // ignore
       }
@@ -105,7 +68,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const data = await res.json()
         if (data.success && data.user) {
           setCurrentUser(data.user)
-          cacheOfflineUserIdentity(data.user)
           setIsGuest(false)
           setIsLoading(false)
           return
@@ -113,19 +75,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       // Explicit 401/403 from server: session revoked or unauthenticated — purge local personal data
       if (res.status === 401 || res.status === 403) {
-        const prevOffline = readOfflineUserIdentity()
-        await clearLocalPersonalData(prevOffline?.usuario)
+        await clearLocalPersonalData()
       }
       setCurrentUser(null)
     } catch {
-      // Network unreachable / offline: allow offline boot using cached non-sensitive identity
-      const offlineUser = readOfflineUserIdentity()
-      if (offlineUser) {
-        setCurrentUser(offlineUser)
-        setIsGuest(false)
-      } else {
-        setCurrentUser(null)
-      }
+      // Online-First: never substitute a local cached identity when server verification fails
+      setCurrentUser(null)
     } finally {
       clearTimeout(timeoutId)
       setIsLoading(false)
@@ -153,13 +108,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
       const data = await res.json()
       if (data.success && data.user) {
-        const prevOffline = readOfflineUserIdentity()
-        if (prevOffline && prevOffline.usuario !== data.user.usuario) {
+        if (currentUser && currentUser.usuario !== data.user.usuario) {
           // Different account signing in on same device: purge previous user's local personal data
-          await clearLocalPersonalData(prevOffline.usuario)
+          await clearLocalPersonalData(currentUser.usuario)
         }
         setCurrentUser(data.user)
-        cacheOfflineUserIdentity(data.user)
         setIsGuest(false)
         if (typeof window !== 'undefined') sessionStorage.removeItem('lithub_guest')
         return { success: true, message: data.message || 'Welcome', user: data.user }
