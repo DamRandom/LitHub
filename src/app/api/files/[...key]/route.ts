@@ -13,7 +13,7 @@ import {
  * books (EPUB/PDF) and covers. Never exposes another user's files.
  */
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ key: string[] }> }
 ) {
   try {
@@ -33,6 +33,19 @@ export async function GET(
       return NextResponse.json({ success: false, message: 'Forbidden.' }, { status: 403 })
     }
 
+    // Strong immutable ETag derived from unique content-versioned storage key
+    const etag = `"${Buffer.from(parsed.key).toString('base64url')}"`
+    const ifNoneMatch = req.headers.get('if-none-match')
+    if (ifNoneMatch && ifNoneMatch.trim() === etag) {
+      return new NextResponse(null, {
+        status: 304,
+        headers: {
+          ETag: etag,
+          'Cache-Control': 'private, max-age=31536000, immutable',
+        },
+      })
+    }
+
     const provider = getStorageProvider()
     const file = await provider.get(parsed.key)
 
@@ -45,7 +58,8 @@ export async function GET(
       headers: {
         'Content-Type': file.contentType,
         'Content-Length': String(file.buffer.length),
-        'Cache-Control': 'private, max-age=3600',
+        ETag: etag,
+        'Cache-Control': 'private, max-age=31536000, immutable',
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'",
       },

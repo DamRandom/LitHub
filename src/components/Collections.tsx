@@ -93,7 +93,8 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
 
   const fetchCollectionDetail = useCallback(
     async (collectionId: string) => {
-      if (!isAuthenticated) {
+      // Avoid redundant GET /api/collections/[id] when AppProvider has already hydrated library books
+      if (!isAuthenticated || hasLoadedData) {
         setRemoteBooks(null)
         setDetailLoading(false)
         setDetailLoaded(true)
@@ -134,7 +135,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
         }
       }
     },
-    [isAuthenticated]
+    [isAuthenticated, hasLoadedData]
   )
 
   // Verify & sync books for the opened collection via secure GET /api/collections/[id]

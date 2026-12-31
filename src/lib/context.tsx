@@ -16,6 +16,7 @@ import {
   clearPendingSessionCheckpoint,
   loadPendingSessionCheckpoint,
 } from './reading-tracker'
+import { loadUserSnapshot, saveUserSnapshot } from './offline/db'
 import BookReaderModal from '@/components/reader/BookReaderModal'
 
 interface AppContextValue {
@@ -144,6 +145,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return
       }
 
+      // 1. Instant local-first hydration from IndexedDB (works offline & eliminates empty flash)
+      let hydratedFromCache = false
+      const cachedSnapshot = await loadUserSnapshot(currentUser.usuario)
+      if (reqId !== requestSeqRef.current) return
+      if (cachedSnapshot?.data) {
+        setData(cachedSnapshot.data)
+        setHasLoadedData(true)
+        setIsLoadingData(false)
+        hydratedFromCache = true
+      }
+
+      // If browser reports offline and we already hydrated local data, avoid noisy failed fetches
+      if (typeof navigator !== 'undefined' && navigator.onLine === false && hydratedFromCache) {
+        return
+      }
+
       const [booksRes, colsRes, quotesRes, notesRes, sessionsRes, loansRes] = await Promise.all([
         fetch('/api/books', { cache: 'no-store' }),
         fetch('/api/collections', { cache: 'no-store' }),
@@ -157,7 +174,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const allResponses = [booksRes, colsRes, quotesRes, notesRes, sessionsRes, loansRes]
       if (allResponses.some((r) => !r.ok)) {
-        setLoadError('Could not load your library data. Please try again.')
+        if (!hydratedFromCache) {
+          setLoadError('Could not load your library data. Please try again.')
+        }
         setHasLoadedData(true)
         setIsLoadingData(false)
         return
@@ -244,22 +263,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       if (reqId !== requestSeqRef.current) return
 
-      setData({
+      const freshData: AppData = {
         books: booksData.books || [],
         collections: colsData.collections || [],
         quotes: quotesData.quotes || [],
         notes: notesData.notes || [],
         sessions: loadedSessions,
         loans: loansData.loans || [],
-      })
+      }
+      setData(freshData)
+      void saveUserSnapshot(currentUser.usuario, { data: freshData })
       setLoadError(null)
       setHasLoadedData(true)
       setIsLoadingData(false)
     } catch (err) {
       if (reqId !== requestSeqRef.current) return
       console.error('Error synchronizing data with server:', err)
-      setLoadError('Could not synchronize library data with the server.')
-      reportSaveError('Could not synchronize library data with the server.')
+      if (!hasLoadedData) {
+        setLoadError('Could not synchronize library data with the server.')
+      }
       setHasLoadedData(true)
       setIsLoadingData(false)
     }

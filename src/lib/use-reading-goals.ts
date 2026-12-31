@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from './auth-context'
 import type { MonthlyPlannedBook, ReadingGoal } from './store'
+import { loadUserSnapshot, saveUserSnapshot } from './offline/db'
 
 const GUEST_GOALS_KEY = 'lithub_guest_reading_goals'
 const GUEST_PLANNED_KEY = 'lithub_guest_planned_books'
@@ -27,7 +28,7 @@ function writeGuestJson(key: string, value: unknown) {
 }
 
 export function useReadingGoalsAndPlans() {
-  const { isAuthenticated, isGuest, isLoading: authLoading } = useAuth()
+  const { currentUser, isAuthenticated, isGuest, isLoading: authLoading } = useAuth()
   const [goals, setGoals] = useState<ReadingGoal[]>([])
   const [plannedBooks, setPlannedBooks] = useState<MonthlyPlannedBook[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)
@@ -55,12 +56,27 @@ export function useReadingGoalsAndPlans() {
       return
     }
 
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !currentUser) {
       if (reqId !== reqSeqRef.current) return
       setGoals([])
       setPlannedBooks([])
       setHasLoaded(false)
       setIsLoading(false)
+      return
+    }
+
+    let hydratedFromCache = false
+    const snapshot = await loadUserSnapshot(currentUser.usuario)
+    if (reqId !== reqSeqRef.current) return
+    if (snapshot && (Array.isArray(snapshot.goals) || Array.isArray(snapshot.plannedBooks))) {
+      setGoals(Array.isArray(snapshot.goals) ? snapshot.goals : [])
+      setPlannedBooks(Array.isArray(snapshot.plannedBooks) ? snapshot.plannedBooks : [])
+      setHasLoaded(true)
+      setIsLoading(false)
+      hydratedFromCache = true
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false && hydratedFromCache) {
       return
     }
 
@@ -72,7 +88,9 @@ export function useReadingGoalsAndPlans() {
       if (reqId !== reqSeqRef.current) return
 
       if (!goalsRes.ok || !plannedRes.ok) {
-        setError('Could not load reading goals and plans.')
+        if (!hydratedFromCache) {
+          setError('Could not load reading goals and plans.')
+        }
         setHasLoaded(true)
         setIsLoading(false)
         return
@@ -81,18 +99,23 @@ export function useReadingGoalsAndPlans() {
       const [goalsBody, plannedBody] = await Promise.all([goalsRes.json(), plannedRes.json()])
       if (reqId !== reqSeqRef.current) return
 
-      setGoals(Array.isArray(goalsBody.goals) ? goalsBody.goals : [])
-      setPlannedBooks(Array.isArray(plannedBody.plannedBooks) ? plannedBody.plannedBooks : [])
+      const nextGoals = Array.isArray(goalsBody.goals) ? goalsBody.goals : []
+      const nextPlanned = Array.isArray(plannedBody.plannedBooks) ? plannedBody.plannedBooks : []
+      setGoals(nextGoals)
+      setPlannedBooks(nextPlanned)
+      void saveUserSnapshot(currentUser.usuario, { goals: nextGoals, plannedBooks: nextPlanned })
       setError(null)
       setHasLoaded(true)
       setIsLoading(false)
     } catch {
       if (reqId !== reqSeqRef.current) return
-      setError('Network error while loading goals.')
+      if (!hydratedFromCache) {
+        setError('Network error while loading goals.')
+      }
       setHasLoaded(true)
       setIsLoading(false)
     }
-  }, [authLoading, isAuthenticated, isGuest])
+  }, [authLoading, currentUser, isAuthenticated, isGuest])
 
   useEffect(() => {
     reload()

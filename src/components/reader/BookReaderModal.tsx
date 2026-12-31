@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { Book } from '@/lib/store'
 import { useApp } from '@/lib/context'
+import { loadBookBinaryWithCache } from '@/lib/offline/epub-cache'
 import {
   clearPendingSessionCheckpoint,
   ReadingTrackerEngine,
@@ -1651,14 +1652,26 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
           viewerRef.current.innerHTML = ''
         }
 
-        // Fetch ArrayBuffer first for reliability
+        // Load ArrayBuffer via Local-First 2+2 IndexedDB EPUB cache (deduplicated & offline-capable)
         let epubBook: any
         try {
-          const res = await fetch(activeFileUrl)
-          if (!res.ok) throw new Error(`HTTP ${res.status}`)
-          const arrayBuffer = await res.arrayBuffer()
+          const { buffer: arrayBuffer } = await loadBookBinaryWithCache({
+            bookId: currentBook.id,
+            fileUrl: activeFileUrl,
+            usuario: currentBook.usuario || null,
+            defaultBookKey:
+              (currentBook as Book & { defaultBookKey?: string | null }).defaultBookKey || null,
+          })
           epubBook = ePub(arrayBuffer)
-        } catch {
+        } catch (loadErr) {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            throw new Error(
+              "This book isn't downloaded for offline reading. Connect to the internet to open it."
+            )
+          }
+          if (loadErr instanceof Error && loadErr.message.includes('integrity')) {
+            throw loadErr
+          }
           epubBook = ePub(activeFileUrl)
         }
 

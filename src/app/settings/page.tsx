@@ -21,6 +21,11 @@ import Footer from '@/components/Footer'
 import { useAuth } from '@/lib/auth-context'
 import { useApp } from '@/lib/context'
 import { clearLocalPersonalData } from '@/lib/local-reset'
+import {
+  clearUserDownloadableCache,
+  getLocalStorageSummary,
+  type LocalStorageSummary,
+} from '@/lib/offline/epub-cache'
 import { useModalScrollLock } from '@/lib/use-modal-scroll-lock'
 import { Sexo } from '@/types/user'
 
@@ -120,6 +125,29 @@ export default function SettingsPage() {
   const [resetError, setResetError] = useState<string | null>(null)
   const [isResetting, setIsResetting] = useState(false)
   const [isOffline, setIsOffline] = useState(false)
+  const [storageSummary, setStorageSummary] = useState<LocalStorageSummary | null>(null)
+  const [clearingCache, setClearingCache] = useState(false)
+
+  useEffect(() => {
+    if (!currentUser?.usuario) return
+    let active = true
+    getLocalStorageSummary(currentUser.usuario).then((summary) => {
+      if (active) setStorageSummary(summary)
+    })
+    return () => {
+      active = false
+    }
+  }, [currentUser?.usuario])
+
+  const handleClearDownloadCache = async () => {
+    if (!currentUser?.usuario || clearingCache) return
+    setClearingCache(true)
+    await clearUserDownloadableCache(currentUser.usuario)
+    const updated = await getLocalStorageSummary(currentUser.usuario)
+    setStorageSummary(updated)
+    setClearingCache(false)
+    showToast('Downloaded book cache cleared. Your reading data is untouched.', 'success')
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -817,6 +845,35 @@ export default function SettingsPage() {
               >
                 Data management
               </h2>
+
+              {storageSummary && (
+                <div className="rounded-2xl border border-[#EAE4DE] bg-[#FFFFFF] lithub-surface-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1 min-w-0">
+                    <h3 className="font-serif text-[17px] font-semibold text-[#38312B] leading-snug">
+                      Offline storage
+                    </h3>
+                    <p className="text-xs text-[#81766D] leading-relaxed tabular-nums">
+                      {storageSummary.usageBytes !== null
+                        ? `${(storageSummary.usageBytes / (1024 * 1024)).toFixed(1)} MB used`
+                        : 'Local cache active'}
+                      {' · '}
+                      {storageSummary.defaultEpubsCached}/2 starter books cached
+                      {' · '}
+                      {storageSummary.personalEpubsCached}/{storageSummary.personalSlotsMax} personal EPUB slots
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleClearDownloadCache}
+                    disabled={clearingCache || storageSummary.personalEpubsCached === 0}
+                    className="shrink-0 min-h-[40px] px-4 py-2 rounded-xl border border-[#EAE4DE] bg-[#FAF8F5] hover:bg-[#F3EFE8] disabled:opacity-45 disabled:cursor-not-allowed text-[#38312B] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    {clearingCache && <Loader2 size={13} className="animate-spin" />}
+                    <span>Clear book cache</span>
+                  </button>
+                </div>
+              )}
 
               <div className="rounded-2xl border border-[#E6D5D5] bg-[#FDF9F9] lithub-surface-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1 min-w-0">

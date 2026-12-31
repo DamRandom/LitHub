@@ -1,13 +1,16 @@
 'use client'
 
+import { clearUserOfflineData } from './offline/db'
+
 /**
  * Clears all personal client-side reading state from localStorage and IndexedDB
- * without removing global PWA caches, Service Worker registration, or manifest.
+ * for the given user (or all users if omitted) without removing global PWA caches,
+ * Service Worker registration, manifest, or shared permanent default EPUBs.
  */
-export async function clearLocalPersonalData(): Promise<void> {
+export async function clearLocalPersonalData(usuario?: string): Promise<void> {
   if (typeof window === 'undefined') return
 
-  // 1. Remove personal localStorage keys (CFIs, pending session checkpoints, TTS prefs, guest/offline queues)
+  // 1. Remove personal localStorage keys (CFIs, pending session checkpoints, TTS prefs, offline user cache)
   try {
     const keysToRemove: string[] = []
     for (let i = 0; i < localStorage.length; i++) {
@@ -33,17 +36,6 @@ export async function clearLocalPersonalData(): Promise<void> {
     /* ignore storage restrictions */
   }
 
-  // 2. Delete personal offline IndexedDB store if present (preserves SW & global app-shell Cache Storage)
-  try {
-    if (typeof indexedDB !== 'undefined' && typeof indexedDB.deleteDatabase === 'function') {
-      await new Promise<void>((resolve) => {
-        const req = indexedDB.deleteDatabase('lithub_offline_db')
-        req.onsuccess = () => resolve()
-        req.onerror = () => resolve()
-        req.onblocked = () => resolve()
-      })
-    }
-  } catch {
-    /* ignore IndexedDB restrictions */
-  }
+  // 2. Clear personal IndexedDB stores while preserving shared_catalog_assets (2 default EPUBs)
+  await clearUserOfflineData(usuario)
 }
