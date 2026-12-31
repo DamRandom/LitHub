@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
 import { parseBoundedInt, safeParseTags } from '@/lib/validation'
+import { formatLocalDateKey } from '@/lib/reading-streak'
 
 /**
  * POST /api/books/[id]/complete
@@ -46,7 +47,7 @@ export async function POST(
       ratingToSave = parsedRating.value
     }
 
-    const nowDate = new Date().toISOString().slice(0, 10)
+    const nowDate = formatLocalDateKey(new Date())
 
     const updated = await prisma.book.update({
       where: { id },

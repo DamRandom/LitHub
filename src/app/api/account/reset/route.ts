@@ -131,6 +131,7 @@ export async function POST(req: Request) {
       await tx.note.deleteMany({ where: { usuario } })
       await tx.quote.deleteMany({ where: { usuario } })
       await tx.readingSession.deleteMany({ where: { usuario } })
+      await tx.readingCycle.deleteMany({ where: { usuario } })
       await tx.loanRecord.deleteMany({ where: { usuario } })
       await tx.monthlyPlannedBook.deleteMany({ where: { usuario } })
       await tx.readingGoal.deleteMany({ where: { usuario } })

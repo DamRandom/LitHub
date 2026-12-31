@@ -25,6 +25,12 @@ export async function GET() {
 
     const books = await prisma.book.findMany({
       where: { usuario: user.usuario, deletedAt: null },
+      include: {
+        readingCycles: {
+          where: { usuario: user.usuario },
+          orderBy: { cycleNumber: 'asc' },
+        },
+      },
       orderBy: { createdAt: 'desc' },
     })
 
@@ -159,6 +165,23 @@ export async function POST(req: Request) {
       parsedLastOpenedAt = new Date(lastOpenedAt as string)
     }
 
+    let finalDateStarted: string | null = null
+    if (dateStarted !== undefined && dateStarted !== null && dateStarted !== '') {
+      const normalizedStarted = typeof dateStarted === 'string' ? dateStarted.trim().slice(0, 10) : ''
+      if (!isValidCalendarDateKey(normalizedStarted)) {
+        return NextResponse.json({ success: false, message: 'Invalid started date.' }, { status: 400 })
+      }
+      if (isFutureCalendarDate(normalizedStarted)) {
+        return NextResponse.json(
+          { success: false, message: 'Started date cannot be in the future.' },
+          { status: 400 }
+        )
+      }
+      finalDateStarted = normalizedStarted
+    } else if (finalStatus === 'reading') {
+      finalDateStarted = formatLocalDateKey(new Date())
+    }
+
     let finalDateFinished: string | null = null
     if (dateFinished !== undefined && dateFinished !== null && dateFinished !== '') {
       const normalizedFinished = typeof dateFinished === 'string' ? dateFinished.trim().slice(0, 10) : ''
@@ -176,6 +199,17 @@ export async function POST(req: Request) {
       }
     } else if (finalStatus === 'finished') {
       finalDateFinished = formatLocalDateKey(new Date())
+    }
+
+    if (finalDateStarted && finalDateFinished && finalDateFinished < finalDateStarted) {
+      return NextResponse.json(
+        { success: false, message: 'Finished date cannot be earlier than started date.' },
+        { status: 400 }
+      )
+    }
+
+    if (finalStatus === 'finished' && progress === undefined) {
+      finalProgress = 100
     }
 
     const newBook = await prisma.book.create({
@@ -196,7 +230,7 @@ export async function POST(req: Request) {
         progress: finalProgress,
         rating: finalRating,
         favorite: Boolean(favorite),
-        dateStarted: typeof dateStarted === 'string' && dateStarted.trim() ? dateStarted.trim().slice(0, 30) : null,
+        dateStarted: finalDateStarted,
         dateFinished: finalDateFinished,
         lastCfi: asOptionalString(lastCfi, 1024) ?? null,
         lastOpenedAt: parsedLastOpenedAt,

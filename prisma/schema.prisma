@@ -36,6 +36,7 @@ model User {
   loans              LoanRecord[]
   readingGoals       ReadingGoal[]
   plannedBooks       MonthlyPlannedBook[]
+  readingCycles      ReadingCycle[]
   preferences        UserPreferences?
   idempotencyRecords IdempotencyRecord[]
 }
@@ -99,6 +100,7 @@ model Book {
   sessions       ReadingSession[]
   loans          LoanRecord[]
   plannedIn      MonthlyPlannedBook[]
+  readingCycles  ReadingCycle[]
 
   @@unique([usuario, defaultBookKey])
   @@index([usuario])
@@ -298,4 +300,21 @@ model AuthRateLimit {
   updatedAt   DateTime @updatedAt
 
   @@index([expiresAt])
+}
+
+model ReadingCycle {
+  id          String   @id @default(cuid())
+  bookId      String
+  usuario     String
+  cycleNumber Int      @default(1)
+  startedAt   String?  // YYYY-MM-DD local calendar date
+  finishedAt  String?  // YYYY-MM-DD local calendar date
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book        Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([usuario])
+  @@index([bookId])
+  @@index([usuario, finishedAt])
 }

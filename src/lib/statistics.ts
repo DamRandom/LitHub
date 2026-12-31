@@ -45,6 +45,28 @@ export function formatReadingDuration(totalSeconds: number): string {
   return `${mins}m`
 }
 
+function normalizeCalendarKey(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  const prefix = trimmed.slice(0, 10)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(prefix) && parseLocalDateKey(prefix)) {
+    return prefix
+  }
+  const parsed = new Date(trimmed)
+  if (!Number.isNaN(parsed.getTime())) {
+    return formatLocalDateKey(parsed)
+  }
+  return null
+}
+
+/**
+ * Extracts a reliable local YYYY-MM-DD start date from Book.dateStarted.
+ * Never infers start date from createdAt.
+ */
+export function getBookStartedLocalDateKey(book: Book): string | null {
+  return normalizeCalendarKey(book.dateStarted)
+}
+
 /**
  * Extracts a reliable local YYYY-MM-DD finish date ONLY when the book is
  * genuinely marked as "finished" and has an explicit dateFinished value.
@@ -52,17 +74,41 @@ export function formatReadingDuration(totalSeconds: number): string {
  */
 export function getBookFinishedLocalDateKey(book: Book): string | null {
   if (book.status !== 'finished') return null
-  if (!book.dateFinished || typeof book.dateFinished !== 'string') return null
-  const raw = book.dateFinished.trim()
-  const prefix = raw.slice(0, 10)
-  if (/^\d{4}-\d{2}-\d{2}$/.test(prefix) && parseLocalDateKey(prefix)) {
-    return prefix
+  return normalizeCalendarKey(book.dateFinished)
+}
+
+/**
+ * Returns all local YYYY-MM-DD finish dates for a book, including archived
+ * re-read cycles (`book.readingCycles`) so re-reads never erase past statistics.
+ */
+export function getBookAllFinishedDateKeys(book: Book): string[] {
+  const keys = new Set<string>()
+  const current = getBookFinishedLocalDateKey(book)
+  if (current) keys.add(current)
+  if (Array.isArray(book.readingCycles)) {
+    for (const cycle of book.readingCycles) {
+      const k = normalizeCalendarKey(cycle.finishedAt)
+      if (k) keys.add(k)
+    }
   }
-  const parsed = new Date(raw)
-  if (!Number.isNaN(parsed.getTime())) {
-    return formatLocalDateKey(parsed)
+  return Array.from(keys)
+}
+
+/**
+ * Returns all local YYYY-MM-DD start dates for a book, including archived
+ * re-read cycles (`book.readingCycles`).
+ */
+export function getBookAllStartedDateKeys(book: Book): string[] {
+  const keys = new Set<string>()
+  const current = getBookStartedLocalDateKey(book)
+  if (current) keys.add(current)
+  if (Array.isArray(book.readingCycles)) {
+    for (const cycle of book.readingCycles) {
+      const k = normalizeCalendarKey(cycle.startedAt)
+      if (k) keys.add(k)
+    }
   }
-  return null
+  return Array.from(keys)
 }
 
 /**
@@ -263,7 +309,7 @@ export function computeDailyStats(
     }
   }
 
-  const finishedBooks = books.filter((b) => getBookFinishedLocalDateKey(b) === dateKey)
+  const finishedBooks = books.filter((b) => getBookAllFinishedDateKeys(b).includes(dateKey))
 
   let goalProgress: DailyStatsResult['goalProgress'] = null
   if (dailyGoal && typeof dailyGoal.targetPages === 'number' && dailyGoal.targetPages > 0) {
@@ -295,6 +341,7 @@ export interface CalendarDayCell {
   isToday: boolean
   isFuture: boolean
   hasReadingActivity: boolean
+  hasStartedBooks: boolean
   hasFinishedBooks: boolean
   isVisibleUnderFilter: boolean
   pagesRead: number
@@ -302,6 +349,7 @@ export interface CalendarDayCell {
   totalMinutes: number
   sessions: ReadingSession[]
   booksInvolved: Book[]
+  startedBooks: Book[]
   finishedBooks: Book[]
   displayBooks: Book[]
 }
@@ -331,12 +379,20 @@ export function computeMonthCalendar(
   }
 
   const finishedByDay = new Map<string, Book[]>()
+  const startedByDay = new Map<string, Book[]>()
   for (const b of books) {
-    const finKey = getBookFinishedLocalDateKey(b)
-    if (!finKey || !finKey.startsWith(monthKey)) continue
-    const list = finishedByDay.get(finKey) || []
-    list.push(b)
-    finishedByDay.set(finKey, list)
+    for (const finKey of getBookAllFinishedDateKeys(b)) {
+      if (!finKey.startsWith(monthKey)) continue
+      const list = finishedByDay.get(finKey) || []
+      if (!list.some((x) => x.id === b.id)) list.push(b)
+      finishedByDay.set(finKey, list)
+    }
+    for (const startKey of getBookAllStartedDateKeys(b)) {
+      if (!startKey.startsWith(monthKey)) continue
+      const list = startedByDay.get(startKey) || []
+      if (!list.some((x) => x.id === b.id)) list.push(b)
+      startedByDay.set(startKey, list)
+    }
   }
 
   const firstOfMonth = new Date(year, monthIndex, 1)
@@ -353,6 +409,7 @@ export function computeMonthCalendar(
     const parsed = parseLocalDateKey(dateKey)!
     const isCurrentMonth = parsed.getFullYear() === year && parsed.getMonth() === monthIndex
     const daySlices = isCurrentMonth ? slicesByDay.get(dateKey) || [] : []
+    const dayStarted = isCurrentMonth ? startedByDay.get(dateKey) || [] : []
     const dayFinished = isCurrentMonth ? finishedByDay.get(dateKey) || [] : []
 
     const pagesRead = daySlices.reduce((sum, sl) => sum + sl.pagesRead, 0)
@@ -373,6 +430,7 @@ export function computeMonthCalendar(
     const booksInvolved = Array.from(involvedMap.values())
 
     const hasReadingActivity = daySlices.length > 0
+    const hasStartedBooks = dayStarted.length > 0
     const hasFinishedBooks = dayFinished.length > 0
 
     let displayBooks: Book[] = []
@@ -380,15 +438,15 @@ export function computeMonthCalendar(
 
     if (filter === 'reading') {
       displayBooks = []
-      isVisibleUnderFilter = hasReadingActivity
+      isVisibleUnderFilter = hasReadingActivity || hasStartedBooks
     } else if (filter === 'finished') {
       displayBooks = dayFinished
       isVisibleUnderFilter = hasFinishedBooks
     } else {
       // Only show cover thumbnails on days with genuine book completions;
-      // reading-only days show a discreet reading indicator dot without fabricating finish covers.
+      // reading/started days show discreet indicators without fabricating finish covers.
       displayBooks = dayFinished
-      isVisibleUnderFilter = hasReadingActivity || hasFinishedBooks
+      isVisibleUnderFilter = hasReadingActivity || hasStartedBooks || hasFinishedBooks
     }
 
     cells.push({
@@ -398,6 +456,7 @@ export function computeMonthCalendar(
       isToday: dateKey === todayKey,
       isFuture: dateKey > todayKey,
       hasReadingActivity,
+      hasStartedBooks,
       hasFinishedBooks,
       isVisibleUnderFilter,
       pagesRead,
@@ -405,6 +464,7 @@ export function computeMonthCalendar(
       totalMinutes: Math.floor(totalSeconds / 60),
       sessions: daySessions,
       booksInvolved,
+      startedBooks: dayStarted,
       finishedBooks: dayFinished,
       displayBooks,
     })
@@ -483,10 +543,9 @@ export function computeMonthlyStats(
     })
   }
 
-  const finishedBooks = books.filter((b) => {
-    const finKey = getBookFinishedLocalDateKey(b)
-    return finKey !== null && finKey.startsWith(monthKey)
-  })
+  const finishedBooks = books.filter((b) =>
+    getBookAllFinishedDateKeys(b).some((finKey) => finKey.startsWith(monthKey))
+  )
 
   const totalMinutes = Math.floor(totalSeconds / 60)
   const isCurrentMonth = now.getFullYear() === year && now.getMonth() === monthIndex
@@ -643,15 +702,20 @@ export function computeAnnualStats(
   let prevBooksFinished = 0
 
   for (const b of filteredBooks) {
-    const finKey = getBookFinishedLocalDateKey(b)
-    if (!finKey) continue
-    if (finKey.startsWith(yearPrefix)) {
-      finishedBooks.push(b)
-      const m = Number(finKey.slice(5, 7)) - 1
-      if (m >= 0 && m < 12) monthBooks[m] += 1
-    } else if (finKey.startsWith(prevPrefix)) {
-      prevBooksFinished += 1
-      prevHasData = true
+    const finKeys = getBookAllFinishedDateKeys(b)
+    let addedToCurrentYear = false
+    for (const finKey of finKeys) {
+      if (finKey.startsWith(yearPrefix)) {
+        if (!addedToCurrentYear) {
+          finishedBooks.push(b)
+          addedToCurrentYear = true
+        }
+        const m = Number(finKey.slice(5, 7)) - 1
+        if (m >= 0 && m < 12) monthBooks[m] += 1
+      } else if (finKey.startsWith(prevPrefix)) {
+        prevBooksFinished += 1
+        prevHasData = true
+      }
     }
   }
 

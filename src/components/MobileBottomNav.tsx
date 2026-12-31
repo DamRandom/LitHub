@@ -8,7 +8,7 @@ import { useApp } from '@/lib/context'
 
 const MOBILE_NAV_ITEMS = [
   { name: 'Library', href: '/dashboard', icon: BookOpen },
-  { name: 'Collections', href: '/collections', icon: Layers },
+  { name: 'Series', href: '/collections', icon: Layers },
   { name: 'Quotes', href: '/quotes', icon: Quote },
   { name: 'Stats', href: '/stats', icon: BarChart3 },
 ]

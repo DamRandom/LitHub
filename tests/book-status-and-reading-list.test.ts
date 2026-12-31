@@ -111,7 +111,7 @@ describe('Book Reading Status Transitions & Consistency Rules', () => {
 
     const src = fs.readFileSync(path.join(process.cwd(), 'src/components/BookDetailModal.tsx'), 'utf8')
     assert.equal(src.includes('id="edit-book-status"'), true)
-    assert.equal(src.includes('Reading Status'), true)
+    assert.equal(src.includes('EDITABLE_BOOK_STATUS_OPTIONS'), true)
     assert.equal(src.includes('buildStatusTransitionUpdates'), true)
   })
 

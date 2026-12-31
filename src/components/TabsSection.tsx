@@ -11,12 +11,12 @@ import { useApp } from '@/lib/context'
 
 export default function TabsSection() {
   const { data } = useApp()
-  const [activeTab, setActiveTab] = useState('Collections')
+  const [activeTab, setActiveTab] = useState('Series')
 
   const finishedCount = data.books.filter((b) => b.status === 'finished').length
 
   const tabs = [
-    { name: 'Collections', icon: Layers, label: 'Collections' },
+    { name: 'Series', icon: Layers, label: 'Series' },
     { name: 'Finished', icon: BookCheck, label: 'Finished', count: finishedCount },
     { name: 'Quotes', icon: Quote, label: 'Quotes', count: data.quotes.length },
     { name: 'Stats', icon: BarChart3, label: 'Stats' },
@@ -24,7 +24,7 @@ export default function TabsSection() {
 
   const renderTabContent = () => {
     switch (activeTab) {
-      case 'Collections':
+      case 'Series':
         return <Collections embeddedInTabs />
       case 'Finished':
         return <FinishedBooks embeddedInTabs />

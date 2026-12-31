@@ -13,8 +13,9 @@ import {
   isValidIsoDateString,
   parseBoundedInt,
   safeParseTags,
+  type ValidBookStatus,
 } from '@/lib/validation'
-import { formatLocalDateKey } from '@/lib/reading-streak'
+import { resolveBookStatusTransition } from '@/lib/reading-lifecycle'
 
 export async function GET(
   _req: Request,
@@ -33,6 +34,7 @@ export async function GET(
         quotes: { where: { usuario: user.usuario }, orderBy: { createdAt: 'desc' } },
         notes: { where: { usuario: user.usuario }, orderBy: { createdAt: 'desc' } },
         sessions: { where: { usuario: user.usuario }, orderBy: { createdAt: 'desc' } },
+        readingCycles: { where: { usuario: user.usuario }, orderBy: { cycleNumber: 'asc' } },
       },
     })
 
@@ -135,20 +137,13 @@ export async function PUT(
       updateData.description = asOptionalString(payload.description, 10000) ?? ''
     }
 
+    let nextStatus: ValidBookStatus = isValidBookStatus(existing.status) ? existing.status : 'unread'
     if (payload.status !== undefined) {
       if (!isValidBookStatus(payload.status)) {
         return NextResponse.json({ success: false, message: 'Invalid book status.' }, { status: 400 })
       }
+      nextStatus = payload.status
       updateData.status = payload.status
-      // Server-side consistency: marking a book as finished sets progress to 100% and records dateFinished
-      if (payload.status === 'finished') {
-        if (payload.progress === undefined) {
-          updateData.progress = 100
-        }
-        if (payload.dateFinished === undefined && !existing.dateFinished) {
-          updateData.dateFinished = formatLocalDateKey(new Date())
-        }
-      }
     }
 
     if (payload.coverImage !== undefined) {
@@ -188,19 +183,30 @@ export async function PUT(
       updateData.progress = parsedProgress.value
     }
 
+    let explicitDateStarted: string | null | undefined = undefined
     if (payload.dateStarted !== undefined) {
       if (payload.dateStarted === null || payload.dateStarted === '') {
-        updateData.dateStarted = null
-      } else if (typeof payload.dateStarted === 'string' && isValidIsoDateString(payload.dateStarted.trim())) {
-        updateData.dateStarted = payload.dateStarted.trim().slice(0, 30)
+        explicitDateStarted = null
       } else {
-        return NextResponse.json({ success: false, message: 'Invalid started date.' }, { status: 400 })
+        const normalizedStarted =
+          typeof payload.dateStarted === 'string' ? payload.dateStarted.trim().slice(0, 10) : ''
+        if (!isValidCalendarDateKey(normalizedStarted)) {
+          return NextResponse.json({ success: false, message: 'Invalid started date.' }, { status: 400 })
+        }
+        if (isFutureCalendarDate(normalizedStarted)) {
+          return NextResponse.json(
+            { success: false, message: 'Started date cannot be in the future.' },
+            { status: 400 }
+          )
+        }
+        explicitDateStarted = normalizedStarted
       }
     }
 
+    let explicitDateFinished: string | null | undefined = undefined
     if (payload.dateFinished !== undefined) {
       if (payload.dateFinished === null || payload.dateFinished === '') {
-        updateData.dateFinished = null
+        explicitDateFinished = null
       } else {
         const normalizedFinished =
           typeof payload.dateFinished === 'string' ? payload.dateFinished.trim().slice(0, 10) : ''
@@ -213,7 +219,7 @@ export async function PUT(
             { status: 400 }
           )
         }
-        updateData.dateFinished = normalizedFinished
+        explicitDateFinished = normalizedFinished
       }
     }
 
@@ -257,9 +263,72 @@ export async function PUT(
       }
     }
 
+    const previousStatus: ValidBookStatus = isValidBookStatus(existing.status)
+      ? existing.status
+      : 'unread'
+
+    const lifecycle = resolveBookStatusTransition({
+      previousStatus,
+      nextStatus,
+      previousDateStarted: existing.dateStarted,
+      previousDateFinished: existing.dateFinished,
+      explicitDateStarted,
+      explicitDateFinished,
+      explicitProgress: typeof updateData.progress === 'number' ? updateData.progress : undefined,
+    })
+
+    if (
+      lifecycle.dateStarted &&
+      lifecycle.dateFinished &&
+      lifecycle.dateFinished < lifecycle.dateStarted
+    ) {
+      return NextResponse.json(
+        { success: false, message: 'Finished date cannot be earlier than started date.' },
+        { status: 400 }
+      )
+    }
+
+    if (payload.status !== undefined || explicitDateStarted !== undefined) {
+      updateData.dateStarted = lifecycle.dateStarted
+    }
+    if (payload.status !== undefined || explicitDateFinished !== undefined) {
+      updateData.dateFinished = lifecycle.dateFinished
+    }
+    if (lifecycle.progressOverride !== undefined) {
+      updateData.progress = lifecycle.progressOverride
+    }
+    if (lifecycle.resetLastCfi && payload.lastCfi === undefined) {
+      updateData.lastCfi = null
+    }
+
+    // Archive completed cycle when transitioning from finished -> reading (re-read)
+    if (lifecycle.archiveCompletedCycle) {
+      const existingCycles = await prisma.readingCycle.findMany({
+        where: { bookId: id, usuario: user.usuario },
+        select: { cycleNumber: true },
+      })
+      const nextCycleNumber =
+        existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0) + 1
+      await prisma.readingCycle.create({
+        data: {
+          bookId: id,
+          usuario: user.usuario,
+          cycleNumber: nextCycleNumber,
+          startedAt: lifecycle.archiveCompletedCycle.startedAt,
+          finishedAt: lifecycle.archiveCompletedCycle.finishedAt,
+        },
+      })
+    }
+
     const updated = await prisma.book.update({
       where: { id },
       data: updateData,
+      include: {
+        readingCycles: {
+          where: { usuario: user.usuario },
+          orderBy: { cycleNumber: 'asc' },
+        },
+      },
     })
 
     return NextResponse.json({

@@ -1,5 +1,6 @@
 import type { Book } from './store'
 import { formatLocalDateKey } from './reading-streak'
+import { resolveBookStatusTransition } from './reading-lifecycle'
 
 export const MAX_VISIBLE_OTHER_BOOKS = 3
 
@@ -51,29 +52,37 @@ export function buildStatusTransitionUpdates(
   }
 
   const todayKey = formatLocalDateKey(now)
-  const updates: Partial<Book> = { status: nextStatus }
+  const resolved = resolveBookStatusTransition({
+    previousStatus: book.status,
+    nextStatus,
+    previousDateStarted: book.dateStarted,
+    previousDateFinished: book.dateFinished,
+    todayKey,
+  })
 
-  if (nextStatus === 'finished') {
-    updates.progress = 100
-    if (!book.dateFinished) {
-      updates.dateFinished = todayKey
-    }
-    return updates
+  const currentStarted = book.dateStarted ? book.dateStarted.trim().slice(0, 10) : null
+  const currentFinished = book.dateFinished ? book.dateFinished.trim().slice(0, 10) : null
+
+  const updates: Partial<Book> = {
+    status: resolved.status,
   }
 
-  if (nextStatus === 'reading') {
-    if (!book.dateStarted) {
-      updates.dateStarted = todayKey
-    }
-    if (!book.lastOpenedAt) {
-      updates.lastOpenedAt = now.toISOString()
-    }
-    // Preserve valid existing progress (do not reset progress when moving into Reading)
-    return updates
+  if (resolved.dateStarted !== currentStarted) {
+    updates.dateStarted = resolved.dateStarted
+  }
+  if (resolved.dateFinished !== currentFinished) {
+    updates.dateFinished = resolved.dateFinished
+  }
+  if (resolved.progressOverride !== undefined) {
+    updates.progress = resolved.progressOverride
+  }
+  if (resolved.resetLastCfi) {
+    updates.lastCfi = null
+  }
+  if (nextStatus === 'reading' && !book.lastOpenedAt) {
+    updates.lastOpenedAt = now.toISOString()
   }
 
-  // Want to Read ('unread') or other non-reading statuses:
-  // leave existing notes/quotes/sessions untouched; remove from active reading lists via status.
   return updates
 }
 

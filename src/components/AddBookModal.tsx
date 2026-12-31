@@ -7,6 +7,7 @@ import { useApp } from '@/lib/context'
 import { useAuth } from '@/lib/auth-context'
 import { Book } from '@/lib/store'
 import { formatLocalDateKey } from '@/lib/reading-streak'
+import { EDITABLE_BOOK_STATUS_OPTIONS } from '@/lib/reading-list'
 import { isFutureCalendarDate, isValidCalendarDateKey } from '@/lib/validation'
 
 interface Props {
@@ -31,6 +32,7 @@ export default function AddBookModal({ open, onClose }: Props) {
     format: 'physical' as Book['format'],
     description: '',
     status: 'unread' as Book['status'],
+    dateStarted: '',
     dateFinished: todayLocal,
     tags: '',
     sagaId: '',
@@ -66,6 +68,7 @@ export default function AddBookModal({ open, onClose }: Props) {
       format: 'physical',
       description: '',
       status: 'unread',
+      dateStarted: '',
       dateFinished: formatLocalDateKey(new Date()),
       tags: '',
       sagaId: '',
@@ -265,9 +268,28 @@ export default function AddBookModal({ open, onClose }: Props) {
     }
 
     const isFinished = form.status === 'finished'
+    const finalStatus: Book['status'] = isFinished ? 'finished' : shouldOpenNow ? 'reading' : form.status
     const currentToday = formatLocalDateKey(new Date())
-    let resolvedFinishedDate: string | null = null
 
+    let resolvedStartedDate: string | null = null
+    if (form.dateStarted.trim()) {
+      const candidateStart = form.dateStarted.trim()
+      if (!isValidCalendarDateKey(candidateStart)) {
+        setErrorMsg('Please select a valid started date.')
+        setIsSubmitting(false)
+        return
+      }
+      if (isFutureCalendarDate(candidateStart)) {
+        setErrorMsg('Started date cannot be in the future.')
+        setIsSubmitting(false)
+        return
+      }
+      resolvedStartedDate = candidateStart
+    } else if (finalStatus === 'reading') {
+      resolvedStartedDate = currentToday
+    }
+
+    let resolvedFinishedDate: string | null = null
     if (isFinished) {
       const candidate = form.dateFinished.trim() || currentToday
       if (!isValidCalendarDateKey(candidate)) {
@@ -277,6 +299,11 @@ export default function AddBookModal({ open, onClose }: Props) {
       }
       if (isFutureCalendarDate(candidate)) {
         setErrorMsg('Finished date cannot be in the future.')
+        setIsSubmitting(false)
+        return
+      }
+      if (resolvedStartedDate && candidate < resolvedStartedDate) {
+        setErrorMsg('Finished date cannot be earlier than started date.')
         setIsSubmitting(false)
         return
       }
@@ -291,7 +318,7 @@ export default function AddBookModal({ open, onClose }: Props) {
       pages: parseInt(form.pages) || 0,
       format: form.format,
       description: form.description.trim(),
-      status: isFinished ? 'finished' : shouldOpenNow ? 'reading' : form.status,
+      status: finalStatus,
       progress: isFinished ? 100 : 0,
       tags: form.tags
         .split(',')
@@ -304,7 +331,7 @@ export default function AddBookModal({ open, onClose }: Props) {
       coverImage: form.coverImage,
       filePath: uploadedUrl,
       fileUrl: uploadedUrl,
-      dateStarted: shouldOpenNow ? currentToday : null,
+      dateStarted: resolvedStartedDate,
       dateFinished: resolvedFinishedDate,
       rating: isFinished ? 5 : null,
       favorite: false,
@@ -543,73 +570,19 @@ export default function AddBookModal({ open, onClose }: Props) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#38312B] mb-1">Estimated pages</label>
-                    <input
-                      type="number"
-                      value={form.pages}
-                      onChange={(e) => setForm((f) => ({ ...f, pages: e.target.value }))}
-                      className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
-                      placeholder="0"
-                      min="0"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#38312B] mb-1">Status</label>
-                    <select
-                      value={form.status}
-                      onChange={(e) => {
-                        const nextStatus = e.target.value as Book['status']
-                        setErrorMsg(null)
-                        setForm((f) => ({
-                          ...f,
-                          status: nextStatus,
-                          dateFinished:
-                            nextStatus === 'finished'
-                              ? f.dateFinished || formatLocalDateKey(new Date())
-                              : f.dateFinished,
-                        }))
-                      }}
-                      className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
-                    >
-                      <option value="unread">Want to Read</option>
-                      <option value="reading">Reading</option>
-                      <option value="finished">Finished</option>
-                      <option value="abandoned">Abandoned</option>
-                    </select>
-                  </div>
-                </div>
-
-                {form.status === 'finished' && (
-                  <div>
                     <label
-                      htmlFor="add-book-finished-date"
+                      htmlFor="add-book-series"
                       className="block text-xs font-medium text-[#38312B] mb-1"
                     >
-                      Finished date
+                      Series
                     </label>
-                    <input
-                      id="add-book-finished-date"
-                      type="date"
-                      max={todayLocal}
-                      value={form.dateFinished}
-                      onChange={(e) => {
-                        setErrorMsg(null)
-                        setForm((f) => ({ ...f, dateFinished: e.target.value }))
-                      }}
-                      className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
-                    />
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-[#38312B] mb-1">Collection / Series</label>
                     <select
+                      id="add-book-series"
                       value={form.sagaId}
                       onChange={(e) => setForm((f) => ({ ...f, sagaId: e.target.value }))}
                       className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
                     >
-                      <option value="">No collection</option>
+                      <option value="">No series</option>
                       {data.collections.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
@@ -618,38 +591,106 @@ export default function AddBookModal({ open, onClose }: Props) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#38312B] mb-1">Publisher</label>
-                    <input
-                      type="text"
-                      value={form.publisher}
-                      onChange={(e) => setForm((f) => ({ ...f, publisher: e.target.value }))}
-                      className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
-                      placeholder="e.g. Penguin, HarperCollins..."
-                    />
+                    <label
+                      htmlFor="add-book-status"
+                      className="block text-xs font-medium text-[#38312B] mb-1"
+                    >
+                      Status
+                    </label>
+                    <select
+                      id="add-book-status"
+                      value={form.status}
+                      onChange={(e) => {
+                        const nextStatus = e.target.value as Book['status']
+                        const today = formatLocalDateKey(new Date())
+                        setErrorMsg(null)
+                        setForm((f) => ({
+                          ...f,
+                          status: nextStatus,
+                          dateStarted:
+                            nextStatus === 'reading'
+                              ? f.dateStarted || today
+                              : nextStatus === 'unread'
+                              ? ''
+                              : f.dateStarted,
+                          dateFinished:
+                            nextStatus === 'finished'
+                              ? f.dateFinished || today
+                              : f.dateFinished,
+                        }))
+                      }}
+                      className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
+                    >
+                      {EDITABLE_BOOK_STATUS_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-[#38312B] mb-1">Description / Synopsis</label>
-                  <textarea
-                    value={form.description}
-                    onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                    rows={2}
-                    className="w-full bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D] resize-none"
-                    placeholder="Short book synopsis..."
-                  />
-                </div>
+                {form.status !== 'unread' && (
+                  <div className={`grid grid-cols-1 ${form.status === 'finished' ? 'sm:grid-cols-2' : ''} gap-3`}>
+                    <div>
+                      <label
+                        htmlFor="add-book-started-date"
+                        className="block text-xs font-medium text-[#38312B] mb-1"
+                      >
+                        Started date
+                      </label>
+                      <input
+                        id="add-book-started-date"
+                        type="date"
+                        max={todayLocal}
+                        value={form.dateStarted}
+                        onChange={(e) => {
+                          setErrorMsg(null)
+                          setForm((f) => ({ ...f, dateStarted: e.target.value }))
+                        }}
+                        className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
+                      />
+                    </div>
+
+                    {form.status === 'finished' && (
+                      <div>
+                        <label
+                          htmlFor="add-book-finished-date"
+                          className="block text-xs font-medium text-[#38312B] mb-1"
+                        >
+                          Finished date
+                        </label>
+                        <input
+                          id="add-book-finished-date"
+                          type="date"
+                          min={form.dateStarted || undefined}
+                          max={todayLocal}
+                          value={form.dateFinished}
+                          onChange={(e) => {
+                            setErrorMsg(null)
+                            setForm((f) => ({ ...f, dateFinished: e.target.value }))
+                          }}
+                          className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div>
-                  <label className="block text-xs font-medium text-[#38312B] mb-1">
-                    Tags <span className="text-[#81766D] font-normal">(comma separated)</span>
+                  <label
+                    htmlFor="add-book-description"
+                    className="block text-xs font-medium text-[#38312B] mb-1"
+                  >
+                    Description
                   </label>
-                  <input
-                    type="text"
-                    value={form.tags}
-                    onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
-                    className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
-                    placeholder="fiction, adventure, mystery"
+                  <textarea
+                    id="add-book-description"
+                    value={form.description}
+                    onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                    rows={3}
+                    className="w-full bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D] resize-none"
+                    placeholder="Short book synopsis..."
                   />
                 </div>
 

@@ -10,6 +10,7 @@ interface InMemoryDB {
   notes: Row[]
   highlights: Row[]
   sessions: Row[]
+  readingCycles: Row[]
   loans: Row[]
   readingGoals: Row[]
   plannedBooks: Row[]
@@ -26,6 +27,7 @@ const db: InMemoryDB = {
   notes: [],
   highlights: [],
   sessions: [],
+  readingCycles: [],
   loans: [],
   readingGoals: [],
   plannedBooks: [],
@@ -42,6 +44,7 @@ export function __resetMockDb() {
   db.notes = []
   db.highlights = []
   db.sessions = []
+  db.readingCycles = []
   db.loans = []
   db.readingGoals = []
   db.plannedBooks = []
@@ -186,8 +189,26 @@ const prismaModels = {
   },
 
   book: {
-    async findMany({ where }: { where?: Record<string, unknown> }) {
-      return db.books.filter((b) => matchesWhere(b, where)).map((b) => ({ ...b }))
+    async findMany({
+      where,
+      include,
+    }: {
+      where?: Record<string, unknown>
+      include?: Record<string, { where?: Record<string, unknown> } | boolean>
+    }) {
+      return db.books
+        .filter((b) => matchesWhere(b, where))
+        .map((b) => {
+          const clone: Row = { ...b }
+          if (include?.readingCycles) {
+            const rcWhere =
+              typeof include.readingCycles === 'object' ? include.readingCycles.where : undefined
+            clone.readingCycles = db.readingCycles.filter(
+              (rc) => rc.bookId === b.id && matchesWhere(rc, rcWhere)
+            )
+          }
+          return clone
+        })
     },
     async findFirst({
       where,
@@ -213,6 +234,13 @@ const prismaModels = {
         if (include.sessions) {
           const sWhere = typeof include.sessions === 'object' ? include.sessions.where : undefined
           clone.sessions = db.sessions.filter((s) => s.bookId === found.id && matchesWhere(s, sWhere))
+        }
+        if (include.readingCycles) {
+          const rcWhere =
+            typeof include.readingCycles === 'object' ? include.readingCycles.where : undefined
+          clone.readingCycles = db.readingCycles.filter(
+            (rc) => rc.bookId === found.id && matchesWhere(rc, rcWhere)
+          )
         }
       }
       return applySelect(clone, select)
@@ -252,27 +280,69 @@ const prismaModels = {
       db.books.push(row)
       return { ...row }
     },
-    async update({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) {
+    async update({
+      where,
+      data,
+      include,
+    }: {
+      where: Record<string, unknown>
+      data: Record<string, unknown>
+      include?: Record<string, { where?: Record<string, unknown> } | boolean>
+    }) {
       const row = db.books.find((b) => matchesWhere(b, where))
       if (!row) throw new Error('Book not found')
       applyUpdateData(row, data)
       row.updatedAt = new Date()
-      return { ...row }
+      const clone: Row = { ...row }
+      if (include?.readingCycles) {
+        const rcWhere =
+          typeof include.readingCycles === 'object' ? include.readingCycles.where : undefined
+        clone.readingCycles = db.readingCycles.filter(
+          (rc) => rc.bookId === row.id && matchesWhere(rc, rcWhere)
+        )
+      }
+      return clone
     },
     async delete({ where }: { where: Record<string, unknown> }) {
       const idx = db.books.findIndex((b) => matchesWhere(b, where))
       if (idx === -1) throw new Error('Book not found')
       const [removed] = db.books.splice(idx, 1)
-      // Cascade delete quotes, notes, sessions
+      // Cascade delete quotes, notes, sessions, readingCycles
       db.quotes = db.quotes.filter((q) => q.bookId !== removed.id)
       db.notes = db.notes.filter((n) => n.bookId !== removed.id)
       db.sessions = db.sessions.filter((s) => s.bookId !== removed.id)
+      db.readingCycles = db.readingCycles.filter((rc) => rc.bookId !== removed.id)
       return removed
     },
     async deleteMany({ where }: { where?: Record<string, unknown> }) {
       const before = db.books.length
       db.books = db.books.filter((b) => !matchesWhere(b, where))
       return { count: before - db.books.length }
+    },
+  },
+
+  readingCycle: {
+    async findMany({ where, select }: { where?: Record<string, unknown>; select?: Record<string, boolean> }) {
+      return db.readingCycles
+        .filter((rc) => matchesWhere(rc, where))
+        .map((rc) => applySelect({ ...rc }, select)!)
+    },
+    async create({ data }: { data: Row }) {
+      const row: Row = {
+        id: cuid(),
+        cycleNumber: 1,
+        startedAt: null,
+        finishedAt: null,
+        createdAt: new Date(),
+        ...data,
+      }
+      db.readingCycles.push(row)
+      return { ...row }
+    },
+    async deleteMany({ where }: { where?: Record<string, unknown> }) {
+      const before = db.readingCycles.length
+      db.readingCycles = db.readingCycles.filter((rc) => !matchesWhere(rc, where))
+      return { count: before - db.readingCycles.length }
     },
   },
 

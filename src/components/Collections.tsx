@@ -111,7 +111,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
         })
         if (reqId !== detailReqSeqRef.current) return
         if (!res.ok) {
-          setDetailError('Could not load books for this collection.')
+          setDetailError('Could not load books for this series.')
           setDetailLoaded(true)
           setDetailLoading(false)
           return
@@ -122,7 +122,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
           setRemoteBooks(payload.books as Book[])
           setDetailError(null)
         } else {
-          setDetailError('Could not load books for this collection.')
+          setDetailError('Could not load books for this series.')
         }
       } catch {
         if (reqId !== detailReqSeqRef.current) return
@@ -197,7 +197,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             className="inline-flex items-center gap-1.5 min-h-[40px] -ml-1.5 px-1.5 text-[13.5px] font-medium text-[#81766D] hover:text-[#38312B] md:text-neutral-500 md:hover:text-neutral-900 transition-colors cursor-pointer"
           >
             <ArrowLeft size={16} className="stroke-[1.9]" />
-            <span>Collections</span>
+            <span>Series</span>
           </button>
 
           <div>
@@ -221,7 +221,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
           <div className="text-center py-12 px-4 border-t border-[#EAE4DE] md:border md:border-neutral-200 md:rounded-2xl">
             <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
             <p className="text-sm font-medium text-[#38312B] md:text-neutral-900">
-              {detailError || loadError || 'Could not load this collection.'}
+              {detailError || loadError || 'Could not load this series.'}
             </p>
             <button
               type="button"
@@ -235,7 +235,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
           <div className="text-center py-12 px-4 border-t border-[#EAE4DE] md:border md:border-dashed md:border-neutral-200 md:rounded-2xl md:bg-neutral-50/50">
             <BookOpen size={24} className="text-[#A49A91] mx-auto mb-2.5 stroke-[1.6]" />
             <h2 className="font-serif md:font-sans text-[17px] font-semibold text-[#38312B] md:text-neutral-900">
-              No books in this collection
+              No books in this series
             </h2>
             <p className="text-[13.5px] text-[#81766D] md:text-neutral-500 max-w-xs mx-auto mt-1 leading-relaxed">
               Assign books to <span className="text-[#38312B] font-medium">{activeCollection.name}</span> from any book&apos;s details.
@@ -319,7 +319,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             <>
               <div className="md:hidden flex items-baseline gap-2 min-w-0">
                 <span className="text-[13.5px] font-semibold text-[#38312B]">
-                  {collections.length} {collections.length === 1 ? 'collection' : 'collections'}
+                  {collections.length} {collections.length === 1 ? 'series' : 'series'}
                 </span>
                 <span className="text-xs text-[#A49A91]">
                   · {organizedCount} {organizedCount === 1 ? 'book' : 'books'}
@@ -327,7 +327,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
               </div>
               <div className="hidden md:block">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-2xl font-bold text-neutral-900 tracking-tight">Collections</h2>
+                  <h2 className="text-2xl font-bold text-neutral-900 tracking-tight">Series</h2>
                   <span className="text-xs font-semibold bg-neutral-900/5 text-neutral-700 px-2.5 py-0.5 rounded-full border border-neutral-200/60">
                     {collections.length}
                   </span>
@@ -341,7 +341,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             <div>
               <div className="flex items-baseline md:items-center gap-2">
                 <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
-                  Collections
+                  Series
                 </h1>
                 <span className="text-[13px] md:text-xs font-medium text-[#81766D] md:text-neutral-700 md:bg-neutral-900/5 md:px-2.5 md:py-0.5 md:rounded-full md:border md:border-neutral-200/60 tabular-nums">
                   ({collections.length})
@@ -361,7 +361,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
           >
             <Plus size={15} className="md:hidden text-[#81766D]" />
             <FolderPlus size={15} className="hidden md:inline" />
-            <span>New</span>
+            <span>Add series</span>
           </button>
         </div>
 
@@ -371,7 +371,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Search collections…"
+              placeholder="Search series…"
             />
           </div>
 
@@ -379,7 +379,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             <button
               type="button"
               onClick={() => setFilterOpen((o) => !o)}
-              aria-label="Sort and filter collections"
+              aria-label="Sort and filter series"
               aria-expanded={filterOpen}
               aria-haspopup="menu"
               className={`relative w-[42px] h-[42px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
@@ -495,7 +495,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             required
             value={newColName}
             onChange={(e) => setNewColName(e.target.value)}
-            placeholder="Name of the new series or collection..."
+            placeholder="Series name..."
             className="flex-1 min-h-[42px] px-3.5 py-2 bg-white md:bg-neutral-50 border border-[#EAE4DE] md:border-neutral-200/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400 text-[#38312B] md:text-neutral-800"
           />
           <div className="flex gap-2">
@@ -519,13 +519,13 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
       {listViewState === 'loading' ? (
         <div className="py-14 flex flex-col items-center justify-center gap-2.5">
           <div className="w-6 h-6 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs text-[#81766D] md:text-neutral-500">Loading collections…</p>
+          <p className="text-xs text-[#81766D] md:text-neutral-500">Loading series…</p>
         </div>
       ) : listViewState === 'error' ? (
         <div className="text-center py-12 px-4 md:bg-neutral-50/60 md:rounded-3xl md:border md:border-neutral-200">
           <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
           <h3 className="font-serif md:font-sans text-base font-semibold text-[#38312B] md:text-neutral-900">
-            Could not load collections
+            Could not load series
           </h3>
           <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
             {loadError}
@@ -542,12 +542,12 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
         <div className="text-center py-10 px-4 md:bg-neutral-50/60 md:rounded-3xl md:border md:border-dashed md:border-neutral-200">
           <BookOpen size={24} className="text-[#A49A91] md:text-amber-700 mx-auto mb-2.5 stroke-[1.6]" />
           <h3 className="font-serif md:font-sans text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900">
-            {search.trim() ? 'No matching collections' : 'No collections created'}
+            {search.trim() ? 'No matching series' : 'No series created'}
           </h3>
           <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
             {search.trim()
-              ? 'Try a different collection name or author.'
-              : 'Create collections or series to organize your books by themes or sagas.'}
+              ? 'Try a different series name or author.'
+              : 'Create series to organize your books by sagas or themes.'}
           </p>
           {!search.trim() && (
             <button
@@ -556,7 +556,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
               className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-sm font-medium transition cursor-pointer"
             >
               <FolderPlus size={15} />
-              <span>Create my first collection</span>
+              <span>Create series</span>
             </button>
           )}
         </div>

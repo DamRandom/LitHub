@@ -21,6 +21,10 @@ import type { Book } from '@/lib/store'
 import { combineLoadingFlags, resolveAsyncViewState } from '@/lib/ui-state'
 import { formatLocalDateKey, parseLocalDateKey } from '@/lib/reading-streak'
 import {
+  computeReadingDurationDays,
+  formatReadingDurationDays,
+} from '@/lib/reading-lifecycle'
+import {
   computeMonthCalendar,
   formatReadingDuration,
   MONTH_FULL_NAMES,
@@ -250,7 +254,7 @@ export default function BookCalendarPage() {
                     const extraFinished = cell.displayBooks.length > 2 ? cell.displayBooks.length - 2 : 0
                     const showReadingDot =
                       cell.isCurrentMonth &&
-                      cell.hasReadingActivity &&
+                      (cell.hasReadingActivity || cell.hasStartedBooks) &&
                       (filter === 'all' || filter === 'reading')
                     const showFinishedCovers =
                       cell.isCurrentMonth &&
@@ -358,7 +362,10 @@ export default function BookCalendarPage() {
                   <h2 className="font-serif text-[19px] font-semibold text-[#38312B] leading-snug">
                     {formattedSelectedDate}
                   </h2>
-                  {selectedCell && (selectedCell.hasReadingActivity || selectedCell.hasFinishedBooks) && (
+                  {selectedCell &&
+                    (selectedCell.hasReadingActivity ||
+                      selectedCell.hasStartedBooks ||
+                      selectedCell.hasFinishedBooks) && (
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#81766D] tabular-nums mt-1.5">
                       <span>{selectedCell.pagesRead} pages</span>
                       <span className="text-[#D8CFC6]">·</span>
@@ -372,7 +379,10 @@ export default function BookCalendarPage() {
                   )}
                 </div>
 
-                {!selectedCell || (!selectedCell.hasReadingActivity && !selectedCell.hasFinishedBooks) ? (
+                {!selectedCell ||
+                (!selectedCell.hasReadingActivity &&
+                  !selectedCell.hasStartedBooks &&
+                  !selectedCell.hasFinishedBooks) ? (
                   <div className="py-6 border-t border-[#F0EAE4] text-center">
                     <p className="text-[13.5px] text-[#81766D]">
                       No reading activity recorded on this day.
@@ -380,14 +390,14 @@ export default function BookCalendarPage() {
                   </div>
                 ) : (
                   <div className="space-y-4 border-t border-[#F0EAE4] pt-4">
-                    {selectedCell.finishedBooks.length > 0 && (
+                    {selectedCell.startedBooks.length > 0 && (
                       <div className="space-y-2">
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] flex items-center gap-1.5">
-                          <CheckCircle2 size={13} className="text-[#38312B]" />
-                          Books finished
+                          <BookOpen size={13} className="text-[#81766D]" />
+                          Books started
                         </p>
                         <div className="divide-y divide-[#EAE4DE]">
-                          {selectedCell.finishedBooks.map((book) => (
+                          {selectedCell.startedBooks.map((book) => (
                             <button
                               key={book.id}
                               type="button"
@@ -412,6 +422,50 @@ export default function BookCalendarPage() {
                               </div>
                             </button>
                           ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedCell.finishedBooks.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] flex items-center gap-1.5">
+                          <CheckCircle2 size={13} className="text-[#38312B]" />
+                          Books finished
+                        </p>
+                        <div className="divide-y divide-[#EAE4DE]">
+                          {selectedCell.finishedBooks.map((book) => {
+                            const durLabel = formatReadingDurationDays(
+                              computeReadingDurationDays(book.dateStarted, book.dateFinished)
+                            )
+                            return (
+                              <button
+                                key={book.id}
+                                type="button"
+                                onClick={() => setSelectedBook(book)}
+                                className="w-full py-2.5 flex items-center gap-3 text-left cursor-pointer group"
+                              >
+                                <div className="w-9 h-[54px] rounded bg-[#F6F2EE] overflow-hidden shrink-0">
+                                  {book.coverImage ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
+                                      <BookOpen size={13} />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-serif text-[15px] font-semibold text-[#38312B] truncate group-hover:underline">
+                                    {book.title}
+                                  </p>
+                                  <p className="text-xs text-[#81766D] truncate">
+                                    {book.author}
+                                    {durLabel ? ` · ${durLabel}` : ''}
+                                  </p>
+                                </div>
+                              </button>
+                            )
+                          })}
                         </div>
                       </div>
                     )}

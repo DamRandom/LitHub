@@ -886,7 +886,7 @@ export default function SettingsPage() {
                 </p>
                 <ul className="list-disc pl-4 space-y-1 text-[#38312B]">
                   <li>Personally added books, reading progress, and saved positions (CFI)</li>
-                  <li>Notes, quotes, highlights, and personal collections</li>
+                  <li>Notes, quotes, highlights, and personal series</li>
                   <li>Reading history, reading sessions, streaks, and goals</li>
                   <li>Daily, monthly, and annual statistics</li>
                   <li>Personal reader preferences and local cached reading data</li>

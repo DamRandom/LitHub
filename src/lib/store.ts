@@ -1,4 +1,14 @@
 // Central data store using localStorage
+export interface ReadingCycle {
+  id: string
+  bookId: string
+  usuario?: string
+  cycleNumber: number
+  startedAt?: string | null
+  finishedAt?: string | null
+  createdAt?: string
+}
+
 export interface Book {
   id: string
   usuario?: string              // User owner (FK to User.usuario)
@@ -28,6 +38,7 @@ export interface Book {
   updatedAt?: string
   lastCfi?: string | null
   lastOpenedAt?: string | null
+  readingCycles?: ReadingCycle[]
 }
 
 export interface Collection {

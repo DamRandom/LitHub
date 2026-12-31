@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Star, BookOpen, Heart, Trash2, Pencil, Plus, Loader2 } from 'lucide-react'
+import { X, Star, BookOpen, Heart, Trash2, Pencil, Loader2 } from 'lucide-react'
 import { useApp } from '@/lib/context'
 import { getBookReadActionLabel } from '@/lib/ui-state'
 import {
@@ -10,6 +10,12 @@ import {
   buildStatusTransitionUpdates,
   EDITABLE_BOOK_STATUS_OPTIONS,
 } from '@/lib/reading-list'
+import { formatLocalDateKey } from '@/lib/reading-streak'
+import {
+  computeReadingDurationDays,
+  formatReadingDurationDays,
+} from '@/lib/reading-lifecycle'
+import { isFutureCalendarDate, isValidCalendarDateKey } from '@/lib/validation'
 import { Book } from '@/lib/store'
 import NotesList from './NotesList'
 import QuotesList from './QuotesList'
@@ -30,15 +36,6 @@ const STATUS_COLORS: Record<Book['status'], string> = {
   abandoned: 'bg-red-100 text-red-700',
 }
 
-const LANGUAGE_LABELS: Record<string, string> = {
-  en: 'English',
-  es: 'Spanish',
-  fr: 'French',
-  de: 'German',
-  it: 'Italian',
-  pt: 'Portuguese',
-}
-
 function formatEditorialDate(dateStr?: string | null): string {
   if (!dateStr) return '—'
   const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr.trim())
@@ -54,13 +51,6 @@ function formatEditorialDate(dateStr?: string | null): string {
   return dateStr.slice(0, 10)
 }
 
-function formatLanguageLabel(lang?: string | null): string {
-  if (!lang) return ''
-  const trimmed = lang.trim()
-  const lower = trimmed.toLowerCase()
-  return LANGUAGE_LABELS[lower] || trimmed
-}
-
 type Tab = 'info' | 'notes' | 'quotes' | 'sessions'
 
 interface EditFormState {
@@ -69,12 +59,8 @@ interface EditFormState {
   description: string
   sagaId: string
   status: Book['status']
-  tags: string[]
-  pages: string
-  publisher: string
-  isbn: string
-  language: string
   dateStarted: string
+  dateFinished: string
 }
 
 function buildEditForm(b: Book): EditFormState {
@@ -84,30 +70,35 @@ function buildEditForm(b: Book): EditFormState {
     description: b.description || '',
     sagaId: b.sagaId || '',
     status: b.status || 'unread',
-    tags: Array.isArray(b.tags) ? [...b.tags] : [],
-    pages: b.pages > 0 ? String(b.pages) : '',
-    publisher: b.publisher || '',
-    isbn: b.isbn || '',
-    language: b.language || '',
     dateStarted: b.dateStarted ? b.dateStarted.slice(0, 10) : '',
+    dateFinished: b.dateFinished ? b.dateFinished.slice(0, 10) : '',
   }
 }
 
 export default function BookDetailModal({ book, onClose }: Props) {
   const { updateBook, deleteBook, data, openReader } = useApp()
   const currentBook = data.books.find((b) => b.id === book.id) || book
+  const todayLocal = formatLocalDateKey(new Date())
 
   const [activeTab, setActiveTab] = useState<Tab>('info')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editForm, setEditForm] = useState<EditFormState>(() => buildEditForm(currentBook))
-  const [tagInput, setTagInput] = useState('')
   const [isSavingEdit, setIsSavingEdit] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)
 
-  const collection = data.collections.find((c) => c.id === currentBook.sagaId)
+  const series = data.collections.find((c) => c.id === currentBook.sagaId)
   const quotes = data.quotes.filter((q) => q.bookId === currentBook.id)
   const notes = data.notes.filter((n) => n.bookId === currentBook.id)
+  const readingDurationLabel =
+    currentBook.status === 'finished'
+      ? formatReadingDurationDays(
+          computeReadingDurationDays(currentBook.dateStarted, currentBook.dateFinished)
+        )
+      : null
+  const previousCycles = Array.isArray(currentBook.readingCycles)
+    ? currentBook.readingCycles
+    : []
 
   function handleStatusChange(status: Book['status']) {
     const updates = buildStatusTransitionUpdates(currentBook, status)
@@ -140,7 +131,6 @@ export default function BookDetailModal({ book, onClose }: Props) {
 
   function handleStartEdit() {
     setEditForm(buildEditForm(currentBook))
-    setTagInput('')
     setEditError(null)
     setConfirmDelete(false)
     setIsEditing(true)
@@ -149,23 +139,6 @@ export default function BookDetailModal({ book, onClose }: Props) {
   function handleCancelEdit() {
     setIsEditing(false)
     setEditError(null)
-    setTagInput('')
-  }
-
-  function handleAddTag() {
-    const cleaned = tagInput.trim().replace(/^#/, '')
-    if (!cleaned) return
-    if (!editForm.tags.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
-      setEditForm((prev) => ({ ...prev, tags: [...prev.tags, cleaned] }))
-    }
-    setTagInput('')
-  }
-
-  function handleRemoveTag(tagToRemove: string) {
-    setEditForm((prev) => ({
-      ...prev,
-      tags: prev.tags.filter((t) => t !== tagToRemove),
-    }))
   }
 
   async function handleSaveEdit(e: React.FormEvent) {
@@ -184,20 +157,37 @@ export default function BookDetailModal({ book, onClose }: Props) {
       return
     }
 
-    const parsedPages = editForm.pages.trim() === '' ? 0 : Number(editForm.pages)
-    if (!Number.isInteger(parsedPages) || parsedPages < 0 || parsedPages > 100000) {
-      setEditError('Pages must be a valid non-negative whole number.')
+    const nextDateStarted = editForm.dateStarted.trim() || null
+    if (nextDateStarted) {
+      if (!isValidCalendarDateKey(nextDateStarted)) {
+        setEditError('Please select a valid started date.')
+        return
+      }
+      if (isFutureCalendarDate(nextDateStarted)) {
+        setEditError('Started date cannot be in the future.')
+        return
+      }
+    }
+
+    const nextDateFinished =
+      editForm.status === 'finished' ? editForm.dateFinished.trim() || todayLocal : null
+    if (nextDateFinished) {
+      if (!isValidCalendarDateKey(nextDateFinished)) {
+        setEditError('Please select a valid finished date.')
+        return
+      }
+      if (isFutureCalendarDate(nextDateFinished)) {
+        setEditError('Finished date cannot be in the future.')
+        return
+      }
+    }
+
+    if (nextDateStarted && nextDateFinished && nextDateFinished < nextDateStarted) {
+      setEditError('Finished date cannot be earlier than started date.')
       return
     }
 
-    // Include any pending text in tagInput as a tag before saving
-    const finalTags = [...editForm.tags]
-    const pendingTag = tagInput.trim().replace(/^#/, '')
-    if (pendingTag && !finalTags.some((t) => t.toLowerCase() === pendingTag.toLowerCase())) {
-      finalTags.push(pendingTag)
-    }
-
-    // Build diff-only updates (never sends id, usuario, format, fileUrl, progress, or lastCfi)
+    // Build diff-only updates (never overwrites format, fileUrl, or unrelated metadata)
     const updates: Partial<Book> = {}
     if (trimmedTitle !== currentBook.title) updates.title = trimmedTitle
     if (trimmedAuthor !== currentBook.author) updates.author = trimmedAuthor
@@ -208,42 +198,26 @@ export default function BookDetailModal({ book, onClose }: Props) {
     if (nextSagaId !== (currentBook.sagaId || null)) {
       updates.sagaId = nextSagaId
     }
-    const currentTags = Array.isArray(currentBook.tags) ? currentBook.tags : []
-    if (JSON.stringify(finalTags) !== JSON.stringify(currentTags)) {
-      updates.tags = finalTags
-    }
-    if (parsedPages !== (currentBook.pages || 0)) {
-      updates.pages = parsedPages
-    }
-    if (editForm.publisher.trim() !== (currentBook.publisher || '')) {
-      updates.publisher = editForm.publisher.trim()
-    }
-    if (editForm.isbn.trim() !== (currentBook.isbn || '')) {
-      updates.isbn = editForm.isbn.trim()
-    }
-    const trimmedLang = editForm.language.trim()
-    if (trimmedLang && trimmedLang !== (currentBook.language || '')) {
-      updates.language = trimmedLang
-    }
-    const nextDateStarted = editForm.dateStarted.trim() || null
-    const currentDateStarted = currentBook.dateStarted ? currentBook.dateStarted.slice(0, 10) : null
-    if (nextDateStarted !== currentDateStarted) {
-      updates.dateStarted = nextDateStarted
-    }
 
-    // Apply reading status transition rules only when status actually changed
+    const currentDateStarted = currentBook.dateStarted ? currentBook.dateStarted.slice(0, 10) : null
+    const currentDateFinished = currentBook.dateFinished ? currentBook.dateFinished.slice(0, 10) : null
+
     if (editForm.status !== currentBook.status) {
       const statusUpdates = buildStatusTransitionUpdates(currentBook, editForm.status)
       Object.assign(updates, statusUpdates)
-      // Preserve explicit user-entered started date if they also edited it
-      if (nextDateStarted !== currentDateStarted) {
-        updates.dateStarted = nextDateStarted
-      }
+    }
+
+    if (nextDateStarted !== currentDateStarted) {
+      updates.dateStarted = nextDateStarted
+    }
+    if (editForm.status === 'finished' && nextDateFinished !== currentDateFinished) {
+      updates.dateFinished = nextDateFinished
+    } else if (editForm.status !== 'finished' && currentDateFinished !== null) {
+      updates.dateFinished = null
     }
 
     if (Object.keys(updates).length === 0) {
       setIsEditing(false)
-      setTagInput('')
       return
     }
 
@@ -256,7 +230,6 @@ export default function BookDetailModal({ book, onClose }: Props) {
       return
     }
 
-    setTagInput('')
     setIsEditing(false)
   }
 
@@ -266,13 +239,6 @@ export default function BookDetailModal({ book, onClose }: Props) {
     { key: 'quotes', label: 'Quotes', count: quotes.length },
     { key: 'sessions', label: 'Sessions' },
   ]
-
-  const formattedFormat =
-    currentBook.format === 'physical'
-      ? 'Physical'
-      : currentBook.format
-      ? currentBook.format.toUpperCase()
-      : '—'
 
   return (
     <AnimatePresence>
@@ -372,189 +338,106 @@ export default function BookDetailModal({ book, onClose }: Props) {
                   </div>
                 </fieldset>
 
-                {/* Group 2: Organization */}
+                {/* Group 2: Series & Reading Dates */}
                 <fieldset className="space-y-3.5 pt-4 border-t border-[#EAE4DE] md:border-neutral-100" disabled={isSavingEdit}>
                   <legend className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] md:text-neutral-500">
-                    Organization
-                  </legend>
-
-                  <div>
-                    <label htmlFor="edit-book-status" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
-                      Reading Status
-                    </label>
-                    <select
-                      id="edit-book-status"
-                      value={editForm.status}
-                      onChange={(e) =>
-                        setEditForm((f) => ({ ...f, status: e.target.value as Book['status'] }))
-                      }
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
-                    >
-                      {EDITABLE_BOOK_STATUS_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-book-collection" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
-                      Collection
-                    </label>
-                    <select
-                      id="edit-book-collection"
-                      value={editForm.sagaId}
-                      onChange={(e) => setEditForm((f) => ({ ...f, sagaId: e.target.value }))}
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
-                    >
-                      <option value="">No collection</option>
-                      {data.collections.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-book-tag-input" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
-                      Tags
-                    </label>
-                    {editForm.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mb-2">
-                        {editForm.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="inline-flex items-center gap-1 text-xs bg-[#F6F2EE] md:bg-neutral-100 text-[#38312B] md:text-neutral-700 border border-[#EAE4DE] md:border-neutral-200 px-2.5 py-1 rounded-full"
-                          >
-                            <span>#{tag}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveTag(tag)}
-                              aria-label={`Remove tag ${tag}`}
-                              className="text-[#81766D] hover:text-red-600 transition cursor-pointer p-0.5"
-                            >
-                              <X size={12} />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="edit-book-tag-input"
-                        type="text"
-                        value={tagInput}
-                        onChange={(e) => setTagInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ',') {
-                            e.preventDefault()
-                            handleAddTag()
-                          }
-                        }}
-                        className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
-                        placeholder="Add a tag..."
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAddTag}
-                        className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F6F2EE] md:bg-neutral-100 border border-[#EAE4DE] md:border-neutral-200 text-xs font-medium text-[#38312B] md:text-neutral-800 inline-flex items-center gap-1 cursor-pointer shrink-0"
-                      >
-                        <Plus size={14} />
-                        <span>Add</span>
-                      </button>
-                    </div>
-                  </div>
-                </fieldset>
-
-                {/* Group 3: Publication details */}
-                <fieldset className="space-y-3.5 pt-4 border-t border-[#EAE4DE] md:border-neutral-100" disabled={isSavingEdit}>
-                  <legend className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] md:text-neutral-500">
-                    Publication details
+                    Reading details
                   </legend>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label htmlFor="edit-book-publisher" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
-                        Publisher
+                      <label htmlFor="edit-book-status" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                        Status
                       </label>
-                      <input
-                        id="edit-book-publisher"
-                        type="text"
-                        value={editForm.publisher}
-                        onChange={(e) => setEditForm((f) => ({ ...f, publisher: e.target.value }))}
+                      <select
+                        id="edit-book-status"
+                        value={editForm.status}
+                        onChange={(e) => {
+                          const nextStatus = e.target.value as Book['status']
+                          const today = formatLocalDateKey(new Date())
+                          setEditError(null)
+                          setEditForm((f) => ({
+                            ...f,
+                            status: nextStatus,
+                            dateStarted:
+                              nextStatus === 'reading'
+                                ? currentBook.status === 'finished'
+                                  ? today
+                                  : f.dateStarted || today
+                                : f.dateStarted,
+                            dateFinished:
+                              nextStatus === 'finished'
+                                ? f.dateFinished || today
+                                : '',
+                          }))
+                        }}
                         className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
-                        placeholder="e.g. Penguin"
-                      />
+                      >
+                        {EDITABLE_BOOK_STATUS_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     <div>
-                      <label htmlFor="edit-book-isbn" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
-                        ISBN
+                      <label htmlFor="edit-book-series" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                        Series
                       </label>
-                      <input
-                        id="edit-book-isbn"
-                        type="text"
-                        value={editForm.isbn}
-                        onChange={(e) => setEditForm((f) => ({ ...f, isbn: e.target.value }))}
+                      <select
+                        id="edit-book-series"
+                        value={editForm.sagaId}
+                        onChange={(e) => setEditForm((f) => ({ ...f, sagaId: e.target.value }))}
                         className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
-                        placeholder="978-..."
-                      />
+                      >
+                        <option value="">No series</option>
+                        {data.collections.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
+                  </div>
 
-                    <div>
-                      <label htmlFor="edit-book-language" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
-                        Language
-                      </label>
-                      <input
-                        id="edit-book-language"
-                        type="text"
-                        value={editForm.language}
-                        onChange={(e) => setEditForm((f) => ({ ...f, language: e.target.value }))}
-                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
-                        placeholder="en, es..."
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="edit-book-pages" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
-                        Pages
-                      </label>
-                      <input
-                        id="edit-book-pages"
-                        type="number"
-                        min={0}
-                        max={100000}
-                        value={editForm.pages}
-                        onChange={(e) => setEditForm((f) => ({ ...f, pages: e.target.value }))}
-                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
-                        placeholder="0"
-                      />
-                    </div>
-
+                  <div className={`grid grid-cols-1 ${editForm.status === 'finished' ? 'sm:grid-cols-2' : ''} gap-3.5`}>
                     <div>
                       <label htmlFor="edit-book-started" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
-                        Started
+                        Started date
                       </label>
                       <input
                         id="edit-book-started"
                         type="date"
+                        max={todayLocal}
                         value={editForm.dateStarted}
-                        onChange={(e) => setEditForm((f) => ({ ...f, dateStarted: e.target.value }))}
+                        onChange={(e) => {
+                          setEditError(null)
+                          setEditForm((f) => ({ ...f, dateStarted: e.target.value }))
+                        }}
                         className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
                       />
                     </div>
 
-                    <div>
-                      <span className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
-                        Format
-                      </span>
-                      <div className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F6F2EE]/80 md:bg-neutral-50 border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#81766D] md:text-neutral-500 flex items-center justify-between">
-                        <span className="font-medium text-[#38312B]/80 md:text-neutral-700">{formattedFormat}</span>
-                        <span className="text-[11px] text-[#A49A91]">Read-only</span>
+                    {editForm.status === 'finished' && (
+                      <div>
+                        <label htmlFor="edit-book-finished" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                          Finished date
+                        </label>
+                        <input
+                          id="edit-book-finished"
+                          type="date"
+                          min={editForm.dateStarted || undefined}
+                          max={todayLocal}
+                          value={editForm.dateFinished}
+                          onChange={(e) => {
+                            setEditError(null)
+                            setEditForm((f) => ({ ...f, dateFinished: e.target.value }))
+                          }}
+                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
+                        />
                       </div>
-                    </div>
+                    )}
                   </div>
                 </fieldset>
               </div>
@@ -622,9 +505,9 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       <h2 className="font-serif text-[21px] font-semibold text-[#38312B] leading-snug tracking-tight">
                         {currentBook.title}
                       </h2>
-                      {collection && (
+                      {series && (
                         <p className="text-[14.5px] font-medium text-[#5A5047] mt-0.5 leading-snug">
-                          {collection.name}
+                          {series.name}
                         </p>
                       )}
                       <p className="text-[13px] font-normal text-[#81766D] mt-0.5 leading-snug">
@@ -704,9 +587,9 @@ export default function BookDetailModal({ book, onClose }: Props) {
                     <div className="min-w-0">
                       <h2 className="text-xl font-bold text-neutral-900 leading-tight tracking-tight line-clamp-2">{currentBook.title}</h2>
                       <p className="text-xs text-neutral-500 mt-0.5 font-medium truncate">by <span className="text-neutral-800 font-semibold">{currentBook.author}</span></p>
-                      {collection && (
+                      {series && (
                         <span className="inline-block text-[10px] font-semibold bg-neutral-100 text-neutral-600 px-2 py-0.5 rounded-full mt-1 border border-neutral-200/60 truncate max-w-[180px]">
-                          {collection.name}
+                          {series.name}
                         </span>
                       )}
                     </div>
@@ -868,124 +751,96 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       </div>
                     )}
 
-                    {/* MOBILE (< md): Editorial Book Details (no individual cards, no input-like borders) */}
+                    {/* MOBILE (< md): Editorial Book Details */}
                     <div className="md:hidden pt-4 border-t border-[#EAE4DE] space-y-3.5">
                       <h3 className="text-[11px] font-semibold text-[#81766D] uppercase tracking-wider">
                         Book details
                       </h3>
 
-                      <dl className="space-y-3">
-                        <div className="grid grid-cols-3 gap-x-3 gap-y-3">
-                          <div className="min-w-0">
-                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Pages</dt>
-                            <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
-                              {currentBook.pages > 0 ? currentBook.pages : '—'}
-                            </dd>
-                          </div>
-                          <div className="min-w-0">
-                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Format</dt>
-                            <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug mt-0.5">
-                              {formattedFormat}
-                            </dd>
-                          </div>
-                          <div className="min-w-0">
-                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Started</dt>
-                            <dd className="text-[13px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
-                              {formatEditorialDate(currentBook.dateStarted)}
-                            </dd>
-                          </div>
-
-                          {currentBook.language && (
-                            <div className="min-w-0">
-                              <dt className="text-[11.5px] text-[#81766D] leading-tight">Language</dt>
-                              <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug mt-0.5">
-                                {formatLanguageLabel(currentBook.language)}
-                              </dd>
-                            </div>
-                          )}
-
-                          {currentBook.dateFinished && (
-                            <div className="min-w-0 col-span-2">
-                              <dt className="text-[11.5px] text-[#81766D] leading-tight">Finished</dt>
-                              <dd className="text-[13px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
-                                {formatEditorialDate(currentBook.dateFinished)}
-                              </dd>
-                            </div>
-                          )}
+                      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                        <div className="min-w-0">
+                          <dt className="text-[11.5px] text-[#81766D] leading-tight">Started</dt>
+                          <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
+                            {formatEditorialDate(currentBook.dateStarted)}
+                          </dd>
                         </div>
 
-                        {currentBook.publisher && (
-                          <div>
-                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Publisher</dt>
-                            <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug mt-0.5">
-                              {currentBook.publisher}
+                        {currentBook.status === 'finished' && currentBook.dateFinished && (
+                          <div className="min-w-0">
+                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Finished</dt>
+                            <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
+                              {formatEditorialDate(currentBook.dateFinished)}
                             </dd>
                           </div>
                         )}
 
-                        {currentBook.isbn && (
-                          <div>
-                            <dt className="text-[11.5px] text-[#81766D] leading-tight">ISBN</dt>
+                        {readingDurationLabel && (
+                          <div className="min-w-0 col-span-2">
+                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Reading duration</dt>
                             <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
-                              {currentBook.isbn}
+                              {readingDurationLabel}
                             </dd>
                           </div>
                         )}
                       </dl>
                     </div>
 
-                    {/* DESKTOP (>= md): Preserved metadata grid */}
+                    {/* DESKTOP (>= md): Clean reading dates & duration grid */}
                     <div className="hidden md:grid grid-cols-2 gap-3">
-                      {currentBook.pages > 0 && (
-                        <div className="bg-gray-50 rounded-xl p-3">
-                          <p className="text-xs text-gray-500">Pages</p>
-                          <p className="font-semibold text-gray-900">{currentBook.pages}</p>
-                        </div>
-                      )}
-                      {currentBook.format && (
-                        <div className="bg-gray-50 rounded-xl p-3">
-                          <p className="text-xs text-gray-500">Format</p>
-                          <p className="font-semibold text-gray-900 capitalize">{currentBook.format}</p>
-                        </div>
-                      )}
                       {currentBook.dateStarted && (
                         <div className="bg-gray-50 rounded-xl p-3">
                           <p className="text-xs text-gray-500">Started</p>
-                          <p className="font-semibold text-gray-900">{currentBook.dateStarted}</p>
+                          <p className="font-semibold text-gray-900">
+                            {formatEditorialDate(currentBook.dateStarted)}
+                          </p>
                         </div>
                       )}
-                      {currentBook.dateFinished && (
+                      {currentBook.status === 'finished' && currentBook.dateFinished && (
                         <div className="bg-gray-50 rounded-xl p-3">
                           <p className="text-xs text-gray-500">Finished</p>
-                          <p className="font-semibold text-gray-900">{currentBook.dateFinished}</p>
+                          <p className="font-semibold text-gray-900">
+                            {formatEditorialDate(currentBook.dateFinished)}
+                          </p>
                         </div>
                       )}
-                      {currentBook.publisher && (
+                      {readingDurationLabel && (
                         <div className="bg-gray-50 rounded-xl p-3 col-span-2">
-                          <p className="text-xs text-gray-500">Publisher</p>
-                          <p className="font-semibold text-gray-900">{currentBook.publisher}</p>
-                        </div>
-                      )}
-                      {currentBook.isbn && (
-                        <div className="bg-gray-50 rounded-xl p-3 col-span-2">
-                          <p className="text-xs text-gray-500">ISBN</p>
-                          <p className="font-medium text-gray-700 text-sm">{currentBook.isbn}</p>
+                          <p className="text-xs text-gray-500">Reading duration</p>
+                          <p className="font-semibold text-gray-900 tabular-nums">
+                            {readingDurationLabel}
+                          </p>
                         </div>
                       )}
                     </div>
 
-                    {currentBook.tags && currentBook.tags.length > 0 && (
-                      <div>
-                        <h3 className="text-[11px] md:text-xs font-semibold text-[#81766D] md:text-gray-500 uppercase tracking-wide mb-1.5">
-                          Tags
+                    {previousCycles.length > 0 && (
+                      <div className="pt-3 border-t border-[#EAE4DE] md:border-neutral-100 space-y-2">
+                        <h3 className="text-[11px] font-semibold text-[#81766D] uppercase tracking-wider">
+                          Previous readings
                         </h3>
-                        <div className="flex flex-wrap gap-1.5">
-                          {currentBook.tags.map((tag) => (
-                            <span key={tag} className="text-xs bg-[#F6F2EE] md:bg-gray-100 text-[#81766D] md:text-gray-600 px-2.5 py-1 rounded-full">
-                              #{tag}
-                            </span>
-                          ))}
-                        </div>
+                        <ul className="space-y-1.5">
+                          {previousCycles.map((cycle) => {
+                            const cycleDur = formatReadingDurationDays(
+                              computeReadingDurationDays(cycle.startedAt, cycle.finishedAt)
+                            )
+                            return (
+                              <li
+                                key={cycle.id}
+                                className="text-xs text-[#38312B] flex flex-wrap items-center justify-between gap-2 py-1"
+                              >
+                                <span className="font-medium">
+                                  Read #{cycle.cycleNumber}
+                                </span>
+                                <span className="text-[#81766D] tabular-nums">
+                                  {cycle.startedAt ? formatEditorialDate(cycle.startedAt) : '—'}
+                                  {' – '}
+                                  {cycle.finishedAt ? formatEditorialDate(cycle.finishedAt) : '—'}
+                                  {cycleDur ? ` (${cycleDur})` : ''}
+                                </span>
+                              </li>
+                            )
+                          })}
+                        </ul>
                       </div>
                     )}
 

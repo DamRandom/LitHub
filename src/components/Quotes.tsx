@@ -240,14 +240,14 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
             Your Quotes
           </h1>
           <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 md:mt-0.5 leading-snug">
-            Collection of your favorite excerpts &amp; reflections
+            Your favorite excerpts &amp; reflections
           </p>
         </header>
       ) : (
         <header className="hidden md:block">
           <h2 className="text-2xl font-bold text-neutral-900 tracking-tight">Your Quotes</h2>
           <p className="text-neutral-500 text-[13px] mt-0.5">
-            Collection of your favorite excerpts &amp; reflections
+            Your favorite excerpts &amp; reflections
           </p>
         </header>
       )}

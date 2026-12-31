@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "LitHub - Your Personal Book Manager",
   description:
-    "LitHub helps you track, manage, and explore your book collection with ease. Add books from local files, track reading progress, take notes, save quotes, and view beautiful reading statistics.",
+    "LitHub helps you track, manage, and explore your book library and series with ease. Add books from local files, track reading progress, take notes, save quotes, and view beautiful reading statistics.",
   applicationName: "LitHub",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
