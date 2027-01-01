@@ -257,7 +257,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
                   onClick={() => setSelectedBook(book)}
                   className="w-full py-4 md:p-4 md:bg-white md:hover:bg-neutral-50 md:border md:border-neutral-200/80 md:rounded-2xl md:shadow-2xs flex items-center gap-4 text-left cursor-pointer active:opacity-80 transition-all group"
                 >
-                  <div className="relative w-14 h-[84px] rounded-md overflow-hidden bg-[#F6F2EE] md:bg-neutral-100 shrink-0 shadow-[0_3px_10px_rgba(56,49,43,0.12)]">
+                  <div className="relative w-14 h-[84px] rounded-none overflow-hidden bg-[#F6F2EE] md:bg-neutral-100 shrink-0 shadow-[0_3px_10px_rgba(56,49,43,0.12)]">
                     {validCover ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -573,7 +573,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
                   className="w-full text-left py-4 md:p-4 bg-transparent md:bg-[#FFFFFF] md:hover:bg-[#FAF8F5] md:rounded-2xl md:border md:border-[#EAE4DE] md:lithub-surface-sm md:lithub-surface-sm-interactive flex items-center gap-4 cursor-pointer active:opacity-80 group"
                 >
                   {/* Representative Cover (consistent 2:3 ratio) */}
-                  <div className="relative w-14 h-[84px] md:w-16 md:h-24 rounded-md overflow-hidden shrink-0 bg-[#F6F2EE] md:bg-neutral-100 shadow-[0_3px_10px_rgba(56,49,43,0.12)] md:shadow-sm">
+                  <div className="relative w-14 h-[84px] md:w-16 md:h-24 rounded-none overflow-hidden shrink-0 bg-[#F6F2EE] md:bg-neutral-100 shadow-[0_3px_10px_rgba(56,49,43,0.12)] md:shadow-sm">
                     {coverSrc ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -584,7 +584,7 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full border border-dashed border-[#D8CFC6] md:border-neutral-300 rounded-md flex items-center justify-center text-[#A49A91]">
+                      <div className="w-full h-full border border-dashed border-[#D8CFC6] md:border-neutral-300 rounded-none flex items-center justify-center text-[#A49A91]">
                         <BookOpen size={16} className="stroke-[1.6]" />
                       </div>
                     )}

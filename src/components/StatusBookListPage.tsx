@@ -131,7 +131,7 @@ export default function StatusBookListPage({
                     onClick={() => setSelectedBook(book)}
                     className="w-full py-4 flex items-center gap-4 text-left cursor-pointer active:opacity-80 transition-opacity group"
                   >
-                    <div className="w-12 h-[72px] rounded-md bg-[#F6F2EE] md:bg-neutral-100 overflow-hidden flex-shrink-0 relative shadow-[0_2px_8px_rgba(56,49,43,0.1)]">
+                    <div className="w-12 h-[72px] rounded-none bg-[#F6F2EE] md:bg-neutral-100 overflow-hidden flex-shrink-0 relative shadow-[0_2px_8px_rgba(56,49,43,0.1)]">
                       {book.coverImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img

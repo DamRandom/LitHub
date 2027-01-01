@@ -51,7 +51,7 @@ export default function ContinueReading() {
                 type="button"
                 onClick={() => openReader(featuredBook)}
                 aria-label={`Continue reading ${featuredBook.title}`}
-                className="relative w-[184px] sm:w-[200px] aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] shadow-[0_6px_18px_rgba(56,49,43,0.12)] border border-[#EAE4DE]/80 cursor-pointer mb-5 flex-shrink-0"
+                className="relative w-[184px] sm:w-[200px] aspect-[2/3] rounded-none overflow-hidden bg-[#F6F2EE] shadow-[0_6px_18px_rgba(56,49,43,0.12)] border border-[#EAE4DE]/80 cursor-pointer mb-5 flex-shrink-0"
               >
                 {featuredBook.coverImage?.trim() ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -136,7 +136,7 @@ export default function ContinueReading() {
               <div className="absolute -bottom-24 -right-24 w-80 h-80 bg-indigo-500/[0.03] rounded-full blur-3xl pointer-events-none" />
 
               <div className="flex-shrink-0 w-1/3 flex justify-center items-center">
-                <div className="book-spine-effect relative w-full aspect-[2/3] max-w-[240px] overflow-hidden bg-neutral-200">
+                <div className="book-spine-effect relative w-full aspect-[2/3] max-w-[240px] rounded-none overflow-hidden bg-neutral-200">
                   {featuredBook.coverImage?.trim() ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -313,7 +313,7 @@ export default function ContinueReading() {
                   aria-label={`View details for ${other.title}`}
                   className="w-full py-3.5 flex items-center gap-3.5 text-left cursor-pointer active:opacity-80 transition-opacity group"
                 >
-                  <div className="w-11 h-[66px] rounded-md bg-[#F6F2EE] md:bg-neutral-100 overflow-hidden flex-shrink-0 relative shadow-[0_2px_8px_rgba(56,49,43,0.1)]">
+                  <div className="w-11 h-[66px] rounded-none bg-[#F6F2EE] md:bg-neutral-100 overflow-hidden flex-shrink-0 relative shadow-[0_2px_8px_rgba(56,49,43,0.1)]">
                     {other.coverImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={other.coverImage} alt={other.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />

@@ -117,7 +117,7 @@ export default function BooksToReadLater() {
                         onClick={() => setSelectedBook(book)}
                         className="text-left w-full flex flex-col gap-2 cursor-pointer"
                       >
-                        <div className="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/60">
+                        <div className="relative w-full aspect-[2/3] rounded-none overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/60">
                           {book.coverImage?.trim() ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -173,7 +173,7 @@ export default function BooksToReadLater() {
                   {pendingBooks.map((book) => (
                     <div
                       key={book.id}
-                      className="book-spine-effect relative flex-shrink-0 w-36 lg:w-40 aspect-[2/3] overflow-hidden bg-neutral-100 cursor-pointer group"
+                      className="book-spine-effect relative flex-shrink-0 w-36 lg:w-40 aspect-[2/3] rounded-none overflow-hidden bg-neutral-100 cursor-pointer group"
                     >
                       <div onClick={() => setSelectedBook(book)} className="w-full h-full">
                         {book.coverImage?.trim() ? (
@@ -280,7 +280,7 @@ export default function BooksToReadLater() {
                             closeModal()
                             setSelectedBook(book)
                           }}
-                          className="relative w-full aspect-[2/3] overflow-hidden rounded-xl shadow-sm cursor-pointer bg-neutral-100"
+                          className="relative w-full aspect-[2/3] overflow-hidden rounded-none shadow-sm cursor-pointer bg-neutral-100"
                         >
                           {book.coverImage?.trim() ? (
                             // eslint-disable-next-line @next/next/no-img-element

@@ -423,7 +423,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                     Book cover
                   </legend>
                   <div className="flex items-center gap-4">
-                    <div className="relative w-16 h-24 rounded-xl bg-[#F3EFE8] border border-[#EAE4DE] overflow-hidden shrink-0 flex items-center justify-center text-[#A49A91]">
+                    <div className="relative w-16 h-24 rounded-none bg-[#F3EFE8] border border-[#EAE4DE] overflow-hidden shrink-0 flex items-center justify-center text-[#A49A91]">
                       {pendingCoverPreview || currentBook.coverImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -717,7 +717,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
               <div className="md:hidden px-4 pt-3.5 pb-4 border-b border-[#EAE4DE] bg-[#FFFFFF] shrink-0">
                 <div className="flex gap-3.5 items-start">
                   {/* Left: Cover image */}
-                  <div className="w-[92px] flex-shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/80 shadow-[0_4px_14px_rgba(56,49,43,0.1)]">
+                  <div className="w-[92px] flex-shrink-0 aspect-[2/3] rounded-none overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/80 shadow-[0_4px_14px_rgba(56,49,43,0.1)]">
                     {currentBook.coverImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={currentBook.coverImage} alt={currentBook.title} className="w-full h-full object-cover" />
@@ -821,7 +821,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
 
               {/* DESKTOP HEADER (>= md) — Preserved */}
               <div className="hidden md:flex gap-5 p-6 pb-5 border-b border-neutral-100 bg-neutral-50/40 shrink-0">
-                <div className="book-spine-effect flex-shrink-0 w-24 h-36 rounded-lg overflow-hidden bg-neutral-100 shadow-md">
+                <div className="book-spine-effect flex-shrink-0 w-24 h-36 rounded-none overflow-hidden bg-neutral-100 shadow-md">
                   {currentBook.coverImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={currentBook.coverImage} alt={currentBook.title} className="w-full h-full object-cover" />

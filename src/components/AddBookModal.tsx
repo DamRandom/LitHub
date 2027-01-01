@@ -650,7 +650,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                 {/* Cover and basic info */}
                 <div className="flex gap-4 items-start">
                   <label className={`flex-shrink-0 relative group ${isSubmitting || isUploadingCover ? 'pointer-events-none opacity-70' : 'cursor-pointer'}`}>
-                    <div className="w-20 h-28 rounded-xl bg-[#F3EFE8] border border-[#EAE4DE] hover:border-[#C9BFB4] transition flex flex-col items-center justify-center text-[#81766D] hover:text-[#38312B] overflow-hidden relative">
+                    <div className="w-20 h-28 rounded-none bg-[#F3EFE8] border border-[#EAE4DE] hover:border-[#C9BFB4] transition flex flex-col items-center justify-center text-[#81766D] hover:text-[#38312B] overflow-hidden relative">
                       {coverPreviewUrl || form.coverImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -671,7 +671,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                       )}
                     </div>
                     {(coverPreviewUrl || form.coverImage) && !isUploadingCover && (
-                      <div className="absolute inset-0 bg-[#38312B]/50 opacity-0 group-hover:opacity-100 transition rounded-xl flex items-center justify-center text-[#FAF8F5] text-[10px] font-medium text-center p-1">
+                      <div className="absolute inset-0 bg-[#38312B]/50 opacity-0 group-hover:opacity-100 transition rounded-none flex items-center justify-center text-[#FAF8F5] text-[10px] font-medium text-center p-1">
                         Change cover
                       </div>
                     )}

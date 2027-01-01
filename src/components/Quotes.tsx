@@ -692,7 +692,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                   <div className="flex items-center justify-between gap-3">
                     {book ? (
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-9 h-[54px] flex-shrink-0 bg-[#F6F2EE] rounded-md overflow-hidden relative shadow-[0_2px_6px_rgba(56,49,43,0.1)]">
+                        <div className="w-9 h-[54px] flex-shrink-0 bg-[#F6F2EE] rounded-none overflow-hidden relative shadow-[0_2px_6px_rgba(56,49,43,0.1)]">
                           {book.coverImage?.trim() ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img

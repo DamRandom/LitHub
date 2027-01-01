@@ -111,7 +111,7 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
                 onClick={() => setSelectedBook(book)}
                 className="w-[106px] shrink-0 text-left flex flex-col gap-1.5 group cursor-pointer active:opacity-80 transition-opacity"
               >
-                <div className="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/80 shadow-[0_2px_8px_rgba(56,49,43,0.08)]">
+                <div className="relative w-full aspect-[2/3] rounded-none overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/80 shadow-[0_2px_8px_rgba(56,49,43,0.08)]">
                   {book.coverImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={book.coverImage} alt={book.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
@@ -145,7 +145,7 @@ export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksP
                 <div className="flex gap-3.5 items-start">
                   <div
                     onClick={() => setSelectedBook(book)}
-                    className="w-16 h-24 rounded-lg bg-neutral-100 flex-shrink-0 overflow-hidden relative shadow-2xs cursor-pointer"
+                    className="w-16 h-24 rounded-none bg-neutral-100 flex-shrink-0 overflow-hidden relative shadow-2xs cursor-pointer"
                   >
                     {book.coverImage ? (
                       // eslint-disable-next-line @next/next/no-img-element

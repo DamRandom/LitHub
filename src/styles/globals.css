@@ -98,7 +98,7 @@ body {
 /* Realistic tactile book cover presentation */
 .book-spine-effect {
   position: relative;
-  border-radius: 6px 12px 12px 6px;
+  border-radius: 0;
   box-shadow: 
     inset 4px 0 8px -1px rgba(0, 0, 0, 0.28),
     inset -1px 0 3px rgba(255, 255, 255, 0.2),
@@ -127,8 +127,7 @@ body {
   background: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(255,255,255,0.12) 40%, rgba(0,0,0,0.08) 80%, transparent 100%);
   pointer-events: none;
   z-index: 5;
-  border-top-left-radius: 6px;
-  border-bottom-left-radius: 6px;
+  border-radius: 0;
 }
 
 .book-spine-sm::before {
