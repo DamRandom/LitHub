@@ -151,9 +151,12 @@ describe('Book Management Refinement: Lifecycle, Re-reads, Duration & Series', (
     assert.equal(rereading.dateStarted, todayKey)
     assert.equal(rereading.dateFinished, null)
     assert.equal(rereading.progress, 0)
-    assert.equal(rereading.readingCycles?.length, 1)
+    assert.equal(rereading.readingCycles?.length, 2)
     assert.equal(rereading.readingCycles?.[0].startedAt, '2026-12-10')
     assert.equal(rereading.readingCycles?.[0].finishedAt, '2026-12-18')
+    assert.equal(rereading.readingCycles?.[1].cycleNumber, 2)
+    assert.equal(rereading.readingCycles?.[1].startedAt, todayKey)
+    assert.equal(rereading.readingCycles?.[1].finishedAt, null)
 
     // 8. Statistics & calendar still preserve the archived December 2026 completion and start day
     const allBooks = (await (await booksGET()).json()).books as Book[]
