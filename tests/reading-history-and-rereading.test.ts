@@ -25,6 +25,8 @@ import { POST as booksPOST } from '../src/app/api/books/route'
 import { GET as bookByIdGET, PUT as bookByIdPUT } from '../src/app/api/books/[id]/route'
 import { POST as bookRereadPOST } from '../src/app/api/books/[id]/reread/route'
 import { POST as sessionsPOST } from '../src/app/api/sessions/route'
+import { GET as notesGET, POST as notesPOST } from '../src/app/api/notes/route'
+import { PUT as noteByIdPUT, DELETE as noteByIdDELETE } from '../src/app/api/notes/[id]/route'
 
 const ROOT = process.cwd()
 
@@ -294,14 +296,17 @@ describe('Reading History & Re-reading System', () => {
     assert.equal(annual.uniqueBooksFinished, 2)
     assert.equal(annual.totalBooksFinished, 2)
     assert.equal(annual.totalCompletedReads, 3)
+    assert.equal(annual.totalRereads, 1)
 
     const allTime = computeAllTimeStats([bookRereadTwiceIn2026, bookFinishedOnceIn2026], [])
     assert.equal(allTime.uniqueBooksFinished, 2)
     assert.equal(allTime.totalCompletedReads, 3)
+    assert.equal(allTime.totalRereads, 1)
 
     const totals = computeReadingHistoryTotals([bookRereadTwiceIn2026, bookFinishedOnceIn2026])
     assert.equal(totals.uniqueFinishedBooks, 2)
     assert.equal(totals.totalCompletedReads, 3)
+    assert.equal(totals.totalRereads, 1)
     assert.equal(getBookCompletedReadCount(bookRereadTwiceIn2026), 2)
   })
 
@@ -388,7 +393,7 @@ describe('Reading History & Re-reading System', () => {
       path.join(ROOT, 'src/components/FinishBookModal.tsx'),
       'utf8'
     )
-    assert.equal(finishModalSrc.includes('What did you think about this book?'), true)
+    assert.equal(finishModalSrc.includes('What did you think about this read?'), true)
 
     const detailSrc = fs.readFileSync(
       path.join(ROOT, 'src/components/BookDetailModal.tsx'),
@@ -398,5 +403,135 @@ describe('Reading History & Re-reading System', () => {
     assert.equal(detailSrc.includes('View all reading history'), true)
     assert.equal(detailSrc.includes('handleCancelFinish'), true)
     assert.equal(detailSrc.includes('rereadBook(currentBook.id)'), true)
+    assert.equal(detailSrc.includes('Read again'), true)
+  })
+
+  it('14. Blocks accidentally creating a second active cycle via POST /api/books/[id]/reread and supports physical books', async () => {
+    await createTestUserAndSignIn('physical_reread_user', 'StrongPass#1234', '10.0.25.5')
+
+    const createRes = await booksPOST(
+      jsonReq('http://localhost/api/books', 'POST', {
+        title: 'Kingdom of Ash',
+        author: 'Sarah J. Maas',
+        format: 'physical',
+        status: 'finished',
+        dateStarted: '2025-01-10',
+        dateFinished: '2025-01-28',
+        rating: 3,
+      })
+    )
+    assert.equal(createRes.status, 201)
+    const bookId = (await createRes.json()).book.id as string
+
+    // Starting re-read on a finished physical book succeeds and creates Cycle #2
+    const firstReread = await bookRereadPOST(
+      new Request(`http://localhost/api/books/${bookId}/reread`, { method: 'POST' }),
+      { params: Promise.resolve({ id: bookId }) }
+    )
+    assert.equal(firstReread.status, 200)
+
+    // Attempting to start another re-read while Cycle #2 is still active is rejected (409)
+    const duplicateReread = await bookRereadPOST(
+      new Request(`http://localhost/api/books/${bookId}/reread`, { method: 'POST' }),
+      { params: Promise.resolve({ id: bookId }) }
+    )
+    assert.equal(duplicateReread.status, 409)
+  })
+
+  it('15. Creates, lists, edits, and deletes Manual Notes without EPUB/PDF/CFI and distinguishes Reader Notes', async () => {
+    await createTestUserAndSignIn('manual_notes_user', 'StrongPass#1234', '10.0.25.6')
+
+    // Physical book with no fileUrl / no EPUB / no PDF
+    const createBookRes = await booksPOST(
+      jsonReq('http://localhost/api/books', 'POST', {
+        title: 'Meditations',
+        author: 'Marcus Aurelius',
+        format: 'physical',
+        status: 'finished',
+      })
+    )
+    assert.equal(createBookRes.status, 201)
+    const bookId = (await createBookRes.json()).book.id as string
+
+    // Create manual note with optional page & chapter (no CFI, no EPUB)
+    const manualRes = await notesPOST(
+      jsonReq('http://localhost/api/notes', 'POST', {
+        bookId,
+        text: 'Imported reflection from my paper notebook.',
+        page: 42,
+        chapter: 'Book IV',
+        source: 'manual',
+      })
+    )
+    assert.equal(manualRes.status, 201)
+    const manualNote = (await manualRes.json()).note
+    assert.equal(manualNote.source, 'manual')
+    assert.equal(manualNote.page, 42)
+    assert.equal(manualNote.chapter, 'Book IV')
+
+    // Create manual note without page or chapter (both optional)
+    const minimalManualRes = await notesPOST(
+      jsonReq('http://localhost/api/notes', 'POST', {
+        bookId,
+        text: 'Standalone thought without page number.',
+      })
+    )
+    assert.equal(minimalManualRes.status, 201)
+    const minimalNote = (await minimalManualRes.json()).note
+    assert.equal(minimalNote.source, 'manual')
+    assert.equal(minimalNote.page, null)
+    assert.equal(minimalNote.chapter, null)
+
+    // Create reader note (compatibility preserved)
+    const readerNoteRes = await notesPOST(
+      jsonReq('http://localhost/api/notes', 'POST', {
+        bookId,
+        text: 'Created from reader.',
+        page: 12,
+        source: 'reader',
+      })
+    )
+    assert.equal(readerNoteRes.status, 201)
+    assert.equal((await readerNoteRes.json()).note.source, 'reader')
+
+    // Edit manual note (text, page, chapter)
+    const editRes = await noteByIdPUT(
+      jsonReq(`http://localhost/api/notes/${manualNote.id}`, 'PUT', {
+        text: 'Updated manual reflection.',
+        page: 44,
+        chapter: 'Book IV (revised)',
+      }),
+      { params: Promise.resolve({ id: manualNote.id }) }
+    )
+    assert.equal(editRes.status, 200)
+    const edited = (await editRes.json()).note
+    assert.equal(edited.text, 'Updated manual reflection.')
+    assert.equal(edited.page, 44)
+    assert.equal(edited.chapter, 'Book IV (revised)')
+    assert.equal(edited.source, 'manual')
+
+    // Delete manual note
+    const delRes = await noteByIdDELETE(
+      new Request(`http://localhost/api/notes/${minimalNote.id}`, { method: 'DELETE' }),
+      { params: Promise.resolve({ id: minimalNote.id }) }
+    )
+    assert.equal(delRes.status, 200)
+
+    const listRes = await notesGET()
+    const listed = (await listRes.json()).notes
+    assert.equal(listed.length, 2)
+
+    // Verify UI components expose AddNoteModal and never render "Go to page" on manual notes
+    const notesListSrc = fs.readFileSync(path.join(ROOT, 'src/components/NotesList.tsx'), 'utf8')
+    const quotesSrc = fs.readFileSync(path.join(ROOT, 'src/components/Quotes.tsx'), 'utf8')
+    const addNoteSrc = fs.readFileSync(path.join(ROOT, 'src/components/AddNoteModal.tsx'), 'utf8')
+
+    assert.equal(notesListSrc.includes('AddNoteModal'), true)
+    assert.equal(notesListSrc.includes('Go to page'), false)
+    assert.equal(quotesSrc.includes('AddNoteModal'), true)
+    assert.equal(quotesSrc.includes('Go to page'), false)
+    assert.equal(addNoteSrc.includes("source: 'manual'"), true)
+    assert.equal(addNoteSrc.includes('Chapter'), true)
+    assert.equal(addNoteSrc.includes('Page'), true)
   })
 })

@@ -610,6 +610,7 @@ export interface AnnualStatsResult {
   totalBooksFinished: number
   uniqueBooksFinished: number
   totalCompletedReads: number
+  totalRereads: number
   totalPages: number
   totalSeconds: number
   totalMinutes: number
@@ -793,6 +794,7 @@ export function computeAnnualStats(
     totalBooksFinished: finishedBooks.length,
     uniqueBooksFinished: finishedBooks.length,
     totalCompletedReads,
+    totalRereads: Math.max(0, totalCompletedReads - finishedBooks.length),
     totalPages,
     totalSeconds,
     totalMinutes,
@@ -814,6 +816,7 @@ export interface AllTimeStatsResult {
   totalBooksFinished: number
   uniqueBooksFinished: number
   totalCompletedReads: number
+  totalRereads: number
   totalReadingDays: number
 }
 
@@ -839,6 +842,7 @@ export function computeAllTimeStats(
     totalBooksFinished: historyTotals.uniqueFinishedBooks,
     uniqueBooksFinished: historyTotals.uniqueFinishedBooks,
     totalCompletedReads: historyTotals.totalCompletedReads,
+    totalRereads: historyTotals.totalRereads,
     totalReadingDays: readingDays.size,
   }
 }

@@ -138,6 +138,7 @@ model Note {
   content   String
   page      Int?
   chapter   String?
+  source    String    @default("manual") // "manual" | "reader"
   usuario   String
   version   Int       @default(1)
   serverSeq Int       @default(0)

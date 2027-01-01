@@ -22,6 +22,7 @@ export async function GET() {
         content: true,
         page: true,
         chapter: true,
+        source: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -34,6 +35,7 @@ export async function GET() {
       text: n.content,
       page: n.page,
       chapter: n.chapter,
+      source: n.source === 'reader' ? 'reader' : 'manual',
       createdAt: n.createdAt.toISOString(),
       updatedAt: n.updatedAt.toISOString(),
     }))
@@ -57,7 +59,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
     }
 
-    const { bookId, text, page, chapter } = body as Record<string, unknown>
+    const { bookId, text, page, chapter, source } = body as Record<string, unknown>
 
     if (!isNonEmptyString(bookId) || !isNonEmptyString(text)) {
       return NextResponse.json(
@@ -87,12 +89,15 @@ export async function POST(req: Request) {
       )
     }
 
+    const normalizedSource = source === 'reader' ? 'reader' : 'manual'
+
     const newNote = await prisma.note.create({
       data: {
         bookId: ownedBook.id,
         content: text.trim().slice(0, 10000),
         page: parsedPage.value,
         chapter: asOptionalString(chapter, 200) ?? null,
+        source: normalizedSource,
         usuario: user.usuario,
       },
     })
@@ -106,6 +111,7 @@ export async function POST(req: Request) {
           text: newNote.content,
           page: newNote.page,
           chapter: newNote.chapter,
+          source: newNote.source === 'reader' ? 'reader' : 'manual',
           createdAt: newNote.createdAt.toISOString(),
           updatedAt: newNote.updatedAt.toISOString(),
         },

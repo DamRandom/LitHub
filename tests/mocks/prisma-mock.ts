@@ -454,6 +454,7 @@ const prismaModels = {
         id: cuid(),
         page: null,
         chapter: null,
+        source: 'manual',
         version: 1,
         serverSeq: 0,
         deletedAt: null,

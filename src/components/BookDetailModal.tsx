@@ -133,6 +133,8 @@ export default function BookDetailModal({ book, onClose }: Props) {
         )
       : null
   const readingHistorySummary = getVisibleReadingHistorySummary(currentBook, 3)
+  const hasOpenCycle = readingHistorySummary.allCycles.some((c) => !c.finishedAt)
+  const [isStartingReread, setIsStartingReread] = useState(false)
 
   function handleStatusChange(status: Book['status']) {
     if (status === currentBook.status) return
@@ -175,13 +177,20 @@ export default function BookDetailModal({ book, onClose }: Props) {
     setFinishModalError(null)
   }
 
+  async function handleStartReread(openDigitalReader: boolean) {
+    if (isStartingReread || hasOpenCycle) return
+    setIsStartingReread(true)
+    const res = await rereadBook(currentBook.id)
+    setIsStartingReread(false)
+    if (res.ok && res.book && openDigitalReader && currentBook.format !== 'physical') {
+      onClose()
+      openReader(res.book)
+    }
+  }
+
   async function handleStartOrContinueReading() {
     if (currentBook.status === 'finished') {
-      const res = await rereadBook(currentBook.id)
-      if (res.ok && res.book) {
-        onClose()
-        openReader(res.book)
-      }
+      await handleStartReread(true)
       return
     }
     let bookToOpen = currentBook
@@ -1062,79 +1071,102 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       )}
                     </div>
 
-                    {readingHistorySummary.totalCount > 0 && (
-                      <div className="pt-4 border-t border-[#EAE4DE] md:border-neutral-100 space-y-2.5">
+                    {(readingHistorySummary.totalCount > 0 || currentBook.status === 'finished') && (
+                      <div className="pt-4 border-t border-[#EAE4DE] md:border-neutral-100 space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="text-[11px] font-semibold text-[#81766D] uppercase tracking-wider">
                             Reading History
                           </h3>
-                          <span className="text-[11px] text-[#A49A91] tabular-nums">
-                            {readingHistorySummary.totalCount}{' '}
-                            {readingHistorySummary.totalCount === 1 ? 'read' : 'reads'}
-                          </span>
+                          {readingHistorySummary.totalCount > 0 && (
+                            <span className="text-[11px] text-[#A49A91] tabular-nums">
+                              {readingHistorySummary.totalCount}{' '}
+                              {readingHistorySummary.totalCount === 1 ? 'read' : 'reads'}
+                            </span>
+                          )}
                         </div>
-                        <ul className="divide-y divide-[#F0EAE4] md:divide-neutral-100">
-                          {readingHistorySummary.visibleCycles.map((cycle) => {
-                            const cycleDur = formatReadingDurationDays(
-                              computeReadingDurationDays(cycle.startedAt, cycle.finishedAt)
-                            )
-                            const hasCycleRating = hasRealBookRating(cycle.rating)
-                            return (
-                              <li
-                                key={cycle.id || `cycle-${cycle.cycleNumber}`}
-                                className="py-2.5 first:pt-0.5 last:pb-0.5 space-y-1"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <span className="text-xs font-semibold text-[#38312B] md:text-neutral-900">
-                                      {formatCycleOrdinal(cycle.cycleNumber)}
-                                    </span>
-                                    {!cycle.finishedAt && (
-                                      <span className="text-[10.5px] font-medium text-[#81766D] bg-[#F6F2EE] border border-[#EAE4DE] px-1.5 py-0.5 rounded-full">
-                                        In progress
+
+                        {readingHistorySummary.visibleCycles.length > 0 && (
+                          <div className="grid grid-cols-1 gap-2.5">
+                            {readingHistorySummary.visibleCycles.map((cycle) => {
+                              const cycleDur = formatReadingDurationDays(
+                                computeReadingDurationDays(cycle.startedAt, cycle.finishedAt)
+                              )
+                              const hasCycleRating = hasRealBookRating(cycle.rating)
+                              return (
+                                <article
+                                  key={cycle.id || `cycle-${cycle.cycleNumber}`}
+                                  className="rounded-xl bg-[#FAF8F5] md:bg-neutral-50/70 border border-[#EAE4DE] md:border-neutral-200/80 px-3.5 py-3 space-y-1.5"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <span className="font-serif md:font-sans text-[14px] md:text-xs font-semibold text-[#38312B] md:text-neutral-900">
+                                        {formatCycleOrdinal(cycle.cycleNumber)}
                                       </span>
+                                      {!cycle.finishedAt && (
+                                        <span className="text-[10.5px] font-medium text-[#81766D] bg-[#FFFFFF] border border-[#EAE4DE] px-1.5 py-0.5 rounded-full">
+                                          In progress
+                                        </span>
+                                      )}
+                                    </div>
+                                    {hasCycleRating && (
+                                      <div
+                                        className="flex items-center gap-0.5 text-amber-500 shrink-0"
+                                        aria-label={`Rated ${cycle.rating} out of 5`}
+                                      >
+                                        {[1, 2, 3, 4, 5].map((star) => (
+                                          <Star
+                                            key={star}
+                                            size={12}
+                                            fill={(cycle.rating || 0) >= star ? 'currentColor' : 'none'}
+                                            className={(cycle.rating || 0) >= star ? 'text-amber-500' : 'text-[#DFD8D0]'}
+                                          />
+                                        ))}
+                                      </div>
                                     )}
                                   </div>
-                                  {hasCycleRating && (
-                                    <div
-                                      className="flex items-center gap-0.5 text-amber-500 shrink-0"
-                                      aria-label={`Rated ${cycle.rating} out of 5`}
-                                    >
-                                      {[1, 2, 3, 4, 5].map((star) => (
-                                        <Star
-                                          key={star}
-                                          size={11}
-                                          fill={(cycle.rating || 0) >= star ? 'currentColor' : 'none'}
-                                          className={(cycle.rating || 0) >= star ? 'text-amber-500' : 'text-[#EAE4DE]'}
-                                        />
-                                      ))}
-                                    </div>
-                                  )}
-                                </div>
-                                <p className="text-[11.5px] text-[#81766D] md:text-neutral-500 tabular-nums">
-                                  {cycle.startedAt ? formatEditorialDate(cycle.startedAt) : '—'}
-                                  {' – '}
-                                  {cycle.finishedAt ? formatEditorialDate(cycle.finishedAt) : 'In progress'}
-                                  {cycleDur ? ` (${cycleDur})` : ''}
-                                </p>
-                                {cycle.personalReview && cycle.personalReview.trim() !== '' && (
-                                  <p className="text-xs text-[#38312B]/85 md:text-neutral-700 leading-relaxed line-clamp-2 pt-0.5">
-                                    {cycle.personalReview}
+
+                                  <p className="text-[11.5px] text-[#81766D] md:text-neutral-500 tabular-nums">
+                                    {cycle.startedAt ? formatEditorialDate(cycle.startedAt) : '—'}
+                                    {' — '}
+                                    {cycle.finishedAt ? formatEditorialDate(cycle.finishedAt) : 'In progress'}
+                                    {cycleDur ? ` · ${cycleDur}` : ''}
                                   </p>
-                                )}
-                              </li>
-                            )
-                          })}
-                        </ul>
-                        {readingHistorySummary.hasMore && (
-                          <button
-                            type="button"
-                            onClick={() => setShowFullHistoryModal(true)}
-                            className="text-xs font-medium text-[#38312B] md:text-neutral-800 hover:underline decoration-[#C4BBB2] pt-1 cursor-pointer"
-                          >
-                            View all reading history
-                          </button>
+
+                                  {cycle.personalReview && cycle.personalReview.trim() !== '' && (
+                                    <p className="text-xs text-[#38312B]/85 md:text-neutral-700 leading-relaxed line-clamp-2 pt-0.5">
+                                      {cycle.personalReview}
+                                    </p>
+                                  )}
+                                </article>
+                              )
+                            })}
+                          </div>
                         )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                          {readingHistorySummary.hasMore ? (
+                            <button
+                              type="button"
+                              onClick={() => setShowFullHistoryModal(true)}
+                              className="text-xs font-medium text-[#38312B] md:text-neutral-800 hover:underline decoration-[#C4BBB2] cursor-pointer"
+                            >
+                              View all reading history
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+
+                          {currentBook.status === 'finished' && !hasOpenCycle && (
+                            <button
+                              type="button"
+                              disabled={isStartingReread}
+                              onClick={() => handleStartReread(false)}
+                              className="min-h-[36px] px-3.5 py-1.5 rounded-xl border border-[#EAE4DE] md:border-neutral-200 bg-[#FFFFFF] hover:bg-[#FAF8F5] md:hover:bg-neutral-50 text-xs font-medium text-[#38312B] md:text-neutral-800 disabled:opacity-50 transition cursor-pointer"
+                            >
+                              {isStartingReread ? 'Starting...' : 'Read again'}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )}
 

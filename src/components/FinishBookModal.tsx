@@ -212,7 +212,7 @@ export default function FinishBookModal({
               value={personalReview}
               disabled={isSubmitting}
               onChange={(e) => setPersonalReview(e.target.value)}
-              placeholder="What did you think about this book?"
+              placeholder="What did you think about this read?"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-sm text-[#38312B] placeholder:text-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-none leading-relaxed"
             />
           </div>

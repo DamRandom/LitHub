@@ -156,6 +156,7 @@ export function getBookCompletedReadCount(book: Book): number {
 export function computeReadingHistoryTotals(books: Book[]): {
   uniqueFinishedBooks: number
   totalCompletedReads: number
+  totalRereads: number
 } {
   let uniqueFinishedBooks = 0
   let totalCompletedReads = 0
@@ -171,5 +172,6 @@ export function computeReadingHistoryTotals(books: Book[]): {
   return {
     uniqueFinishedBooks,
     totalCompletedReads,
+    totalRereads: Math.max(0, totalCompletedReads - uniqueFinishedBooks),
   }
 }

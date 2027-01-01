@@ -46,6 +46,15 @@ export async function POST(
       select: { id: true, cycleNumber: true, finishedAt: true },
     })
 
+    // Guard: never allow accidentally creating a second active cycle while a read is already in progress
+    const hasOpenCycle = existingCycles.some((c) => !c.finishedAt)
+    if (existing.status === 'reading' || hasOpenCycle) {
+      return NextResponse.json(
+        { success: false, message: 'This book already has an active reading cycle.' },
+        { status: 409 }
+      )
+    }
+
     let maxCycleNumber = existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0)
 
     // Backfill legacy finished book before creating the new re-read cycle

@@ -1547,6 +1547,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       bookId: currentBook.id,
       text: fullNoteContent,
       page: currentPage,
+      source: 'reader',
     })
 
     showToast(`Note saved (page ${currentPage})`)

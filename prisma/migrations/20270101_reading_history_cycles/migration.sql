@@ -31,7 +31,11 @@ BEGIN
   END IF;
 END $$;
 
--- 3. Idempotent historical backfill:
+-- 3. Distinguish manual notes from reader-created notes (additive, preserves existing notes)
+ALTER TABLE "Note"
+  ADD COLUMN IF NOT EXISTS "source" TEXT NOT NULL DEFAULT 'manual';
+
+-- 4. Idempotent historical backfill:
 --    For already-finished books that have NO ReadingCycle yet, create ReadingCycle #1
 --    preserving dateStarted, dateFinished, and valid rating (1..5), without inventing reviews.
 INSERT INTO "ReadingCycle" (
@@ -66,6 +70,7 @@ WHERE b."status" = 'finished'
 
 -- ROLLBACK PLAN (manual, if ever needed):
 --   DELETE FROM "ReadingCycle" WHERE "id" LIKE 'rc_backfill_%';
+--   ALTER TABLE "Note" DROP COLUMN IF EXISTS "source";
 --   ALTER TABLE "ReadingSession" DROP CONSTRAINT IF EXISTS "ReadingSession_cycleId_fkey";
 --   DROP INDEX IF EXISTS "ReadingSession_cycleId_idx";
 --   ALTER TABLE "ReadingSession" DROP COLUMN IF EXISTS "cycleId";

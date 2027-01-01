@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Star, X } from 'lucide-react'
 import type { Book } from '@/lib/store'
 import { formatCycleOrdinal, getSortedReadingCycles } from '@/lib/reading-history'
@@ -31,10 +32,13 @@ export default function ReadingHistoryModal({
   onClose,
 }: ReadingHistoryModalProps) {
   useModalScrollLock(open, onClose)
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
 
   if (!open) return null
 
   const cycles = getSortedReadingCycles(book)
+  const toggleExpanded = (id: string) =>
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }))
 
   return (
     <div
@@ -133,11 +137,31 @@ export default function ReadingHistoryModal({
                     )}
                   </div>
 
-                  {cycle.personalReview && cycle.personalReview.trim() !== '' && (
-                    <p className="text-[13.5px] text-[#38312B]/90 leading-relaxed whitespace-pre-line pt-1">
-                      {cycle.personalReview}
-                    </p>
-                  )}
+                  {cycle.personalReview && cycle.personalReview.trim() !== '' && (() => {
+                    const cycleKey = cycle.id || `history-cycle-${cycle.cycleNumber}`
+                    const isLong = cycle.personalReview.length > 220
+                    const isExpanded = Boolean(expandedIds[cycleKey])
+                    return (
+                      <div className="pt-1 space-y-1">
+                        <p
+                          className={`text-[13.5px] text-[#38312B]/90 leading-relaxed whitespace-pre-line ${
+                            isLong && !isExpanded ? 'line-clamp-3' : ''
+                          }`}
+                        >
+                          {cycle.personalReview}
+                        </p>
+                        {isLong && (
+                          <button
+                            type="button"
+                            onClick={() => toggleExpanded(cycleKey)}
+                            className="text-xs font-medium text-[#81766D] hover:text-[#38312B] transition cursor-pointer"
+                          >
+                            {isExpanded ? 'Show less' : 'Show more'}
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })()}
                 </article>
               )
             })

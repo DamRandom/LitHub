@@ -74,6 +74,7 @@ export async function PUT(
         text: updated.content,
         page: updated.page,
         chapter: updated.chapter,
+        source: updated.source === 'reader' ? 'reader' : 'manual',
         createdAt: updated.createdAt.toISOString(),
         updatedAt: updated.updatedAt.toISOString(),
       },

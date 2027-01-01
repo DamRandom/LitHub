@@ -73,6 +73,7 @@ export interface Note {
   text: string
   page?: number
   chapter?: string
+  source?: 'manual' | 'reader'
   createdAt: string
   updatedAt: string
 }
