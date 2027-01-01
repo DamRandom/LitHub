@@ -41,80 +41,117 @@ export async function POST(
     const today = formatLocalDateKey(new Date())
     const now = new Date()
 
-    const existingCycles = await prisma.readingCycle.findMany({
-      where: { bookId: id, usuario: user.usuario },
-      select: { id: true, cycleNumber: true, finishedAt: true },
+    const txResult = await prisma.$transaction(async (tx) => {
+      const current = await tx.book.findFirst({
+        where: { id, usuario: user.usuario, deletedAt: null },
+      })
+      if (!current) {
+        return { kind: 'not_found' as const }
+      }
+
+      const existingCycles = await tx.readingCycle.findMany({
+        where: { bookId: id, usuario: user.usuario },
+        select: { id: true, cycleNumber: true, finishedAt: true },
+      })
+
+      // Guard: never allow accidentally creating a second active cycle while a read is already in progress
+      const hasOpenCycle = existingCycles.some((c) => !c.finishedAt)
+      if (current.status === 'reading' || hasOpenCycle) {
+        return { kind: 'conflict' as const }
+      }
+
+      let maxCycleNumber = existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0)
+
+      // Backfill legacy finished book before creating the new re-read cycle
+      if (current.status === 'finished') {
+        const currentFinishedDate = current.dateFinished
+          ? current.dateFinished.trim().slice(0, 10)
+          : today
+        const alreadyArchived = existingCycles.some(
+          (c) => c.finishedAt && c.finishedAt === currentFinishedDate
+        )
+        if (!alreadyArchived) {
+          maxCycleNumber += 1
+          await tx.readingCycle.create({
+            data: {
+              bookId: id,
+              usuario: user.usuario,
+              cycleNumber: maxCycleNumber,
+              startedAt: current.dateStarted ? current.dateStarted.trim().slice(0, 10) : null,
+              finishedAt: currentFinishedDate,
+              rating: hasRealBookRating(current.rating) ? current.rating : null,
+              personalReview: null,
+            },
+          })
+        }
+      }
+
+      // Create a brand-new active ReadingCycle for the new read (never reuse previous cycle)
+      const nextCycleNumber = maxCycleNumber + 1
+      const activeCycle = await tx.readingCycle.create({
+        data: {
+          bookId: id,
+          usuario: user.usuario,
+          cycleNumber: nextCycleNumber,
+          startedAt: today,
+          finishedAt: null,
+          rating: null,
+          personalReview: null,
+        },
+      })
+
+      const updated = await tx.book.update({
+        where: { id },
+        data: {
+          status: 'reading',
+          dateStarted: today,
+          dateFinished: null,
+          progress: 0,
+          lastCfi: null,
+          lastOpenedAt: now,
+        },
+        include: {
+          readingCycles: {
+            where: { usuario: user.usuario },
+            orderBy: { cycleNumber: 'asc' },
+          },
+        },
+      })
+
+      return { kind: 'ok' as const, activeCycle, updated }
     })
 
-    // Guard: never allow accidentally creating a second active cycle while a read is already in progress
-    const hasOpenCycle = existingCycles.some((c) => !c.finishedAt)
-    if (existing.status === 'reading' || hasOpenCycle) {
+    if (txResult.kind === 'not_found') {
+      return NextResponse.json({ success: false, message: 'Book not found.' }, { status: 404 })
+    }
+    if (txResult.kind === 'conflict') {
       return NextResponse.json(
         { success: false, message: 'This book already has an active reading cycle.' },
         { status: 409 }
       )
     }
 
-    let maxCycleNumber = existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0)
-
-    // Backfill legacy finished book before creating the new re-read cycle
-    if (existing.status === 'finished' && existingCycles.length === 0) {
-      maxCycleNumber = 1
-      await prisma.readingCycle.create({
-        data: {
-          bookId: id,
-          usuario: user.usuario,
-          cycleNumber: 1,
-          startedAt: existing.dateStarted ? existing.dateStarted.trim().slice(0, 10) : null,
-          finishedAt: existing.dateFinished ? existing.dateFinished.trim().slice(0, 10) : today,
-          rating: hasRealBookRating(existing.rating) ? existing.rating : null,
-          personalReview: null,
-        },
-      })
-    }
-
-    // Create a brand-new active ReadingCycle for the new read (never reuse previous cycle)
-    const nextCycleNumber = maxCycleNumber + 1
-    const activeCycle = await prisma.readingCycle.create({
-      data: {
-        bookId: id,
-        usuario: user.usuario,
-        cycleNumber: nextCycleNumber,
-        startedAt: today,
-        finishedAt: null,
-        rating: null,
-        personalReview: null,
-      },
-    })
-
-    const updated = await prisma.book.update({
-      where: { id },
-      data: {
-        status: 'reading',
-        dateStarted: today,
-        dateFinished: null,
-        progress: 0,
-        lastCfi: null,
-        lastOpenedAt: now,
-      },
-      include: {
-        readingCycles: {
-          where: { usuario: user.usuario },
-          orderBy: { cycleNumber: 'asc' },
-        },
-      },
-    })
-
     return NextResponse.json({
       success: true,
       message: 'Started a new reading cycle.',
-      activeCycle,
+      activeCycle: txResult.activeCycle,
       book: {
-        ...updated,
-        tags: safeParseTags(updated.tags),
+        ...txResult.updated,
+        tags: safeParseTags(txResult.updated.tags),
       },
     })
   } catch (error) {
+    const code =
+      error && typeof error === 'object' && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : ''
+    const message = error instanceof Error ? error.message : ''
+    if (code === 'P2002' || message.includes('Unique constraint failed')) {
+      return NextResponse.json(
+        { success: false, message: 'A reading cycle update is already in progress. Please try again.' },
+        { status: 409 }
+      )
+    }
     console.error('Error starting re-read cycle:', error)
     return NextResponse.json(
       { success: false, message: 'Internal server error while starting re-read.' },

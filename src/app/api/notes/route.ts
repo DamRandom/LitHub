@@ -7,6 +7,12 @@ import {
   parseOptionalPositiveInt,
 } from '@/lib/validation'
 
+function serializeNoteSource(raw: unknown): 'manual' | 'reader' | null {
+  if (raw === 'reader') return 'reader'
+  if (raw === 'manual') return 'manual'
+  return null
+}
+
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -35,7 +41,7 @@ export async function GET() {
       text: n.content,
       page: n.page,
       chapter: n.chapter,
-      source: n.source === 'reader' ? 'reader' : 'manual',
+      source: serializeNoteSource(n.source),
       createdAt: n.createdAt.toISOString(),
       updatedAt: n.updatedAt.toISOString(),
     }))
@@ -89,7 +95,14 @@ export async function POST(req: Request) {
       )
     }
 
-    const normalizedSource = source === 'reader' ? 'reader' : 'manual'
+    const normalizedSource: 'manual' | 'reader' | null =
+      source === 'reader'
+        ? 'reader'
+        : source === 'manual'
+          ? 'manual'
+          : source === null
+            ? null
+            : 'manual'
 
     const newNote = await prisma.note.create({
       data: {
@@ -111,7 +124,7 @@ export async function POST(req: Request) {
           text: newNote.content,
           page: newNote.page,
           chapter: newNote.chapter,
-          source: newNote.source === 'reader' ? 'reader' : 'manual',
+          source: serializeNoteSource(newNote.source),
           createdAt: newNote.createdAt.toISOString(),
           updatedAt: newNote.updatedAt.toISOString(),
         },

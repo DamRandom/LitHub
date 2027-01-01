@@ -168,7 +168,7 @@ export async function GET() {
           text: n.content,
           page: n.page,
           chapter: n.chapter,
-          source: n.source === 'reader' ? 'reader' : 'manual',
+          source: n.source === 'reader' ? 'reader' : n.source === 'manual' ? 'manual' : null,
           createdAt: n.createdAt instanceof Date ? n.createdAt.toISOString() : n.createdAt,
           updatedAt: n.updatedAt instanceof Date ? n.updatedAt.toISOString() : n.updatedAt,
         })),

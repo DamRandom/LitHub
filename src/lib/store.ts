@@ -73,7 +73,7 @@ export interface Note {
   text: string
   page?: number
   chapter?: string
-  source?: 'manual' | 'reader'
+  source?: 'manual' | 'reader' | null
   createdAt: string
   updatedAt: string
 }

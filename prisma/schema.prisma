@@ -138,7 +138,7 @@ model Note {
   content   String
   page      Int?
   chapter   String?
-  source    String    @default("manual") // "manual" | "reader"
+  source    String?   // "manual" | "reader" | null (legacy/unknown historical notes)
   usuario   String
   version   Int       @default(1)
   serverSeq Int       @default(0)

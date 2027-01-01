@@ -86,6 +86,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [activeReaderBook, setActiveReaderBook] = useState<Book | null>(null)
+  const rereadInFlightRef = useRef<Set<string>>(new Set())
   const requestSeqRef = useRef<number>(0)
   const inFlightRefreshRef = useRef<Promise<void> | null>(null)
   const { currentUser, isAuthenticated, isGuest, isLoading: isAuthLoading } = useAuth()
@@ -333,71 +334,78 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const rereadBook = async (
     id: string
   ): Promise<{ ok: boolean; book?: Book; error?: string }> => {
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.removeItem(`epub_cfi_${id}`)
-      } catch {
-        /* ignore */
-      }
+    if (rereadInFlightRef.current.has(id)) {
+      return { ok: false, error: 'A new reading cycle is already being started.' }
     }
+    rereadInFlightRef.current.add(id)
+    try {
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.removeItem(`epub_cfi_${id}`)
+        } catch {
+          /* ignore */
+        }
+      }
 
-    if (isGuest) {
-      let createdBook: Book | undefined
-      const today = formatLocalDateKey(new Date())
-      const nowIso = new Date().toISOString()
-      setData((prev) => {
-        const updated = {
-          ...prev,
-          books: prev.books.map((b) => {
-            if (b.id !== id) return b
-            const existingCycles = Array.isArray(b.readingCycles) ? [...b.readingCycles] : []
-            let maxNum = existingCycles.reduce((m, c) => Math.max(m, c.cycleNumber), 0)
-            if (b.status === 'finished' && existingCycles.length === 0) {
-              maxNum = 1
+      if (isGuest) {
+        let createdBook: Book | undefined
+        const today = formatLocalDateKey(new Date())
+        const nowIso = new Date().toISOString()
+        setData((prev) => {
+          const updated = {
+            ...prev,
+            books: prev.books.map((b) => {
+              if (b.id !== id) return b
+              const existingCycles = Array.isArray(b.readingCycles) ? [...b.readingCycles] : []
+              if (b.status === 'reading' || existingCycles.some((c) => !c.finishedAt)) {
+                return b
+              }
+              let maxNum = existingCycles.reduce((m, c) => Math.max(m, c.cycleNumber), 0)
+              if (b.status === 'finished' && existingCycles.length === 0) {
+                maxNum = 1
+                existingCycles.push({
+                  id: `guest-cycle-${b.id}-1`,
+                  bookId: b.id,
+                  cycleNumber: 1,
+                  startedAt: b.dateStarted || null,
+                  finishedAt: b.dateFinished || today,
+                  rating: hasRealBookRating(b.rating) ? (b.rating as number) : null,
+                  personalReview: null,
+                  createdAt: nowIso,
+                  updatedAt: nowIso,
+                })
+              }
               existingCycles.push({
-                id: `guest-cycle-${b.id}-1`,
+                id: `guest-cycle-${Date.now()}`,
                 bookId: b.id,
-                cycleNumber: 1,
-                startedAt: b.dateStarted || null,
-                finishedAt: b.dateFinished || today,
-                rating: hasRealBookRating(b.rating) ? (b.rating as number) : null,
+                cycleNumber: maxNum + 1,
+                startedAt: today,
+                finishedAt: null,
+                rating: null,
                 personalReview: null,
                 createdAt: nowIso,
                 updatedAt: nowIso,
               })
-            }
-            existingCycles.push({
-              id: `guest-cycle-${Date.now()}`,
-              bookId: b.id,
-              cycleNumber: maxNum + 1,
-              startedAt: today,
-              finishedAt: null,
-              rating: null,
-              personalReview: null,
-              createdAt: nowIso,
-              updatedAt: nowIso,
-            })
-            createdBook = {
-              ...b,
-              status: 'reading',
-              dateStarted: today,
-              dateFinished: null,
-              progress: 0,
-              lastCfi: null,
-              lastOpenedAt: nowIso,
-              readingCycles: existingCycles,
-              updatedAt: nowIso,
-            }
-            return createdBook
-          }),
-        }
-        persistGuestData(updated)
-        return updated
-      })
-      return { ok: true, book: createdBook }
-    }
+              createdBook = {
+                ...b,
+                status: 'reading',
+                dateStarted: today,
+                dateFinished: null,
+                progress: 0,
+                lastCfi: null,
+                lastOpenedAt: nowIso,
+                readingCycles: existingCycles,
+                updatedAt: nowIso,
+              }
+              return createdBook
+            }),
+          }
+          persistGuestData(updated)
+          return updated
+        })
+        return { ok: true, book: createdBook }
+      }
 
-    try {
       const res = await fetch(`/api/books/${id}/reread`, {
         method: 'POST',
       })
@@ -419,6 +427,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const errMsg = 'Network error while starting a new reading cycle.'
       reportSaveError(errMsg)
       return { ok: false, error: errMsg }
+    } finally {
+      rereadInFlightRef.current.delete(id)
     }
   }
 

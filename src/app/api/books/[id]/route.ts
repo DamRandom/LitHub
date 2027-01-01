@@ -303,145 +303,159 @@ export async function PUT(
       updateData.lastCfi = null
     }
 
-    // Synchronize ReadingCycle records without overwriting previous completed cycles
-    const existingCycles = await prisma.readingCycle.findMany({
-      where: { bookId: id, usuario: user.usuario },
-      select: { id: true, cycleNumber: true, startedAt: true, finishedAt: true },
-    })
-    let maxCycleNumber = existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0)
-    const activeOpenCycle = existingCycles
-      .filter((c) => !c.finishedAt)
-      .sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
+    // Atomically synchronize ReadingCycle records + Book update inside a transaction
+    // to prevent concurrent TOCTOU duplicate cycle creation.
+    const updated = await prisma.$transaction(async (tx) => {
+      const existingCycles = await tx.readingCycle.findMany({
+        where: { bookId: id, usuario: user.usuario },
+        select: { id: true, cycleNumber: true, startedAt: true, finishedAt: true },
+      })
+      let maxCycleNumber = existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0)
+      const activeOpenCycle = existingCycles
+        .filter((c) => !c.finishedAt)
+        .sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
 
-    const hasExplicitPersonalReview = payload.personalReview !== undefined
-    const normalizedPersonalReview = hasExplicitPersonalReview
-      ? normalizePersonalReview(
-          typeof payload.personalReview === 'string' ? payload.personalReview : null
+      const hasExplicitPersonalReview = payload.personalReview !== undefined
+      const normalizedPersonalReview = hasExplicitPersonalReview
+        ? normalizePersonalReview(
+            typeof payload.personalReview === 'string' ? payload.personalReview : null
+          )
+        : undefined
+
+      const effectiveRating =
+        typeof updateData.rating === 'number'
+          ? updateData.rating
+          : typeof existing.rating === 'number'
+            ? existing.rating
+            : 0
+      const cycleRating = hasRealBookRating(effectiveRating) ? effectiveRating : null
+
+      const currentInTx = await tx.book.findFirst({
+        where: { id, usuario: user.usuario, deletedAt: null },
+        select: { status: true, rating: true, dateStarted: true, dateFinished: true },
+      })
+      const txPrevStatus: ValidBookStatus =
+        currentInTx && isValidBookStatus(currentInTx.status) ? currentInTx.status : previousStatus
+
+      if (lifecycle.archiveCompletedCycle) {
+        // Transitioning finished -> reading (re-read):
+        // Archive previous completed reading ONLY if no cycle already captures it,
+        // then open a new active ReadingCycle for the new read (only if none is open).
+        const alreadyArchived = existingCycles.some(
+          (c) => c.finishedAt && c.finishedAt === lifecycle.archiveCompletedCycle?.finishedAt
         )
-      : undefined
-
-    const effectiveRating =
-      typeof updateData.rating === 'number'
-        ? updateData.rating
-        : typeof existing.rating === 'number'
-          ? existing.rating
-          : 0
-    const cycleRating = hasRealBookRating(effectiveRating) ? effectiveRating : null
-
-    if (lifecycle.archiveCompletedCycle) {
-      // Transitioning finished -> reading (re-read):
-      // Archive previous completed reading ONLY if no cycle already captures it,
-      // then open a new active ReadingCycle for the new read.
-      const alreadyArchived = existingCycles.some(
-        (c) => c.finishedAt && c.finishedAt === lifecycle.archiveCompletedCycle?.finishedAt
-      )
-      if (!alreadyArchived) {
+        if (!alreadyArchived) {
+          maxCycleNumber += 1
+          await tx.readingCycle.create({
+            data: {
+              bookId: id,
+              usuario: user.usuario,
+              cycleNumber: maxCycleNumber,
+              startedAt: lifecycle.archiveCompletedCycle.startedAt,
+              finishedAt: lifecycle.archiveCompletedCycle.finishedAt,
+              rating: hasRealBookRating(existing.rating) ? existing.rating : null,
+              personalReview: null,
+            },
+          })
+        }
+        if (!activeOpenCycle) {
+          maxCycleNumber += 1
+          await tx.readingCycle.create({
+            data: {
+              bookId: id,
+              usuario: user.usuario,
+              cycleNumber: maxCycleNumber,
+              startedAt: lifecycle.dateStarted,
+              finishedAt: null,
+              rating: null,
+              personalReview: null,
+            },
+          })
+        }
+      } else if (nextStatus === 'reading' && txPrevStatus !== 'reading' && !activeOpenCycle) {
+        // Starting a first (or new) read from unread/paused/abandoned: ensure an active cycle exists
         maxCycleNumber += 1
-        await prisma.readingCycle.create({
-          data: {
-            bookId: id,
-            usuario: user.usuario,
-            cycleNumber: maxCycleNumber,
-            startedAt: lifecycle.archiveCompletedCycle.startedAt,
-            finishedAt: lifecycle.archiveCompletedCycle.finishedAt,
-            rating: hasRealBookRating(existing.rating) ? existing.rating : null,
-            personalReview: null,
-          },
-        })
-      }
-      maxCycleNumber += 1
-      await prisma.readingCycle.create({
-        data: {
-          bookId: id,
-          usuario: user.usuario,
-          cycleNumber: maxCycleNumber,
-          startedAt: lifecycle.dateStarted,
-          finishedAt: null,
-          rating: null,
-          personalReview: null,
-        },
-      })
-    } else if (nextStatus === 'reading' && previousStatus !== 'reading' && !activeOpenCycle) {
-      // Starting a first (or new) read from unread/paused/abandoned: ensure an active cycle exists
-      maxCycleNumber += 1
-      await prisma.readingCycle.create({
-        data: {
-          bookId: id,
-          usuario: user.usuario,
-          cycleNumber: maxCycleNumber,
-          startedAt: lifecycle.dateStarted,
-          finishedAt: null,
-          rating: null,
-          personalReview: null,
-        },
-      })
-    } else if (nextStatus === 'finished' && (previousStatus !== 'finished' || hasExplicitPersonalReview)) {
-      // Completing a reading cycle: close active cycle or create a new completed cycle
-      if (activeOpenCycle) {
-        await prisma.readingCycle.update({
-          where: { id: activeOpenCycle.id },
-          data: {
-            startedAt: lifecycle.dateStarted ?? activeOpenCycle.startedAt,
-            finishedAt: lifecycle.dateFinished,
-            rating: cycleRating,
-            ...(hasExplicitPersonalReview ? { personalReview: normalizedPersonalReview ?? null } : {}),
-          },
-        })
-      } else if (previousStatus !== 'finished') {
-        maxCycleNumber += 1
-        await prisma.readingCycle.create({
+        await tx.readingCycle.create({
           data: {
             bookId: id,
             usuario: user.usuario,
             cycleNumber: maxCycleNumber,
             startedAt: lifecycle.dateStarted,
-            finishedAt: lifecycle.dateFinished,
-            rating: cycleRating,
-            personalReview: normalizedPersonalReview ?? null,
+            finishedAt: null,
+            rating: null,
+            personalReview: null,
           },
         })
-      } else {
-        // Already finished and updating review/rating/date on the latest cycle
-        const latestCycle = [...existingCycles].sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
-        if (latestCycle) {
-          await prisma.readingCycle.update({
-            where: { id: latestCycle.id },
+      } else if (nextStatus === 'finished' && (txPrevStatus !== 'finished' || hasExplicitPersonalReview)) {
+        // Completing a reading cycle: close active cycle or create a new completed cycle.
+        // Guard against concurrent finish overwriting an already-closed cycle: if the book
+        // already transitioned to finished in a racing request, only update explicitly passed fields.
+        if (activeOpenCycle) {
+          await tx.readingCycle.update({
+            where: { id: activeOpenCycle.id },
             data: {
-              ...(explicitDateFinished !== undefined ? { finishedAt: lifecycle.dateFinished } : {}),
+              startedAt: lifecycle.dateStarted ?? activeOpenCycle.startedAt,
+              finishedAt: lifecycle.dateFinished,
               ...(payload.rating !== undefined ? { rating: cycleRating } : {}),
               ...(hasExplicitPersonalReview ? { personalReview: normalizedPersonalReview ?? null } : {}),
             },
           })
+        } else if (txPrevStatus !== 'finished') {
+          maxCycleNumber += 1
+          await tx.readingCycle.create({
+            data: {
+              bookId: id,
+              usuario: user.usuario,
+              cycleNumber: maxCycleNumber,
+              startedAt: lifecycle.dateStarted,
+              finishedAt: lifecycle.dateFinished,
+              rating: cycleRating,
+              personalReview: normalizedPersonalReview ?? null,
+            },
+          })
+        } else {
+          // Already finished and updating review/rating/date on the latest cycle
+          const latestCycle = [...existingCycles].sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
+          if (latestCycle) {
+            await tx.readingCycle.update({
+              where: { id: latestCycle.id },
+              data: {
+                ...(explicitDateFinished !== undefined ? { finishedAt: lifecycle.dateFinished } : {}),
+                ...(payload.rating !== undefined ? { rating: cycleRating } : {}),
+                ...(hasExplicitPersonalReview ? { personalReview: normalizedPersonalReview ?? null } : {}),
+              },
+            })
+          }
+        }
+      } else if (
+        nextStatus === 'finished' &&
+        txPrevStatus === 'finished' &&
+        (payload.rating !== undefined || explicitDateFinished !== undefined || explicitDateStarted !== undefined)
+      ) {
+        // Keep the latest completed cycle synchronized when editing a finished book's dates or rating
+        const latestCycle = [...existingCycles].sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
+        if (latestCycle) {
+          await tx.readingCycle.update({
+            where: { id: latestCycle.id },
+            data: {
+              ...(explicitDateStarted !== undefined ? { startedAt: lifecycle.dateStarted } : {}),
+              ...(explicitDateFinished !== undefined ? { finishedAt: lifecycle.dateFinished } : {}),
+              ...(payload.rating !== undefined ? { rating: cycleRating } : {}),
+            },
+          })
         }
       }
-    } else if (
-      nextStatus === 'finished' &&
-      previousStatus === 'finished' &&
-      (payload.rating !== undefined || explicitDateFinished !== undefined || explicitDateStarted !== undefined)
-    ) {
-      // Keep the latest completed cycle synchronized when editing a finished book's dates or rating
-      const latestCycle = [...existingCycles].sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
-      if (latestCycle) {
-        await prisma.readingCycle.update({
-          where: { id: latestCycle.id },
-          data: {
-            ...(explicitDateStarted !== undefined ? { startedAt: lifecycle.dateStarted } : {}),
-            ...(explicitDateFinished !== undefined ? { finishedAt: lifecycle.dateFinished } : {}),
-            ...(payload.rating !== undefined ? { rating: cycleRating } : {}),
-          },
-        })
-      }
-    }
 
-    const updated = await prisma.book.update({
-      where: { id },
-      data: updateData,
-      include: {
-        readingCycles: {
-          where: { usuario: user.usuario },
-          orderBy: { cycleNumber: 'asc' },
+      return tx.book.update({
+        where: { id },
+        data: updateData,
+        include: {
+          readingCycles: {
+            where: { usuario: user.usuario },
+            orderBy: { cycleNumber: 'asc' },
+          },
         },
-      },
+      })
     })
 
     // Clean up replaced private cover file ONLY if no other book of this user references it
@@ -473,6 +487,17 @@ export async function PUT(
       },
     })
   } catch (error) {
+    const code =
+      error && typeof error === 'object' && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : ''
+    const message = error instanceof Error ? error.message : ''
+    if (code === 'P2002' || message.includes('Unique constraint failed')) {
+      return NextResponse.json(
+        { success: false, message: 'A concurrent reading cycle update occurred. Please retry.' },
+        { status: 409 }
+      )
+    }
     console.error('Error updating book:', error)
     return NextResponse.json({ success: false, message: 'Internal server error.' }, { status: 500 })
   }

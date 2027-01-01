@@ -57,65 +57,106 @@ export async function POST(
     const nowDate = formatLocalDateKey(new Date())
     const finalDateFinished = book.dateFinished || nowDate
 
-    // Close active ReadingCycle or create one if none exists
-    const existingCycles = await prisma.readingCycle.findMany({
-      where: { bookId: id, usuario: user.usuario },
-      select: { id: true, cycleNumber: true, startedAt: true, finishedAt: true },
-    })
-    const activeCycle = existingCycles
-      .filter((c) => !c.finishedAt)
-      .sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
+    // Atomically verify state, close active ReadingCycle (or create one if none exists),
+    // and mark Book finished — preventing duplicate completions or accidental overwrites.
+    const txResult = await prisma.$transaction(async (tx) => {
+      const current = await tx.book.findFirst({
+        where: { id, usuario: user.usuario, deletedAt: null },
+      })
+      if (!current) {
+        return { kind: 'not_found' as const }
+      }
 
-    if (activeCycle) {
-      await prisma.readingCycle.update({
-        where: { id: activeCycle.id },
+      const existingCycles = await tx.readingCycle.findMany({
+        where: { bookId: id, usuario: user.usuario },
+        select: { id: true, cycleNumber: true, startedAt: true, finishedAt: true },
+      })
+      const activeCycle = existingCycles
+        .filter((c) => !c.finishedAt)
+        .sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
+
+      // If a concurrent request already completed this book (no open cycle remains and at least
+      // one completed cycle exists), return 409 instead of overwriting its rating/review/date.
+      if (current.status === 'finished' && !activeCycle && existingCycles.length > 0) {
+        return { kind: 'conflict' as const }
+      }
+
+      const resolvedDateFinished = current.dateFinished || finalDateFinished
+
+      if (activeCycle) {
+        await tx.readingCycle.update({
+          where: { id: activeCycle.id },
+          data: {
+            finishedAt: resolvedDateFinished,
+            rating: hasRealBookRating(ratingToSave) ? ratingToSave : null,
+            ...(personalReview !== null ? { personalReview } : {}),
+          },
+        })
+      } else {
+        const nextCycleNumber = existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0) + 1
+        await tx.readingCycle.create({
+          data: {
+            bookId: id,
+            usuario: user.usuario,
+            cycleNumber: nextCycleNumber,
+            startedAt: current.dateStarted ? current.dateStarted.trim().slice(0, 10) : null,
+            finishedAt: resolvedDateFinished,
+            rating: hasRealBookRating(ratingToSave) ? ratingToSave : null,
+            personalReview,
+          },
+        })
+      }
+
+      const updated = await tx.book.update({
+        where: { id },
         data: {
-          finishedAt: finalDateFinished,
-          rating: hasRealBookRating(ratingToSave) ? ratingToSave : null,
-          ...(personalReview !== null ? { personalReview } : {}),
+          status: 'finished',
+          progress: 100,
+          dateFinished: resolvedDateFinished,
+          rating: ratingToSave,
+          lastOpenedAt: new Date(),
+        },
+        include: {
+          readingCycles: {
+            where: { usuario: user.usuario },
+            orderBy: { cycleNumber: 'asc' },
+          },
         },
       })
-    } else if (book.status !== 'finished' || existingCycles.length === 0) {
-      const nextCycleNumber = existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0) + 1
-      await prisma.readingCycle.create({
-        data: {
-          bookId: id,
-          usuario: user.usuario,
-          cycleNumber: nextCycleNumber,
-          startedAt: book.dateStarted ? book.dateStarted.trim().slice(0, 10) : null,
-          finishedAt: finalDateFinished,
-          rating: hasRealBookRating(ratingToSave) ? ratingToSave : null,
-          personalReview,
-        },
-      })
+
+      return { kind: 'ok' as const, updated }
+    })
+
+    if (txResult.kind === 'not_found') {
+      return NextResponse.json({ success: false, message: 'Book not found.' }, { status: 404 })
     }
-
-    const updated = await prisma.book.update({
-      where: { id },
-      data: {
-        status: 'finished',
-        progress: 100,
-        dateFinished: finalDateFinished,
-        rating: ratingToSave,
-        lastOpenedAt: new Date(),
-      },
-      include: {
-        readingCycles: {
-          where: { usuario: user.usuario },
-          orderBy: { cycleNumber: 'asc' },
-        },
-      },
-    })
+    if (txResult.kind === 'conflict') {
+      return NextResponse.json(
+        { success: false, message: 'This book has already been marked as finished.' },
+        { status: 409 }
+      )
+    }
 
     return NextResponse.json({
       success: true,
-      message: `"${updated.title}" marked as completed.`,
+      message: `"${txResult.updated.title}" marked as completed.`,
       completedBook: {
-        ...updated,
-        tags: safeParseTags(updated.tags),
+        ...txResult.updated,
+        tags: safeParseTags(txResult.updated.tags),
       },
     })
   } catch (error) {
+    const code =
+      error && typeof error === 'object' && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : ''
+    const message = error instanceof Error ? error.message : ''
+    if (code === 'P2002' || message.includes('Unique constraint failed')) {
+      return NextResponse.json(
+        { success: false, message: 'A concurrent reading cycle completion occurred. Please retry.' },
+        { status: 409 }
+      )
+    }
     console.error('Error completing book:', error)
     return NextResponse.json(
       { success: false, message: 'Internal server error while completing the book.' },

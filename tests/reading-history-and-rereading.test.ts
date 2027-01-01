@@ -24,6 +24,7 @@ import { createTestUserAndSignIn } from './helpers/auth-test-helper'
 import { POST as booksPOST } from '../src/app/api/books/route'
 import { GET as bookByIdGET, PUT as bookByIdPUT } from '../src/app/api/books/[id]/route'
 import { POST as bookRereadPOST } from '../src/app/api/books/[id]/reread/route'
+import { POST as bookCompletePOST } from '../src/app/api/books/[id]/complete/route'
 import { POST as sessionsPOST } from '../src/app/api/sessions/route'
 import { GET as notesGET, POST as notesPOST } from '../src/app/api/notes/route'
 import { PUT as noteByIdPUT, DELETE as noteByIdDELETE } from '../src/app/api/notes/[id]/route'
@@ -533,5 +534,300 @@ describe('Reading History & Re-reading System', () => {
     assert.equal(addNoteSrc.includes("source: 'manual'"), true)
     assert.equal(addNoteSrc.includes('Chapter'), true)
     assert.equal(addNoteSrc.includes('Page'), true)
+
+    // Ambiguous legacy notes (source: null) remain null across GET and PUT (never coerced)
+    const legacyNoteRes = await notesPOST(
+      jsonReq('http://localhost/api/notes', 'POST', {
+        bookId,
+        text: 'Legacy ambiguous note.',
+        page: 18,
+        source: null,
+      })
+    )
+    assert.equal(legacyNoteRes.status, 201)
+    const legacyNote = (await legacyNoteRes.json()).note
+    assert.equal(legacyNote.source, null)
+
+    const legacyEditRes = await noteByIdPUT(
+      jsonReq(`http://localhost/api/notes/${legacyNote.id}`, 'PUT', {
+        text: 'Legacy ambiguous note (edited).',
+      }),
+      { params: Promise.resolve({ id: legacyNote.id }) }
+    )
+    assert.equal(legacyEditRes.status, 200)
+    assert.equal((await legacyEditRes.json()).note.source, null)
+
+    // Verify migration SQL keeps Note.source nullable, reconciles duplicates non-destructively,
+    // covers finished books with older archived cycles, and never executes DELETEs outside rollback
+    const migrationSql = fs.readFileSync(
+      path.join(ROOT, 'prisma/migrations/20270101_reading_history_cycles/migration.sql'),
+      'utf8'
+    )
+    const activeSqlBeforeRollback = migrationSql.split('-- ROLLBACK PLAN')[0]
+    assert.equal(activeSqlBeforeRollback.includes("DEFAULT 'manual'"), false)
+    assert.equal(activeSqlBeforeRollback.includes('ADD COLUMN IF NOT EXISTS "source" TEXT;'), true)
+    assert.equal(activeSqlBeforeRollback.includes("LIKE '%— Quoted excerpt:%'"), true)
+    assert.equal(activeSqlBeforeRollback.includes('ROW_NUMBER() OVER'), true)
+    assert.equal(activeSqlBeforeRollback.includes('WHERE dup_rank > 1'), true)
+    assert.equal(
+      activeSqlBeforeRollback.indexOf('WHERE dup_rank > 1') <
+        activeSqlBeforeRollback.indexOf('CREATE UNIQUE INDEX IF NOT EXISTS "ReadingCycle_bookId_cycleNumber_key"'),
+      true
+    )
+    assert.equal(/\bDELETE\s+FROM\b/i.test(activeSqlBeforeRollback), false)
+    assert.equal(activeSqlBeforeRollback.includes('ON CONFLICT DO NOTHING'), true)
+    assert.equal(activeSqlBeforeRollback.includes('rc_active_backfill_'), true)
+    assert.equal(activeSqlBeforeRollback.includes('rc."finishedAt" = NULLIF(TRIM(b."dateFinished"), \'\')'), true)
+  })
+
+  it('16. Serializes concurrent POST /api/books/[id]/reread and POST /api/books/[id]/complete requests (200 + 409, zero overwrites)', async () => {
+    await createTestUserAndSignIn('concurrent_reread_user', 'StrongPass#1234', '10.0.25.7')
+
+    const createRes = await booksPOST(
+      jsonReq('http://localhost/api/books', 'POST', {
+        title: 'Kingdom of Ash',
+        author: 'Sarah J. Maas',
+        format: 'physical',
+        status: 'finished',
+        dateStarted: '2026-12-31',
+        dateFinished: '2026-12-31',
+        rating: 5,
+      })
+    )
+    assert.equal(createRes.status, 201)
+    const bookId = (await createRes.json()).book.id as string
+
+    // Fire two concurrent "Read again" requests simultaneously (simulating a 27ms double-tap)
+    const [r1, r2] = await Promise.all([
+      bookRereadPOST(
+        new Request(`http://localhost/api/books/${bookId}/reread`, { method: 'POST' }),
+        { params: Promise.resolve({ id: bookId }) }
+      ),
+      bookRereadPOST(
+        new Request(`http://localhost/api/books/${bookId}/reread`, { method: 'POST' }),
+        { params: Promise.resolve({ id: bookId }) }
+      ),
+    ])
+
+    const rereadStatuses = [r1.status, r2.status].sort((a, b) => a - b)
+    assert.deepEqual(rereadStatuses, [200, 409])
+
+    // Fire two concurrent POST /complete requests with different ratings/reviews:
+    // only one succeeds (200), the racing duplicate gets 409 and does NOT overwrite the winner's rating/review
+    const [c1, c2] = await Promise.all([
+      bookCompletePOST(
+        jsonReq(`http://localhost/api/books/${bookId}/complete`, 'POST', {
+          rating: 5,
+          personalReview: 'Winner reflection.',
+        }),
+        { params: Promise.resolve({ id: bookId }) }
+      ),
+      bookCompletePOST(
+        jsonReq(`http://localhost/api/books/${bookId}/complete`, 'POST', {
+          rating: 2,
+          personalReview: 'Stale racing overwrite.',
+        }),
+        { params: Promise.resolve({ id: bookId }) }
+      ),
+    ])
+
+    const completeStatuses = [c1.status, c2.status].sort((a, b) => a - b)
+    assert.deepEqual(completeStatuses, [200, 409])
+
+    const fetched = await bookByIdGET(new Request(`http://localhost/api/books/${bookId}`), {
+      params: Promise.resolve({ id: bookId }),
+    })
+    const book = (await fetched.json()).book as Book
+    const cycles = book.readingCycles as ReadingCycle[]
+    const cycleNumbers = cycles.map((c) => c.cycleNumber)
+    assert.equal(new Set(cycleNumbers).size, cycleNumbers.length)
+    assert.equal(cycles.filter((c) => !c.finishedAt).length, 0)
+    const latest = [...cycles].sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
+    assert.equal(latest.rating, 5)
+    assert.equal(latest.personalReview, 'Winner reflection.')
+  })
+
+  it('17. Simulates exact Step 0 reconciliation & Step 4/5 backfills across discontinuous numbering, Kingdom of Ash, repeated dates, null dateStarted, existing reviews, and repeated runs', () => {
+    interface SimCycle {
+      id: string
+      bookId: string
+      cycleNumber: number
+      startedAt: string | null
+      finishedAt: string | null
+      rating: number | null
+      personalReview: string | null
+      createdAt: string
+    }
+    interface SimBook {
+      id: string
+      status: 'finished' | 'reading' | 'unread'
+      dateStarted: string | null
+      dateFinished: string | null
+      rating: number | null
+      deletedAt: string | null
+    }
+
+    // Exact replica of Step 0 (ultra-conservative: only dup_rank > 1 reassigned to max + 1...)
+    function runStep0(cycles: SimCycle[]): SimCycle[] {
+      const result = cycles.map((c) => ({ ...c }))
+      const byBook = new Map<string, SimCycle[]>()
+      for (const c of result) {
+        const list = byBook.get(c.bookId) || []
+        list.push(c)
+        byBook.set(c.bookId, list)
+      }
+      for (const list of byBook.values()) {
+        const maxCycle = list.reduce((m, c) => Math.max(m, c.cycleNumber), 0)
+        const byNum = new Map<number, SimCycle[]>()
+        for (const c of list) {
+          const g = byNum.get(c.cycleNumber) || []
+          g.push(c)
+          byNum.set(c.cycleNumber, g)
+        }
+        const dups: SimCycle[] = []
+        for (const g of byNum.values()) {
+          g.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+          if (g.length > 1) {
+            dups.push(...g.slice(1))
+          }
+        }
+        dups.sort(
+          (a, b) =>
+            a.cycleNumber - b.cycleNumber ||
+            a.createdAt.localeCompare(b.createdAt) ||
+            a.id.localeCompare(b.id)
+        )
+        dups.forEach((d, idx) => {
+          d.cycleNumber = maxCycle + idx + 1
+        })
+      }
+      return result
+    }
+
+    // Exact replica of Step 4 (finished backfill) + Step 5 (reading active backfill)
+    function runSteps4And5(books: SimBook[], cycles: SimCycle[]): SimCycle[] {
+      const next = cycles.map((c) => ({ ...c }))
+      const trimOrNull = (s: string | null) => (s && s.trim() !== '' ? s.trim() : null)
+
+      for (const b of books) {
+        if (b.deletedAt !== null) continue
+        const bCycles = next.filter((c) => c.bookId === b.id)
+        const maxNum = bCycles.reduce((m, c) => Math.max(m, c.cycleNumber), 0)
+
+        if (b.status === 'finished') {
+          const finDate = trimOrNull(b.dateFinished)
+          const needsBackfill =
+            bCycles.length === 0 ||
+            (finDate !== null && !bCycles.some((c) => c.finishedAt === finDate))
+          const newId = `rc_backfill_${b.id}`
+          if (needsBackfill && !next.some((c) => c.id === newId)) {
+            next.push({
+              id: newId,
+              bookId: b.id,
+              cycleNumber: maxNum + 1,
+              startedAt: trimOrNull(b.dateStarted),
+              finishedAt: finDate,
+              rating: b.rating && b.rating >= 1 && b.rating <= 5 ? b.rating : null,
+              personalReview: null,
+              createdAt: '2027-01-01T00:00:00.000Z',
+            })
+          }
+        } else if (b.status === 'reading') {
+          const hasOpen = bCycles.some((c) => c.finishedAt === null)
+          const newId = `rc_active_backfill_${b.id}`
+          if (!hasOpen && !next.some((c) => c.id === newId)) {
+            next.push({
+              id: newId,
+              bookId: b.id,
+              cycleNumber: maxNum + 1,
+              startedAt: trimOrNull(b.dateStarted),
+              finishedAt: null,
+              rating: null,
+              personalReview: null,
+              createdAt: '2027-01-01T00:00:00.000Z',
+            })
+          }
+        }
+      }
+      return next
+    }
+
+    // Scenario A: [1, 2, 2, 3], [1, 2, 2, 5], [2, 2, 4, 5] — NEVER alters non-duplicate historical cycles
+    const step0Cases = runStep0([
+      // Book 1: 1, 2, 2, 3 -> 1, 2, 4, 3 (only 2-dup moves to 4)
+      { id: 'a1', bookId: 's1', cycleNumber: 1, startedAt: null, finishedAt: '2024-01-01', rating: null, personalReview: null, createdAt: '2024-01-01T00:00:00.000Z' },
+      { id: 'a2', bookId: 's1', cycleNumber: 2, startedAt: null, finishedAt: '2024-02-01', rating: null, personalReview: null, createdAt: '2024-02-01T00:00:00.000Z' },
+      { id: 'a2d', bookId: 's1', cycleNumber: 2, startedAt: null, finishedAt: '2024-02-01', rating: null, personalReview: null, createdAt: '2024-02-01T00:00:00.027Z' },
+      { id: 'a3', bookId: 's1', cycleNumber: 3, startedAt: null, finishedAt: '2024-03-01', rating: null, personalReview: null, createdAt: '2024-03-01T00:00:00.000Z' },
+      // Book 2: 1, 2, 2, 5 -> 1, 2, 6, 5 (cycle 5 untouched!)
+      { id: 'b1', bookId: 's2', cycleNumber: 1, startedAt: null, finishedAt: '2024-01-01', rating: null, personalReview: null, createdAt: '2024-01-01T00:00:00.000Z' },
+      { id: 'b2', bookId: 's2', cycleNumber: 2, startedAt: null, finishedAt: '2024-02-01', rating: null, personalReview: null, createdAt: '2024-02-01T00:00:00.000Z' },
+      { id: 'b2d', bookId: 's2', cycleNumber: 2, startedAt: null, finishedAt: '2024-02-01', rating: null, personalReview: null, createdAt: '2024-02-01T00:00:00.027Z' },
+      { id: 'b5', bookId: 's2', cycleNumber: 5, startedAt: null, finishedAt: '2024-05-01', rating: null, personalReview: null, createdAt: '2024-05-01T00:00:00.000Z' },
+      // Book 3: 2, 2, 4, 5 -> 2, 6, 4, 5 (cycles 2, 4, 5 untouched!)
+      { id: 'c2', bookId: 's3', cycleNumber: 2, startedAt: null, finishedAt: '2024-02-01', rating: null, personalReview: null, createdAt: '2024-02-01T00:00:00.000Z' },
+      { id: 'c2d', bookId: 's3', cycleNumber: 2, startedAt: null, finishedAt: '2024-02-01', rating: null, personalReview: null, createdAt: '2024-02-01T00:00:00.027Z' },
+      { id: 'c4', bookId: 's3', cycleNumber: 4, startedAt: null, finishedAt: '2024-04-01', rating: null, personalReview: null, createdAt: '2024-04-01T00:00:00.000Z' },
+      { id: 'c5', bookId: 's3', cycleNumber: 5, startedAt: null, finishedAt: '2024-05-01', rating: null, personalReview: null, createdAt: '2024-05-01T00:00:00.000Z' },
+    ])
+    const numOf = (id: string) => step0Cases.find((c) => c.id === id)!.cycleNumber
+    assert.deepEqual([numOf('a1'), numOf('a2'), numOf('a2d'), numOf('a3')], [1, 2, 4, 3])
+    assert.deepEqual([numOf('b1'), numOf('b2'), numOf('b2d'), numOf('b5')], [1, 2, 6, 5])
+    assert.deepEqual([numOf('c2'), numOf('c2d'), numOf('c4'), numOf('c5')], [2, 6, 4, 5])
+
+    // Scenario B: Kingdom of Ash + repeated dateFinished + discontinuous [1,5] + null dateStarted + existing reviews
+    const books: SimBook[] = [
+      { id: 'cmyavckd50001kz08clvn7bwy', status: 'finished', dateStarted: '2026-12-31', dateFinished: '2026-12-31', rating: 5, deletedAt: null },
+      { id: 'book-repeated-date', status: 'finished', dateStarted: '2025-05-01', dateFinished: '2025-05-10', rating: 4, deletedAt: null },
+      { id: 'book-discontinuous', status: 'finished', dateStarted: '2026-09-01', dateFinished: '2026-09-20', rating: 5, deletedAt: null },
+      { id: 'book-null-start', status: 'finished', dateStarted: null, dateFinished: '2025-08-12', rating: 3, deletedAt: null },
+      { id: 'book-existing-review', status: 'finished', dateStarted: '2026-10-01', dateFinished: '2026-10-15', rating: 5, deletedAt: null },
+    ]
+    const initialCycles: SimCycle[] = [
+      // Kingdom of Ash: two duplicate cycleNumber=2 rows created 27ms apart
+      { id: 'cmyc64vrx0001jn08s22gshj9', bookId: 'cmyavckd50001kz08clvn7bwy', cycleNumber: 2, startedAt: '2025-01-21', finishedAt: '2025-01-28', rating: null, personalReview: null, createdAt: '2025-01-28T10:00:00.000Z' },
+      { id: 'cmyc64vso0001l50885dpj11r', bookId: 'cmyavckd50001kz08clvn7bwy', cycleNumber: 2, startedAt: '2025-01-21', finishedAt: '2025-01-28', rating: null, personalReview: null, createdAt: '2025-01-28T10:00:00.027Z' },
+      // Repeated finish date already archived
+      { id: 'rep-1', bookId: 'book-repeated-date', cycleNumber: 1, startedAt: '2025-05-01', finishedAt: '2025-05-10', rating: 4, personalReview: 'Keep me', createdAt: '2025-05-10T10:00:00.000Z' },
+      // Discontinuous [1, 5]
+      { id: 'disc-1', bookId: 'book-discontinuous', cycleNumber: 1, startedAt: '2024-01-01', finishedAt: '2024-01-10', rating: 4, personalReview: null, createdAt: '2024-01-10T10:00:00.000Z' },
+      { id: 'disc-5', bookId: 'book-discontinuous', cycleNumber: 5, startedAt: '2025-01-01', finishedAt: '2025-01-10', rating: 5, personalReview: 'Great reread', createdAt: '2025-01-10T10:00:00.000Z' },
+      // Existing reviews preserved
+      { id: 'rev-1', bookId: 'book-existing-review', cycleNumber: 1, startedAt: '2025-01-01', finishedAt: '2025-01-15', rating: 4, personalReview: 'Original reflection 1', createdAt: '2025-01-15T10:00:00.000Z' },
+    ]
+
+    const afterRun1 = runSteps4And5(books, runStep0(initialCycles))
+    // Re-running Step 0 + Steps 4 & 5 must be 100% idempotent
+    const afterRun2 = runSteps4And5(books, runStep0(afterRun1))
+    assert.deepEqual(afterRun2, afterRun1)
+
+    // Kingdom of Ash: both original rows preserved + new 2026-12-31 cycle created as #4
+    const koaCycles = afterRun1.filter((c) => c.bookId === 'cmyavckd50001kz08clvn7bwy')
+    assert.equal(koaCycles.length, 3)
+    assert.equal(koaCycles.find((c) => c.id === 'cmyc64vrx0001jn08s22gshj9')?.cycleNumber, 2)
+    assert.equal(koaCycles.find((c) => c.id === 'cmyc64vso0001l50885dpj11r')?.cycleNumber, 3)
+    const koaNew = koaCycles.find((c) => c.id === 'rc_backfill_cmyavckd50001kz08clvn7bwy')!
+    assert.equal(koaNew.cycleNumber, 4)
+    assert.equal(koaNew.startedAt, '2026-12-31')
+    assert.equal(koaNew.finishedAt, '2026-12-31')
+    assert.equal(koaNew.rating, 5)
+    assert.equal(koaNew.personalReview, null)
+
+    // Repeated dateFinished: NO duplicate cycle created
+    assert.equal(afterRun1.filter((c) => c.bookId === 'book-repeated-date').length, 1)
+
+    // Discontinuous [1, 5]: 1 and 5 untouched, new 2026-09-20 cycle added as 6
+    const discCycles = afterRun1.filter((c) => c.bookId === 'book-discontinuous')
+    assert.deepEqual(discCycles.map((c) => c.cycleNumber), [1, 5, 6])
+
+    // Null dateStarted: stays null (never fabricated)
+    const nullStartCycle = afterRun1.find((c) => c.bookId === 'book-null-start')!
+    assert.equal(nullStartCycle.startedAt, null)
+    assert.equal(nullStartCycle.finishedAt, '2025-08-12')
+
+    // Existing review preserved intact alongside new backfilled cycle
+    const revCycles = afterRun1.filter((c) => c.bookId === 'book-existing-review')
+    assert.equal(revCycles.length, 2)
+    assert.equal(revCycles.find((c) => c.id === 'rev-1')?.personalReview, 'Original reflection 1')
   })
 })
