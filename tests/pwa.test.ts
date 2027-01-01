@@ -15,8 +15,8 @@ describe('PWA: Manifest, Icons & Service Worker Privacy', () => {
     assert.equal(m.scope, '/')
     assert.equal(m.display, 'standalone')
     assert.equal(m.orientation, 'portrait')
-    assert.equal(m.background_color, '#fdf8f7')
-    assert.equal(m.theme_color, '#38312b')
+    assert.equal(m.background_color, '#ffffff')
+    assert.equal(m.theme_color, '#111111')
     assert.ok(Array.isArray(m.icons) && m.icons.length >= 3)
   })
 

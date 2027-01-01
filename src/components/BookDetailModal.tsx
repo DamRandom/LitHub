@@ -381,18 +381,18 @@ export default function BookDetailModal({ book, onClose }: Props) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
-          className="bg-[#FBF9F7] md:bg-[#FFFFFF] rounded-2xl sm:rounded-3xl lithub-surface-lg border border-[#EAE4DE] max-w-2xl w-full max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden"
+          className="bg-[#FFFFFF] md:bg-[#FFFFFF] rounded-2xl sm:rounded-3xl lithub-surface-lg border border-[#E5E5E5] max-w-2xl w-full max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {isEditing ? (
             /* FULL BOOK METADATA EDIT VIEW */
             <form onSubmit={handleSaveEdit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#EAE4DE] md:border-neutral-100 bg-[#FFFFFF] shrink-0">
+              <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#E5E5E5] md:border-neutral-100 bg-[#FFFFFF] shrink-0">
                 <div>
-                  <h2 className="font-serif md:font-sans text-[18px] sm:text-lg font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-tight">
+                  <h2 className="font-serif md:font-sans text-[18px] sm:text-lg font-semibold md:font-bold text-[#111111] md:text-neutral-900 leading-tight">
                     Edit Book Details
                   </h2>
-                  <p className="text-xs text-[#81766D] md:text-neutral-500 mt-0.5 truncate max-w-[240px] sm:max-w-md">
+                  <p className="text-xs text-[#525252] md:text-neutral-500 mt-0.5 truncate max-w-[240px] sm:max-w-md">
                     {currentBook.title}
                   </p>
                 </div>
@@ -401,7 +401,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                   onClick={handleCancelEdit}
                   disabled={isSavingEdit}
                   aria-label="Cancel editing"
-                  className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-[#A49A91] hover:text-[#38312B] transition cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-[#737373] hover:text-[#111111] transition cursor-pointer"
                 >
                   <X size={18} />
                 </button>
@@ -419,11 +419,11 @@ export default function BookDetailModal({ book, onClose }: Props) {
 
                 {/* Cover image editor */}
                 <fieldset className="space-y-2.5" disabled={isSavingEdit || isUploadingCover}>
-                  <legend className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] md:text-neutral-500">
+                  <legend className="text-[11px] font-semibold uppercase tracking-wider text-[#525252] md:text-neutral-500">
                     Book cover
                   </legend>
                   <div className="flex items-center gap-4">
-                    <div className="relative w-16 h-24 rounded-none bg-[#F3EFE8] border border-[#EAE4DE] overflow-hidden shrink-0 flex items-center justify-center text-[#A49A91]">
+                    <div className="relative w-16 h-24 rounded-none bg-[#F5F5F5] border border-[#E5E5E5] overflow-hidden shrink-0 flex items-center justify-center text-[#737373]">
                       {pendingCoverPreview || currentBook.coverImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -435,8 +435,8 @@ export default function BookDetailModal({ book, onClose }: Props) {
                         <BookOpen size={20} className="stroke-[1.6]" aria-hidden="true" />
                       )}
                       {isUploadingCover && (
-                        <div className="absolute inset-0 bg-[#38312B]/55 flex items-center justify-center">
-                          <Loader2 size={16} className="animate-spin text-[#FAF8F5]" />
+                        <div className="absolute inset-0 bg-[#111111]/55 flex items-center justify-center">
+                          <Loader2 size={16} className="animate-spin text-[#FAFAFA]" />
                         </div>
                       )}
                     </div>
@@ -445,11 +445,11 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       <div className="flex flex-wrap items-center gap-2">
                         <label
                           htmlFor="edit-book-cover"
-                          className={`min-h-[38px] px-3.5 py-2 rounded-xl border border-[#EAE4DE] bg-[#FFFFFF] hover:bg-[#F3EFE8]/70 text-xs font-medium text-[#38312B] inline-flex items-center gap-1.5 transition-colors ${
+                          className={`min-h-[38px] px-3.5 py-2 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] hover:bg-[#F5F5F5]/70 text-xs font-medium text-[#111111] inline-flex items-center gap-1.5 transition-colors ${
                             isSavingEdit || isUploadingCover ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
                           }`}
                         >
-                          <Upload size={13} className="text-[#81766D]" aria-hidden="true" />
+                          <Upload size={13} className="text-[#525252]" aria-hidden="true" />
                           <span>{currentBook.coverImage || pendingCoverPreview ? 'Change cover' : 'Upload cover'}</span>
                           <input
                             id="edit-book-cover"
@@ -466,13 +466,13 @@ export default function BookDetailModal({ book, onClose }: Props) {
                             type="button"
                             onClick={clearPendingCover}
                             disabled={isSavingEdit || isUploadingCover}
-                            className="min-h-[38px] px-3 py-2 rounded-xl text-xs font-medium text-[#81766D] hover:text-[#38312B] transition-colors cursor-pointer disabled:opacity-50"
+                            className="min-h-[38px] px-3 py-2 rounded-xl text-xs font-medium text-[#525252] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
                           >
                             Revert
                           </button>
                         )}
                       </div>
-                      <p className="text-[11.5px] text-[#81766D] leading-snug">
+                      <p className="text-[11.5px] text-[#525252] leading-snug">
                         {pendingCoverFile
                           ? `Selected: ${pendingCoverFile.name}`
                           : 'JPEG, PNG, WebP or HEIC up to 10 MB.'}
@@ -483,12 +483,12 @@ export default function BookDetailModal({ book, onClose }: Props) {
 
                 {/* Group 1: Basic information */}
                 <fieldset className="space-y-3.5" disabled={isSavingEdit}>
-                  <legend className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] md:text-neutral-500">
+                  <legend className="text-[11px] font-semibold uppercase tracking-wider text-[#525252] md:text-neutral-500">
                     Basic information
                   </legend>
 
                   <div>
-                    <label htmlFor="edit-book-title" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                    <label htmlFor="edit-book-title" className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1">
                       Title *
                     </label>
                     <input
@@ -497,13 +497,13 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       required
                       value={editForm.title}
                       onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 text-sm text-[#111111] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#737373] md:focus:ring-neutral-400"
                       placeholder="Book title"
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="edit-book-author" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                    <label htmlFor="edit-book-author" className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1">
                       Author *
                     </label>
                     <input
@@ -512,13 +512,13 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       required
                       value={editForm.author}
                       onChange={(e) => setEditForm((f) => ({ ...f, author: e.target.value }))}
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 text-sm text-[#111111] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#737373] md:focus:ring-neutral-400"
                       placeholder="Author name"
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="edit-book-description" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                    <label htmlFor="edit-book-description" className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1">
                       Description
                     </label>
                     <textarea
@@ -526,21 +526,21 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       rows={4}
                       value={editForm.description}
                       onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400 resize-y"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 text-sm text-[#111111] md:text-neutral-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#737373] md:focus:ring-neutral-400 resize-y"
                       placeholder="Synopsis or notes about this book..."
                     />
                   </div>
                 </fieldset>
 
                 {/* Group 2: Series & Reading Dates */}
-                <fieldset className="space-y-3.5 pt-4 border-t border-[#EAE4DE] md:border-neutral-100" disabled={isSavingEdit}>
-                  <legend className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] md:text-neutral-500">
+                <fieldset className="space-y-3.5 pt-4 border-t border-[#E5E5E5] md:border-neutral-100" disabled={isSavingEdit}>
+                  <legend className="text-[11px] font-semibold uppercase tracking-wider text-[#525252] md:text-neutral-500">
                     Reading details
                   </legend>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label htmlFor="edit-book-status" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                      <label htmlFor="edit-book-status" className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1">
                         Status
                       </label>
                       <select
@@ -565,7 +565,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                                 : '',
                           }))
                         }}
-                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
+                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 text-sm text-[#111111] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#737373] md:focus:ring-neutral-400"
                       >
                         {EDITABLE_BOOK_STATUS_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -576,14 +576,14 @@ export default function BookDetailModal({ book, onClose }: Props) {
                     </div>
 
                     <div>
-                      <label htmlFor="edit-book-series" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                      <label htmlFor="edit-book-series" className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1">
                         Series
                       </label>
                       <select
                         id="edit-book-series"
                         value={editForm.sagaId}
                         onChange={(e) => setEditForm((f) => ({ ...f, sagaId: e.target.value }))}
-                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
+                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 text-sm text-[#111111] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#737373] md:focus:ring-neutral-400"
                       >
                         <option value="">No series</option>
                         {data.collections.map((c) => (
@@ -597,7 +597,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
 
                   <div className={`grid grid-cols-1 ${editForm.status === 'finished' ? 'sm:grid-cols-2' : ''} gap-3.5`}>
                     <div>
-                      <label htmlFor="edit-book-started" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                      <label htmlFor="edit-book-started" className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1">
                         Started date
                       </label>
                       <input
@@ -609,13 +609,13 @@ export default function BookDetailModal({ book, onClose }: Props) {
                           setEditError(null)
                           setEditForm((f) => ({ ...f, dateStarted: e.target.value }))
                         }}
-                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
+                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 text-sm text-[#111111] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#737373] md:focus:ring-neutral-400"
                       />
                     </div>
 
                     {editForm.status === 'finished' && (
                       <div>
-                        <label htmlFor="edit-book-finished" className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1">
+                        <label htmlFor="edit-book-finished" className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1">
                           Finished date
                         </label>
                         <input
@@ -628,7 +628,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                             setEditError(null)
                             setEditForm((f) => ({ ...f, dateFinished: e.target.value }))
                           }}
-                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400"
+                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 text-sm text-[#111111] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#737373] md:focus:ring-neutral-400"
                         />
                       </div>
                     )}
@@ -636,7 +636,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                     {(editForm.status === 'finished' || editForm.rating > 0) && (
                       <div className="sm:col-span-2">
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="block text-xs font-medium text-[#38312B] md:text-neutral-700">
+                          <span className="block text-xs font-medium text-[#111111] md:text-neutral-700">
                             Rating
                           </span>
                           {editForm.rating > 0 && (
@@ -646,7 +646,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                                 setEditError(null)
                                 setEditForm((f) => ({ ...f, rating: 0 }))
                               }}
-                              className="text-[11px] font-medium text-[#81766D] hover:text-[#38312B] md:text-neutral-500 md:hover:text-neutral-900 transition cursor-pointer"
+                              className="text-[11px] font-medium text-[#525252] hover:text-[#111111] md:text-neutral-500 md:hover:text-neutral-900 transition cursor-pointer"
                             >
                               Clear rating
                             </button>
@@ -668,15 +668,15 @@ export default function BookDetailModal({ book, onClose }: Props) {
                                 aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
                                 className={`p-1.5 rounded-lg transition cursor-pointer ${
                                   isFilled
-                                    ? 'text-amber-500'
-                                    : 'text-[#D6CEC6] md:text-neutral-300 hover:text-[#A49A91] md:hover:text-neutral-500'
+                                    ? 'text-neutral-900'
+                                    : 'text-neutral-300 hover:text-neutral-600'
                                 }`}
                               >
                                 <Star size={20} fill={isFilled ? 'currentColor' : 'none'} className="stroke-[1.75]" />
                               </button>
                             )
                           })}
-                          <span className="ml-2 text-xs text-[#81766D] md:text-neutral-500 tabular-nums">
+                          <span className="ml-2 text-xs text-[#525252] md:text-neutral-500 tabular-nums">
                             {editForm.rating > 0 ? `${editForm.rating} / 5` : 'Not rated'}
                           </span>
                         </div>
@@ -686,19 +686,19 @@ export default function BookDetailModal({ book, onClose }: Props) {
                 </fieldset>
               </div>
 
-              <div className="px-4 sm:px-6 py-3.5 border-t border-[#EAE4DE] md:border-neutral-100 bg-[#FFFFFF] flex items-center justify-end gap-2.5 shrink-0">
+              <div className="px-4 sm:px-6 py-3.5 border-t border-[#E5E5E5] md:border-neutral-100 bg-[#FFFFFF] flex items-center justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleCancelEdit}
                   disabled={isSavingEdit}
-                  className="min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium text-[#81766D] md:text-neutral-600 active:bg-[#F6F2EE] md:hover:bg-neutral-100 transition cursor-pointer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium text-[#525252] md:text-neutral-600 active:bg-[#F5F5F5] md:hover:bg-neutral-100 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingEdit}
-                  className="min-h-[42px] px-5 py-2 rounded-xl bg-[#38312B] md:bg-neutral-900 active:bg-[#2B2520] md:hover:bg-neutral-800 disabled:opacity-50 text-[#FBF9F7] md:text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-[#111111] md:bg-neutral-900 active:bg-[#000000] md:hover:bg-neutral-800 disabled:opacity-50 text-[#FFFFFF] md:text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   {(isSavingEdit || isUploadingCover) && <Loader2 size={15} className="animate-spin" />}
                   <span>
@@ -714,16 +714,16 @@ export default function BookDetailModal({ book, onClose }: Props) {
           ) : (
             <>
               {/* MOBILE EDITORIAL HEADER (< md) */}
-              <div className="md:hidden px-4 pt-3.5 pb-4 border-b border-[#EAE4DE] bg-[#FFFFFF] shrink-0">
+              <div className="md:hidden px-4 pt-3.5 pb-4 border-b border-[#E5E5E5] bg-[#FFFFFF] shrink-0">
                 <div className="flex gap-3.5 items-start">
                   {/* Left: Cover image */}
-                  <div className="w-[92px] flex-shrink-0 aspect-[2/3] rounded-none overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/80 shadow-[0_4px_14px_rgba(56,49,43,0.1)]">
+                  <div className="w-[92px] flex-shrink-0 aspect-[2/3] rounded-none overflow-hidden bg-[#F5F5F5] border border-[#E5E5E5]/80 shadow-[0_4px_14px_rgba(0,0,0,0.1)]">
                     {currentBook.coverImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={currentBook.coverImage} alt={currentBook.title} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center p-2 text-center bg-[#F6F2EE]">
-                        <span className="font-serif text-xs text-[#81766D] line-clamp-3">{currentBook.title}</span>
+                      <div className="w-full h-full flex items-center justify-center p-2 text-center bg-[#F5F5F5]">
+                        <span className="font-serif text-xs text-[#525252] line-clamp-3">{currentBook.title}</span>
                       </div>
                     )}
                   </div>
@@ -736,7 +736,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                         onClick={handleToggleFavorite}
                         aria-label={currentBook.favorite ? 'Remove from favorites' : 'Add to favorites'}
                         className={`min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full transition cursor-pointer ${
-                          currentBook.favorite ? 'text-red-500' : 'text-[#A49A91] active:text-[#38312B]'
+                          currentBook.favorite ? 'text-red-500' : 'text-[#737373] active:text-[#111111]'
                         }`}
                       >
                         <Heart size={17} fill={currentBook.favorite ? 'currentColor' : 'none'} />
@@ -745,41 +745,41 @@ export default function BookDetailModal({ book, onClose }: Props) {
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
-                        className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full text-[#A49A91] active:text-[#38312B] transition cursor-pointer"
+                        className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full text-[#737373] active:text-[#111111] transition cursor-pointer"
                       >
                         <X size={18} />
                       </button>
                     </div>
 
                     <div className="min-w-0">
-                      <h2 className="font-serif text-[21px] font-semibold text-[#38312B] leading-snug tracking-tight">
+                      <h2 className="font-serif text-[21px] font-semibold text-[#111111] leading-snug tracking-tight">
                         {currentBook.title}
                       </h2>
                       {series && (
-                        <p className="text-[14.5px] font-medium text-[#5A5047] mt-0.5 leading-snug">
+                        <p className="text-[14.5px] font-medium text-[#404040] mt-0.5 leading-snug">
                           {series.name}
                         </p>
                       )}
-                      <p className="text-[13px] font-normal text-[#81766D] mt-0.5 leading-snug">
+                      <p className="text-[13px] font-normal text-[#525252] mt-0.5 leading-snug">
                         {currentBook.author}
                       </p>
                     </div>
 
                     {/* Plain text status + compact progress tightly grouped */}
                     <div className="mt-2.5 space-y-1.5">
-                      <p className="text-[12.5px] font-medium text-[#38312B] leading-none">
+                      <p className="text-[12.5px] font-medium text-[#111111] leading-none">
                         {STATUS_LABELS[currentBook.status]}
                       </p>
 
                       {currentBook.status === 'reading' && (
                         <div className="flex items-center gap-2.5">
-                          <div className="flex-1 bg-[#EAE4DE] rounded-full h-1.5 overflow-hidden">
+                          <div className="flex-1 bg-[#E5E5E5] rounded-full h-1.5 overflow-hidden">
                             <div
-                              className="h-full bg-[#38312B] rounded-full transition-all"
+                              className="h-full bg-[#111111] rounded-full transition-all"
                               style={{ width: `${currentBook.progress}%` }}
                             />
                           </div>
-                          <span className="text-[12.5px] font-medium text-[#38312B] tabular-nums flex-shrink-0">
+                          <span className="text-[12.5px] font-medium text-[#111111] tabular-nums flex-shrink-0">
                             {currentBook.progress}%
                           </span>
                         </div>
@@ -794,13 +794,13 @@ export default function BookDetailModal({ book, onClose }: Props) {
                               onClick={() => updateBook(currentBook.id, { rating: star })}
                               aria-label={`Rate ${star} out of 5`}
                               className={`p-0.5 transition cursor-pointer ${
-                                (currentBook.rating || 0) >= star ? 'text-[#38312B]' : 'text-[#DDD5CC]'
+                                (currentBook.rating || 0) >= star ? 'text-[#111111]' : 'text-[#D4D4D4]'
                               }`}
                             >
                               <Star size={14} fill="currentColor" />
                             </button>
                           ))}
-                          <span className="text-[11.5px] text-[#81766D] ml-1">
+                          <span className="text-[11.5px] text-[#525252] ml-1">
                             {currentBook.rating ? `${currentBook.rating}/5` : 'Not rated'}
                           </span>
                         </div>
@@ -813,7 +813,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                 <button
                   type="button"
                   onClick={handleStartOrContinueReading}
-                  className="mt-3.5 w-full min-h-[44px] px-4 py-2.5 bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] rounded-xl text-[13.5px] font-medium transition-colors flex items-center justify-center cursor-pointer"
+                  className="mt-3.5 w-full min-h-[44px] px-4 py-2.5 bg-[#111111] active:bg-[#000000] text-[#FFFFFF] rounded-xl text-[13.5px] font-medium transition-colors flex items-center justify-center cursor-pointer"
                 >
                   {getBookReadActionLabel(currentBook.status)}
                 </button>
@@ -911,7 +911,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                             aria-label={`Rate ${star} out of 5`}
                             className={`transition cursor-pointer ${
                               isFilled
-                                ? 'text-amber-500'
+                                ? 'text-neutral-900'
                                 : 'text-neutral-300 hover:text-neutral-500'
                             }`}
                           >
@@ -940,7 +940,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
               </div>
 
               {/* MOBILE INTERNAL NAVIGATION (< md): Uniform 4-column tabs, subtle dot on Quotes only */}
-              <div className="md:hidden grid grid-cols-4 border-b border-[#EAE4DE] bg-[#FFFFFF] px-2 shrink-0">
+              <div className="md:hidden grid grid-cols-4 border-b border-[#E5E5E5] bg-[#FFFFFF] px-2 shrink-0">
                 {tabs.map((tab) => {
                   const isActive = activeTab === tab.key
                   const showQuoteDot = tab.key === 'quotes' && quotes.length > 0
@@ -951,8 +951,8 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       onClick={() => setActiveTab(tab.key)}
                       className={`relative min-h-[44px] flex items-center justify-center text-[13px] border-b-2 transition-colors -mb-px cursor-pointer ${
                         isActive
-                          ? 'border-[#38312B] text-[#38312B] font-semibold'
-                          : 'border-transparent text-[#81766D] font-normal active:text-[#38312B]'
+                          ? 'border-[#111111] text-[#111111] font-semibold'
+                          : 'border-transparent text-[#525252] font-normal active:text-[#111111]'
                       }`}
                     >
                       <span className="relative inline-flex items-center">
@@ -960,7 +960,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                         {showQuoteDot && (
                           <span
                             aria-label="Has saved quotes"
-                            className="absolute -top-0.5 -right-2.5 w-1.5 h-1.5 rounded-full bg-[#38312B]"
+                            className="absolute -top-0.5 -right-2.5 w-1.5 h-1.5 rounded-full bg-[#111111]"
                           />
                         )}
                       </span>
@@ -1000,33 +1000,33 @@ export default function BookDetailModal({ book, onClose }: Props) {
                   <div className="space-y-4">
                     {currentBook.description && (
                       <div>
-                        <h3 className="text-[11px] md:text-xs font-semibold text-[#81766D] md:text-gray-500 uppercase tracking-wide mb-1.5">
+                        <h3 className="text-[11px] md:text-xs font-semibold text-[#525252] md:text-gray-500 uppercase tracking-wide mb-1.5">
                           Synopsis
                         </h3>
-                        <p className="text-[14px] text-[#38312B]/90 md:text-gray-700 leading-relaxed">
+                        <p className="text-[14px] text-[#111111]/90 md:text-gray-700 leading-relaxed">
                           {currentBook.description}
                         </p>
                       </div>
                     )}
 
                     {/* MOBILE (< md): Editorial Book Details */}
-                    <div className="md:hidden pt-4 border-t border-[#EAE4DE] space-y-3.5">
-                      <h3 className="text-[11px] font-semibold text-[#81766D] uppercase tracking-wider">
+                    <div className="md:hidden pt-4 border-t border-[#E5E5E5] space-y-3.5">
+                      <h3 className="text-[11px] font-semibold text-[#525252] uppercase tracking-wider">
                         Book details
                       </h3>
 
                       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
                         <div className="min-w-0">
-                          <dt className="text-[11.5px] text-[#81766D] leading-tight">Started</dt>
-                          <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
+                          <dt className="text-[11.5px] text-[#525252] leading-tight">Started</dt>
+                          <dd className="text-[13.5px] font-medium text-[#111111] leading-snug tabular-nums mt-0.5">
                             {formatEditorialDate(currentBook.dateStarted)}
                           </dd>
                         </div>
 
                         {currentBook.status === 'finished' && currentBook.dateFinished && (
                           <div className="min-w-0">
-                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Finished</dt>
-                            <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
+                            <dt className="text-[11.5px] text-[#525252] leading-tight">Finished</dt>
+                            <dd className="text-[13.5px] font-medium text-[#111111] leading-snug tabular-nums mt-0.5">
                               {formatEditorialDate(currentBook.dateFinished)}
                             </dd>
                           </div>
@@ -1034,8 +1034,8 @@ export default function BookDetailModal({ book, onClose }: Props) {
 
                         {readingDurationLabel && (
                           <div className="min-w-0 col-span-2">
-                            <dt className="text-[11.5px] text-[#81766D] leading-tight">Reading duration</dt>
-                            <dd className="text-[13.5px] font-medium text-[#38312B] leading-snug tabular-nums mt-0.5">
+                            <dt className="text-[11.5px] text-[#525252] leading-tight">Reading duration</dt>
+                            <dd className="text-[13.5px] font-medium text-[#111111] leading-snug tabular-nums mt-0.5">
                               {readingDurationLabel}
                             </dd>
                           </div>
@@ -1072,13 +1072,13 @@ export default function BookDetailModal({ book, onClose }: Props) {
                     </div>
 
                     {(readingHistorySummary.totalCount > 0 || currentBook.status === 'finished') && (
-                      <div className="pt-4 border-t border-[#EAE4DE] md:border-neutral-100 space-y-3">
+                      <div className="pt-4 border-t border-[#E5E5E5] md:border-neutral-100 space-y-3">
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-[11px] font-semibold text-[#81766D] uppercase tracking-wider">
+                          <h3 className="text-[11px] font-semibold text-[#525252] uppercase tracking-wider">
                             Reading History
                           </h3>
                           {readingHistorySummary.totalCount > 0 && (
-                            <span className="text-[11px] text-[#A49A91] tabular-nums">
+                            <span className="text-[11px] text-[#737373] tabular-nums">
                               {readingHistorySummary.totalCount}{' '}
                               {readingHistorySummary.totalCount === 1 ? 'read' : 'reads'}
                             </span>
@@ -1095,22 +1095,22 @@ export default function BookDetailModal({ book, onClose }: Props) {
                               return (
                                 <article
                                   key={cycle.id || `cycle-${cycle.cycleNumber}`}
-                                  className="rounded-xl bg-[#FAF8F5] md:bg-neutral-50/70 border border-[#EAE4DE] md:border-neutral-200/80 px-3.5 py-3 space-y-1.5"
+                                  className="rounded-xl bg-[#FAFAFA] md:bg-neutral-50/70 border border-[#E5E5E5] md:border-neutral-200/80 px-3.5 py-3 space-y-1.5"
                                 >
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <span className="font-serif md:font-sans text-[14px] md:text-xs font-semibold text-[#38312B] md:text-neutral-900">
+                                      <span className="font-serif md:font-sans text-[14px] md:text-xs font-semibold text-[#111111] md:text-neutral-900">
                                         {formatCycleOrdinal(cycle.cycleNumber)}
                                       </span>
                                       {!cycle.finishedAt && (
-                                        <span className="text-[10.5px] font-medium text-[#81766D] bg-[#FFFFFF] border border-[#EAE4DE] px-1.5 py-0.5 rounded-full">
+                                        <span className="text-[10.5px] font-medium text-[#525252] bg-[#FFFFFF] border border-[#E5E5E5] px-1.5 py-0.5 rounded-full">
                                           In progress
                                         </span>
                                       )}
                                     </div>
                                     {hasCycleRating && (
                                       <div
-                                        className="flex items-center gap-0.5 text-amber-500 shrink-0"
+                                        className="flex items-center gap-0.5 text-neutral-900 shrink-0"
                                         aria-label={`Rated ${cycle.rating} out of 5`}
                                       >
                                         {[1, 2, 3, 4, 5].map((star) => (
@@ -1118,14 +1118,14 @@ export default function BookDetailModal({ book, onClose }: Props) {
                                             key={star}
                                             size={12}
                                             fill={(cycle.rating || 0) >= star ? 'currentColor' : 'none'}
-                                            className={(cycle.rating || 0) >= star ? 'text-amber-500' : 'text-[#DFD8D0]'}
+                                            className={(cycle.rating || 0) >= star ? 'text-neutral-900' : 'text-neutral-300'}
                                           />
                                         ))}
                                       </div>
                                     )}
                                   </div>
 
-                                  <p className="text-[11.5px] text-[#81766D] md:text-neutral-500 tabular-nums">
+                                  <p className="text-[11.5px] text-[#525252] md:text-neutral-500 tabular-nums">
                                     {cycle.startedAt ? formatEditorialDate(cycle.startedAt) : '—'}
                                     {' — '}
                                     {cycle.finishedAt ? formatEditorialDate(cycle.finishedAt) : 'In progress'}
@@ -1133,7 +1133,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                                   </p>
 
                                   {cycle.personalReview && cycle.personalReview.trim() !== '' && (
-                                    <p className="text-xs text-[#38312B]/85 md:text-neutral-700 leading-relaxed line-clamp-2 pt-0.5">
+                                    <p className="text-xs text-[#111111]/85 md:text-neutral-700 leading-relaxed line-clamp-2 pt-0.5">
                                       {cycle.personalReview}
                                     </p>
                                   )}
@@ -1148,7 +1148,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                             <button
                               type="button"
                               onClick={() => setShowFullHistoryModal(true)}
-                              className="text-xs font-medium text-[#38312B] md:text-neutral-800 hover:underline decoration-[#C4BBB2] cursor-pointer"
+                              className="text-xs font-medium text-[#111111] md:text-neutral-800 hover:underline decoration-[#D4D4D4] cursor-pointer"
                             >
                               View all reading history
                             </button>
@@ -1161,7 +1161,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                               type="button"
                               disabled={isStartingReread}
                               onClick={() => handleStartReread(false)}
-                              className="min-h-[36px] px-3.5 py-1.5 rounded-xl border border-[#EAE4DE] md:border-neutral-200 bg-[#FFFFFF] hover:bg-[#FAF8F5] md:hover:bg-neutral-50 text-xs font-medium text-[#38312B] md:text-neutral-800 disabled:opacity-50 transition cursor-pointer"
+                              className="min-h-[36px] px-3.5 py-1.5 rounded-xl border border-[#E5E5E5] md:border-neutral-200 bg-[#FFFFFF] hover:bg-[#FAFAFA] md:hover:bg-neutral-50 text-xs font-medium text-[#111111] md:text-neutral-800 disabled:opacity-50 transition cursor-pointer"
                             >
                               {isStartingReread ? 'Starting...' : 'Read again'}
                             </button>
@@ -1171,13 +1171,13 @@ export default function BookDetailModal({ book, onClose }: Props) {
                     )}
 
                     {/* MOBILE (< md): Discreet descriptive digital-book info block without redundant Open reader button */}
-                    <div className="md:hidden pt-3 border-t border-[#EAE4DE]">
-                      <p className="text-[13px] font-medium text-[#38312B]">
+                    <div className="md:hidden pt-3 border-t border-[#E5E5E5]">
+                      <p className="text-[13px] font-medium text-[#111111]">
                         {currentBook.fileUrl || currentBook.filePath
                           ? `Digital book (${currentBook.format?.toUpperCase() || 'EBOOK'})`
                           : 'No file attached'}
                       </p>
-                      <p className="text-[12.5px] text-[#81766D] mt-0.5 leading-relaxed">
+                      <p className="text-[12.5px] text-[#525252] mt-0.5 leading-relaxed">
                         {currentBook.fileUrl || currentBook.filePath
                           ? 'Available for full-screen reading with automatic progress sync.'
                           : 'Use Continue to open the reader and attach an .epub or .pdf file.'}
@@ -1210,15 +1210,15 @@ export default function BookDetailModal({ book, onClose }: Props) {
                     </div>
 
                     {/* Bottom Actions: Edit + Delete book */}
-                    <div className="pt-4 border-t border-[#EAE4DE] md:border-gray-100 flex items-center justify-between gap-3">
+                    <div className="pt-4 border-t border-[#E5E5E5] md:border-gray-100 flex items-center justify-between gap-3">
                       {!confirmDelete ? (
                         <>
                           <button
                             type="button"
                             onClick={handleStartEdit}
-                            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 rounded-xl text-[13.5px] font-medium text-[#38312B] md:text-neutral-800 active:bg-[#F6F2EE] md:hover:bg-neutral-100 transition cursor-pointer"
+                            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 rounded-xl text-[13.5px] font-medium text-[#111111] md:text-neutral-800 active:bg-[#F5F5F5] md:hover:bg-neutral-100 transition cursor-pointer"
                           >
-                            <Pencil size={14} className="text-[#81766D] md:text-neutral-500" />
+                            <Pencil size={14} className="text-[#525252] md:text-neutral-500" />
                             <span>Edit</span>
                           </button>
 
@@ -1244,7 +1244,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
                           <button
                             type="button"
                             onClick={() => setConfirmDelete(false)}
-                            className="min-h-[36px] px-2 text-xs text-[#81766D] md:text-gray-500 hover:text-gray-700 cursor-pointer"
+                            className="min-h-[36px] px-2 text-xs text-[#525252] md:text-gray-500 hover:text-gray-700 cursor-pointer"
                           >
                             Cancel
                           </button>

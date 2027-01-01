@@ -203,19 +203,19 @@ export default function AddNoteModal({
       aria-labelledby="add-note-modal-title"
     >
       <div
-        className="w-full max-w-md max-h-[90dvh] rounded-2xl bg-[#FFFFFF] border border-[#EAE4DE] lithub-surface-lg flex flex-col overflow-hidden"
+        className="w-full max-w-md max-h-[90dvh] rounded-2xl bg-[#FFFFFF] border border-[#E5E5E5] lithub-surface-lg flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#EAE4DE] shrink-0">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#E5E5E5] shrink-0">
           <div className="min-w-0">
             <h3
               id="add-note-modal-title"
-              className="font-serif text-xl font-semibold text-[#38312B] leading-tight"
+              className="font-serif text-xl font-semibold text-[#111111] leading-tight"
             >
               {isQuoteMode ? 'Add quote' : 'Add note'}
             </h3>
             {fixedBook && (
-              <p className="text-xs text-[#81766D] mt-1 truncate">
+              <p className="text-xs text-[#525252] mt-1 truncate">
                 {fixedBook.title} — {fixedBook.author}
               </p>
             )}
@@ -225,7 +225,7 @@ export default function AddNoteModal({
             onClick={onClose}
             disabled={isSaving}
             aria-label="Close"
-            className="p-1.5 rounded-full text-[#81766D] hover:text-[#38312B] hover:bg-[#F6F2EE] disabled:opacity-50 transition cursor-pointer shrink-0"
+            className="p-1.5 rounded-full text-[#525252] hover:text-[#111111] hover:bg-[#F5F5F5] disabled:opacity-50 transition cursor-pointer shrink-0"
           >
             <X size={16} />
           </button>
@@ -247,7 +247,7 @@ export default function AddNoteModal({
               <div className="space-y-2">
                 <label
                   htmlFor="manual-entry-book"
-                  className="block text-xs font-medium text-[#38312B]"
+                  className="block text-xs font-medium text-[#111111]"
                 >
                   Book
                 </label>
@@ -255,14 +255,14 @@ export default function AddNoteModal({
                   <div className="relative group">
                     <Search
                       size={14}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A49A91] group-focus-within:text-[#38312B] transition-colors pointer-events-none"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-[#737373] group-focus-within:text-[#111111] transition-colors pointer-events-none"
                     />
                     <input
                       type="text"
                       value={bookSearch}
                       onChange={(e) => setBookSearch(e.target.value)}
                       placeholder="Search books by title or author..."
-                      className="w-full min-h-[40px] pl-8.5 pr-3 py-1.5 border-0 border-b border-[#DDD5CC] focus:border-[#38312B] rounded-t-lg rounded-b-none bg-[#F7F4EF]/80 focus:bg-[#F5F1EB] shadow-[inset_0_2px_4px_rgba(56,49,43,0.045)] focus:shadow-[inset_0_2px_5px_rgba(56,49,43,0.075)] text-xs text-[#38312B] placeholder:text-[#A49A91] focus:outline-none transition-all"
+                      className="w-full min-h-[40px] pl-8.5 pr-3 py-1.5 border-0 border-b border-[#D4D4D4] focus:border-[#111111] rounded-t-lg rounded-b-none bg-[#FAFAFA]/80 focus:bg-[#F5F5F5] shadow-[inset_0_2px_4px_rgba(0,0,0,0.045)] focus:shadow-[inset_0_2px_5px_rgba(0,0,0,0.075)] text-xs text-[#111111] placeholder:text-[#737373] focus:outline-none transition-all"
                     />
                   </div>
                 )}
@@ -275,7 +275,7 @@ export default function AddNoteModal({
                     setError(null)
                     setSelectedBookId(e.target.value)
                   }}
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAFAFA] border border-[#E5E5E5] text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#737373]"
                 >
                   {filteredBooks.length === 0 ? (
                     <option value="">No matching books</option>
@@ -294,7 +294,7 @@ export default function AddNoteModal({
             <div>
               <label
                 htmlFor="manual-entry-text"
-                className="block text-xs font-medium text-[#38312B] mb-1.5"
+                className="block text-xs font-medium text-[#111111] mb-1.5"
               >
                 {isQuoteMode ? 'Quote' : 'Note'}
               </label>
@@ -310,7 +310,7 @@ export default function AddNoteModal({
                   setText(e.target.value)
                 }}
                 placeholder={isQuoteMode ? 'Write the quote excerpt...' : 'Write your note...'}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-sm text-[#38312B] placeholder:text-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-none leading-relaxed"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFAFA] border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#737373] focus:outline-none focus:ring-2 focus:ring-[#737373] resize-none leading-relaxed"
               />
             </div>
 
@@ -319,9 +319,9 @@ export default function AddNoteModal({
               <div>
                 <label
                   htmlFor="manual-entry-reflection"
-                  className="block text-xs font-medium text-[#38312B] mb-1.5"
+                  className="block text-xs font-medium text-[#111111] mb-1.5"
                 >
-                  Personal reflection <span className="text-[#A49A91] font-normal">(optional)</span>
+                  Personal reflection <span className="text-[#737373] font-normal">(optional)</span>
                 </label>
                 <textarea
                   id="manual-entry-reflection"
@@ -331,15 +331,15 @@ export default function AddNoteModal({
                   disabled={isSaving}
                   onChange={(e) => setReflection(e.target.value)}
                   placeholder="Add your own interpretation or reflection..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-sm text-[#38312B] placeholder:text-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-none leading-relaxed"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFAFA] border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#737373] focus:outline-none focus:ring-2 focus:ring-[#737373] resize-none leading-relaxed"
                 />
               </div>
             )}
 
             {/* 3. PHOTO (optional) */}
             <div>
-              <span className="block text-xs font-medium text-[#38312B] mb-1.5">
-                Photo <span className="text-[#A49A91] font-normal">(optional)</span>
+              <span className="block text-xs font-medium text-[#111111] mb-1.5">
+                Photo <span className="text-[#737373] font-normal">(optional)</span>
               </span>
               <input
                 ref={fileInputRef}
@@ -349,7 +349,7 @@ export default function AddNoteModal({
                 className="hidden"
               />
               {previewUrl ? (
-                <div className="relative rounded-xl overflow-hidden border border-[#EAE4DE] bg-[#FAF8F5]">
+                <div className="relative rounded-xl overflow-hidden border border-[#E5E5E5] bg-[#FAFAFA]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={previewUrl}
@@ -371,7 +371,7 @@ export default function AddNoteModal({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isSaving}
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-dashed border-[#D8CFC6] bg-[#FAF8F5]/70 hover:bg-[#F3EFE8] text-xs font-medium text-[#81766D] hover:text-[#38312B] inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-dashed border-[#D4D4D4] bg-[#FAFAFA]/70 hover:bg-[#F5F5F5] text-xs font-medium text-[#525252] hover:text-[#111111] inline-flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <ImagePlus size={15} />
                   <span>Add photo</span>
@@ -383,7 +383,7 @@ export default function AddNoteModal({
             <div>
               <label
                 htmlFor="manual-entry-date"
-                className="block text-xs font-medium text-[#38312B] mb-1.5"
+                className="block text-xs font-medium text-[#111111] mb-1.5"
               >
                 Date
               </label>
@@ -397,7 +397,7 @@ export default function AddNoteModal({
                   setError(null)
                   setDateKey(e.target.value)
                 }}
-                className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+                className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#FAFAFA] border border-[#E5E5E5] text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#737373]"
               />
             </div>
 
@@ -407,9 +407,9 @@ export default function AddNoteModal({
                 <div>
                   <label
                     htmlFor="manual-note-page"
-                    className="block text-xs font-medium text-[#38312B] mb-1.5"
+                    className="block text-xs font-medium text-[#111111] mb-1.5"
                   >
-                    Page <span className="text-[#A49A91] font-normal">(optional)</span>
+                    Page <span className="text-[#737373] font-normal">(optional)</span>
                   </label>
                   <input
                     id="manual-note-page"
@@ -423,16 +423,16 @@ export default function AddNoteModal({
                       setPage(e.target.value)
                     }}
                     placeholder="e.g. 142"
-                    className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-sm text-[#38312B] placeholder:text-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+                    className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#FAFAFA] border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#737373] focus:outline-none focus:ring-2 focus:ring-[#737373]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="manual-note-chapter"
-                    className="block text-xs font-medium text-[#38312B] mb-1.5"
+                    className="block text-xs font-medium text-[#111111] mb-1.5"
                   >
-                    Chapter <span className="text-[#A49A91] font-normal">(optional)</span>
+                    Chapter <span className="text-[#737373] font-normal">(optional)</span>
                   </label>
                   <input
                     id="manual-note-chapter"
@@ -442,26 +442,26 @@ export default function AddNoteModal({
                     disabled={isSaving}
                     onChange={(e) => setChapter(e.target.value)}
                     placeholder="e.g. Chapter 4"
-                    className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-sm text-[#38312B] placeholder:text-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+                    className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#FAFAFA] border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#737373] focus:outline-none focus:ring-2 focus:ring-[#737373]"
                   />
                 </div>
               </div>
             )}
           </div>
 
-          <div className="px-5 py-3.5 border-t border-[#EAE4DE] bg-[#FFFFFF] flex items-center justify-end gap-2.5 shrink-0">
+          <div className="px-5 py-3.5 border-t border-[#E5E5E5] bg-[#FFFFFF] flex items-center justify-end gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium text-[#81766D] hover:text-[#38312B] hover:bg-[#F6F2EE] disabled:opacity-50 transition cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium text-[#525252] hover:text-[#111111] hover:bg-[#F5F5F5] disabled:opacity-50 transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving || !text.trim() || (!fixedBookId && !selectedBookId)}
-              className="min-h-[40px] px-5 py-2 rounded-xl bg-[#38312B] hover:bg-[#2B2520] disabled:opacity-45 text-[#FBF9F7] text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
+              className="min-h-[40px] px-5 py-2 rounded-xl bg-[#111111] hover:bg-[#000000] disabled:opacity-45 text-[#FFFFFF] text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
             >
               {isSaving && <Loader2 size={14} className="animate-spin" />}
               <span>{isSaving ? 'Saving...' : isQuoteMode ? 'Save quote' : 'Save note'}</span>

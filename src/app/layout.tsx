@@ -13,7 +13,7 @@ const outfit = Outfit({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#38312B",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -50,7 +50,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${outfit.variable} antialiased bg-ambient-canvas min-h-screen selection:bg-amber-200 selection:text-amber-950 pwa-safe-area`}>
+      <body className={`${outfit.variable} antialiased bg-ambient-canvas min-h-screen selection:bg-neutral-900 selection:text-white pwa-safe-area`}>
         <AuthProvider>
           <AppProvider>
             {children}

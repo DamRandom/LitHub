@@ -45,8 +45,8 @@ export default function StatusBookListPage({
   ) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3">
-        <div className="w-8 h-8 border-[3px] border-[#38312B] md:border-neutral-900 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs text-[#81766D] md:text-neutral-500 font-medium tracking-wide">
+        <div className="w-8 h-8 border-[3px] border-[#111111] md:border-neutral-900 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-[#525252] md:text-neutral-500 font-medium tracking-wide">
           {loadingLabel}
         </p>
       </div>
@@ -69,18 +69,18 @@ export default function StatusBookListPage({
           <header className="space-y-3">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 min-h-[40px] -ml-1.5 px-1.5 text-[13.5px] font-medium text-[#81766D] hover:text-[#38312B] md:text-neutral-500 md:hover:text-neutral-900 transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[40px] -ml-1.5 px-1.5 text-[13.5px] font-medium text-[#525252] hover:text-[#111111] md:text-neutral-500 md:hover:text-neutral-900 transition-colors"
             >
               <ArrowLeft size={16} className="stroke-[1.9]" />
               <span>Library</span>
             </Link>
 
             <div>
-              <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
+              <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#111111] md:text-neutral-900 leading-[1.15] tracking-tight">
                 {title}
               </h1>
               {viewState !== 'loading' && (
-                <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 tabular-nums">
+                <p className="text-[#525252] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 tabular-nums">
                   {matchingBooks.length} {matchingBooks.length === 1 ? 'book' : 'books'}
                 </p>
               )}
@@ -89,35 +89,35 @@ export default function StatusBookListPage({
 
           {viewState === 'loading' ? (
             <div className="py-14 flex flex-col items-center justify-center gap-2.5">
-              <div className="w-6 h-6 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
-              <p className="text-xs text-[#81766D] md:text-neutral-500">{loadingLabel}</p>
+              <div className="w-6 h-6 border-2 border-[#111111] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
+              <p className="text-xs text-[#525252] md:text-neutral-500">{loadingLabel}</p>
             </div>
           ) : viewState === 'error' ? (
-            <div className="text-center py-12 px-4 border-t border-[#EAE4DE] md:border-neutral-200">
-              <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
-              <p className="text-sm font-medium text-[#38312B] md:text-neutral-900">
+            <div className="text-center py-12 px-4 border-t border-[#E5E5E5] md:border-neutral-200">
+              <AlertCircle size={22} className="text-[#111111] mx-auto mb-2 stroke-[1.7]" />
+              <p className="text-sm font-medium text-[#111111] md:text-neutral-900">
                 {loadError || 'Could not load books.'}
               </p>
               <button
                 type="button"
                 onClick={() => refresh()}
-                className="mt-4 min-h-[40px] px-4 py-2 rounded-xl bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white text-xs font-medium cursor-pointer"
+                className="mt-4 min-h-[40px] px-4 py-2 rounded-xl bg-[#111111] md:bg-neutral-900 text-[#FFFFFF] md:text-white text-xs font-medium cursor-pointer"
               >
                 Try again
               </button>
             </div>
           ) : viewState === 'empty' ? (
-            <div className="text-center py-12 px-4 border-t border-[#EAE4DE] md:border-neutral-200">
-              <BookOpen size={24} className="text-[#A49A91] mx-auto mb-2.5 stroke-[1.6]" />
-              <h2 className="font-serif md:font-sans text-[17px] font-semibold text-[#38312B] md:text-neutral-900">
+            <div className="text-center py-12 px-4 border-t border-[#E5E5E5] md:border-neutral-200">
+              <BookOpen size={24} className="text-[#737373] mx-auto mb-2.5 stroke-[1.6]" />
+              <h2 className="font-serif md:font-sans text-[17px] font-semibold text-[#111111] md:text-neutral-900">
                 {emptyTitle}
               </h2>
-              <p className="text-[13.5px] text-[#81766D] md:text-neutral-500 max-w-xs mx-auto mt-1 leading-relaxed">
+              <p className="text-[13.5px] text-[#525252] md:text-neutral-500 max-w-xs mx-auto mt-1 leading-relaxed">
                 {emptyDescription}
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#EAE4DE] md:divide-neutral-200/80">
+            <div className="divide-y divide-[#E5E5E5] md:divide-neutral-200/80">
               {matchingBooks.map((book) => {
                 const statusLabel =
                   book.status !== 'finished' && book.progress > 0
@@ -131,7 +131,7 @@ export default function StatusBookListPage({
                     onClick={() => setSelectedBook(book)}
                     className="w-full py-4 flex items-center gap-4 text-left cursor-pointer active:opacity-80 transition-opacity group"
                   >
-                    <div className="w-12 h-[72px] rounded-none bg-[#F6F2EE] md:bg-neutral-100 overflow-hidden flex-shrink-0 relative shadow-[0_2px_8px_rgba(56,49,43,0.1)]">
+                    <div className="w-12 h-[72px] rounded-none bg-[#F5F5F5] md:bg-neutral-100 overflow-hidden flex-shrink-0 relative shadow-[0_2px_8px_rgba(0,0,0,0.1)]">
                       {book.coverImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -140,20 +140,20 @@ export default function StatusBookListPage({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
+                        <div className="w-full h-full flex items-center justify-center text-[#737373]">
                           <BookOpen size={16} />
                         </div>
                       )}
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <h2 className="font-serif md:font-sans text-[17px] md:text-[15.5px] font-semibold text-[#38312B] md:text-neutral-900 leading-snug truncate group-hover:underline decoration-[#C4BBB2]">
+                      <h2 className="font-serif md:font-sans text-[17px] md:text-[15.5px] font-semibold text-[#111111] md:text-neutral-900 leading-snug truncate group-hover:underline decoration-[#D4D4D4]">
                         {book.title}
                       </h2>
-                      <p className="text-[13.5px] text-[#81766D] md:text-neutral-500 truncate mt-0.5">
+                      <p className="text-[13.5px] text-[#525252] md:text-neutral-500 truncate mt-0.5">
                         {book.author}
                       </p>
-                      <p className="text-[12px] text-[#A49A91] md:text-neutral-400 mt-1 tabular-nums">
+                      <p className="text-[12px] text-[#737373] md:text-neutral-400 mt-1 tabular-nums">
                         {statusLabel}
                       </p>
                     </div>

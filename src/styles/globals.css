@@ -1,18 +1,67 @@
 @import "tailwindcss";
 
-/* Base color variables & design tokens */
+/* ==========================================================================
+   LITHUB — VISUAL IDENTITY SYSTEM (PHASE 0: STRICT MONOCHROME TOKENS)
+   Pure white, neutral grays, black, and neutral alpha transparencies only.
+   ========================================================================== */
 :root {
+  /* Legacy base aliases (kept for compatibility across un-migrated phases) */
   --background: #ffffff;
-  --foreground: #14171a;
+  --foreground: #111111;
   --card-bg: #ffffff;
   --card-border: rgba(0, 0, 0, 0.07);
   --card-ring: rgba(0, 0, 0, 0.03);
 
-  /* Global elevation tokens — subtle, warm espresso-tinted diffused shadows */
-  --shadow-elevation-sm: 0 2px 8px -2px rgba(56, 49, 43, 0.06), 0 1px 2px rgba(56, 49, 43, 0.03);
-  --shadow-elevation-md: 0 6px 20px -6px rgba(56, 49, 43, 0.09), 0 2px 6px -2px rgba(56, 49, 43, 0.04);
-  --shadow-elevation-md-hover: 0 10px 26px -6px rgba(56, 49, 43, 0.13), 0 3px 8px -2px rgba(56, 49, 43, 0.05);
-  --shadow-elevation-lg: 0 18px 42px -12px rgba(56, 49, 43, 0.18), 0 4px 12px -4px rgba(56, 49, 43, 0.06);
+  /* 01. Strict Monochrome Palette */
+  --lh-bg: #ffffff;
+  --lh-surface-flat: #ffffff;
+  --lh-surface-inset: #fafafa;
+  --lh-surface-inset-deep: #f5f5f5;
+  --lh-surface-elevated: #ffffff;
+  --lh-surface-active: #111111;
+
+  /* Ink Hierarchy */
+  --lh-ink-primary: #111111;
+  --lh-ink-secondary: #525252;
+  --lh-ink-tertiary: #737373;
+  --lh-ink-muted: #a3a3a3;
+  --lh-ink-on-dark: #ffffff;
+
+  /* Dividers & Hairlines (Neutral Alpha Only) */
+  --lh-divider-subtle: rgba(0, 0, 0, 0.06);
+  --lh-divider: rgba(0, 0, 0, 0.10);
+  --lh-divider-strong: rgba(0, 0, 0, 0.22);
+
+  /* 02. Material & Depth — Pure Neutral Shadows (0% chroma) */
+  --lh-shadow-inset-sm:
+    inset 0 1px 3px rgba(0, 0, 0, 0.045),
+    inset 0 1px 1px rgba(0, 0, 0, 0.025);
+  --lh-shadow-inset-md:
+    inset 0 2px 6px rgba(0, 0, 0, 0.055),
+    inset 0 1px 2px rgba(0, 0, 0, 0.03);
+
+  --lh-shadow-elevated-sm:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 8px -2px rgba(0, 0, 0, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.04);
+  --lh-shadow-elevated-md:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 24px -8px rgba(0, 0, 0, 0.10),
+    0 2px 6px -2px rgba(0, 0, 0, 0.04);
+  --lh-shadow-elevated-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 12px 28px -8px rgba(0, 0, 0, 0.13),
+    0 3px 8px -2px rgba(0, 0, 0, 0.05);
+  --lh-shadow-elevated-lg:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 18px 42px -12px rgba(0, 0, 0, 0.16),
+    0 4px 12px -4px rgba(0, 0, 0, 0.06);
+
+  /* Global elevation tokens mapped to neutral monochrome shadows */
+  --shadow-elevation-sm: var(--lh-shadow-elevated-sm);
+  --shadow-elevation-md: var(--lh-shadow-elevated-md);
+  --shadow-elevation-md-hover: var(--lh-shadow-elevated-hover);
+  --shadow-elevation-lg: var(--lh-shadow-elevated-lg);
 }
 
 /* Theme setup */
@@ -22,7 +71,6 @@
   --font-sans: var(--font-outfit), sans-serif;
   --font-mono: var(--font-geist-mono);
 }
-
 
 /* Prevent horizontal overflow without creating a nested scroll container on body */
 html,
@@ -36,8 +84,8 @@ body {
 }
 
 body {
-  background-color: #ffffff;
-  color: var(--foreground);
+  background-color: var(--lh-bg);
+  color: var(--lh-ink-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -49,17 +97,94 @@ body {
   overflow-y: visible;
 }
 
-/* Clean white canvas with barely-there ambient color hints */
+/* Pure white monochrome editorial canvas (zero chromatic gradients) */
 .bg-ambient-canvas {
-  background-color: #ffffff;
-  background-image: 
-    radial-gradient(ellipse at 12% 8%, rgba(245, 158, 11, 0.04) 0%, transparent 38%),
-    radial-gradient(ellipse at 88% 20%, rgba(99, 102, 241, 0.03) 0%, transparent 40%),
-    radial-gradient(ellipse at 50% 90%, rgba(16, 185, 129, 0.025) 0%, transparent 45%);
-  background-size: 100% 100%;
+  background-color: var(--lh-bg);
+  background-image: none;
 }
 
-/* Global card elevation tiers */
+/* ==========================================================================
+   04. REUSABLE MATERIAL & EDITORIAL PATTERNS
+   ========================================================================== */
+
+/* Pattern 1: Inset Surface (recessed plane, no top/side borders) */
+.lh-inset {
+  background-color: var(--lh-surface-inset);
+  box-shadow: var(--lh-shadow-inset-md);
+  border: 0;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.lh-inset-deep {
+  background-color: var(--lh-surface-inset-deep);
+  box-shadow: var(--lh-shadow-inset-sm);
+  border: 0;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.lh-inset-divider {
+  border-bottom: 1px solid var(--lh-divider);
+}
+
+/* Pattern 2: Elevated Surface (pure white lifted plane, diffused neutral shadow) */
+.lh-elevated-sm {
+  background-color: var(--lh-surface-elevated);
+  box-shadow: var(--lh-shadow-elevated-sm);
+  border: 0;
+  transition: box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s ease, background-color 0.2s ease;
+}
+
+.lh-elevated {
+  background-color: var(--lh-surface-elevated);
+  box-shadow: var(--lh-shadow-elevated-md);
+  border: 0;
+  transition: box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s ease, background-color 0.2s ease;
+}
+
+.lh-elevated-interactive:hover {
+  box-shadow: var(--lh-shadow-elevated-hover);
+}
+
+.lh-elevated-lg {
+  background-color: var(--lh-surface-elevated);
+  box-shadow: var(--lh-shadow-elevated-lg);
+  border: 0;
+}
+
+/* Pattern 3: Flat Editorial Surface (pure white, zero container chrome) */
+.lh-flat {
+  background-color: var(--lh-surface-flat);
+  border: 0;
+  box-shadow: none;
+}
+
+/* Pattern 4: Editorial Dividers */
+.lh-divider-subtle {
+  border-color: var(--lh-divider-subtle);
+}
+
+.lh-divider {
+  border-color: var(--lh-divider);
+}
+
+/* Pattern 8: Metric & Micro-Label Typography Helpers */
+.lh-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lh-ink-tertiary);
+  line-height: 1;
+}
+
+.lh-metric-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--lh-ink-primary);
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+/* Legacy global card elevation tiers (now strictly neutral monochrome) */
 .lithub-surface-sm {
   box-shadow: var(--shadow-elevation-sm);
   transition: box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
@@ -82,24 +207,23 @@ body {
   box-shadow: var(--shadow-elevation-lg);
 }
 
-/* Clean white cards with crisp borders and unified elevation */
 .lithub-card {
-  background: #ffffff;
-  border: 1px solid #EAE4DE;
+  background: var(--lh-surface-elevated);
+  border: 1px solid var(--lh-divider-subtle);
   box-shadow: var(--shadow-elevation-md);
   transition: box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .lithub-card:hover {
   box-shadow: var(--shadow-elevation-md-hover);
-  border-color: #DDD5CC;
+  border-color: var(--lh-divider);
 }
 
-/* Realistic tactile book cover presentation */
+/* Pattern 6: Book Object — strictly straight corners (border-radius: 0) */
 .book-spine-effect {
   position: relative;
   border-radius: 0;
-  box-shadow: 
+  box-shadow:
     inset 4px 0 8px -1px rgba(0, 0, 0, 0.28),
     inset -1px 0 3px rgba(255, 255, 255, 0.2),
     0 8px 20px -4px rgba(0, 0, 0, 0.16),
@@ -109,7 +233,7 @@ body {
 
 .book-spine-effect:hover {
   transform: translateY(-4px) scale(1.02);
-  box-shadow: 
+  box-shadow:
     inset 4px 0 8px -1px rgba(0, 0, 0, 0.32),
     inset -1px 0 3px rgba(255, 255, 255, 0.25),
     0 18px 32px -8px rgba(0, 0, 0, 0.22),
@@ -124,7 +248,7 @@ body {
   left: 0;
   bottom: 0;
   width: 12px;
-  background: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(255,255,255,0.12) 40%, rgba(0,0,0,0.08) 80%, transparent 100%);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0%, rgba(255, 255, 255, 0.12) 40%, rgba(0, 0, 0, 0.08) 80%, transparent 100%);
   pointer-events: none;
   z-index: 5;
   border-radius: 0;
@@ -143,12 +267,12 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.35);
+  background: rgba(0, 0, 0, 0.18);
   border-radius: 9999px;
   transition: background 0.2s ease;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(107, 114, 128, 0.6);
+  background: rgba(0, 0, 0, 0.36);
 }
 
 /* Animations */
@@ -179,7 +303,7 @@ body {
 }
 
 .animate-shimmer {
-  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.4) 50%, rgba(255, 255, 255, 0) 100%);
   background-size: 200% 100%;
   animation: shimmer 2.5s infinite;
 }
@@ -216,29 +340,29 @@ body {
   }
 }
 
-/* Mobile-only warm editorial brand identity (< 768px) — desktop (>= 768px) remains untouched */
+/* Mobile monochrome parity (< 768px) — pure white canvas, neutral inks */
 @media (max-width: 767px) {
   :root {
-    --mobile-bg: #FBF9F7;
-    --mobile-surface: #FFFFFF;
-    --mobile-surface-soft: #F6F2EE;
-    --mobile-primary: #38312B;
-    --mobile-secondary: #81766D;
-    --mobile-muted: #A49A91;
-    --mobile-border: #EAE4DE;
-    --mobile-accent: #DDE9DF;
+    --mobile-bg: #ffffff;
+    --mobile-surface: #ffffff;
+    --mobile-surface-soft: #fafafa;
+    --mobile-primary: #111111;
+    --mobile-secondary: #525252;
+    --mobile-muted: #a3a3a3;
+    --mobile-border: rgba(0, 0, 0, 0.08);
+    --mobile-accent: #f5f5f5;
   }
 
   body,
   .bg-ambient-canvas {
-    background-color: #FBF9F7;
+    background-color: var(--lh-bg);
     background-image: none;
-    color: #38312B;
+    color: var(--lh-ink-primary);
   }
 
   .lithub-card {
-    background: #FFFFFF;
-    border: 1px solid #EAE4DE;
+    background: var(--lh-surface-elevated);
+    border: 1px solid var(--lh-divider-subtle);
     box-shadow: var(--shadow-elevation-md);
   }
 }

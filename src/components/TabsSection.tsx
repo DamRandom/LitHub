@@ -49,13 +49,13 @@ export default function TabsSection() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="hidden md:flex w-full flex-col gap-6 lithub-card rounded-3xl p-6 lg:p-8 ring-1 ring-black/[0.03]"
+        className="hidden md:flex w-full flex-col gap-6 lh-elevated rounded-3xl p-6 lg:p-8"
       >
         <div className="flex items-center justify-center w-full pb-2">
           <div
             role="tablist"
             aria-label="Library sections"
-            className="bg-neutral-100/90 p-1.5 rounded-2xl flex items-center justify-between gap-1 max-w-2xl w-full border border-neutral-200/70 shadow-inner"
+            className="lh-inset-deep p-1.5 rounded-2xl flex items-center justify-between gap-1 max-w-2xl w-full"
           >
             {tabs.map((tab) => {
               const isActive = activeTab === tab.name
@@ -76,7 +76,7 @@ export default function TabsSection() {
                   {isActive && (
                     <motion.div
                       layoutId="activeTabPill"
-                      className="absolute inset-0 bg-white rounded-xl shadow-xs border border-black/5"
+                      className="absolute inset-0 lh-elevated-sm rounded-xl"
                       transition={{ type: 'spring', stiffness: 450, damping: 35 }}
                     />
                   )}

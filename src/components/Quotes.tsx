@@ -357,10 +357,10 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
       <div className="flex items-start justify-between gap-3">
         {!embeddedInTabs ? (
           <header>
-            <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
+            <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#111111] md:text-neutral-900 leading-[1.15] tracking-tight">
               {sectionTab === 'notes' ? 'Your Notes' : 'Your Quotes'}
             </h1>
-            <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 md:mt-0.5 leading-snug">
+            <p className="text-[#525252] md:text-neutral-500 text-[14px] md:text-[13px] mt-1 md:mt-0.5 leading-snug">
               {sectionTab === 'notes'
                 ? 'Personal notes across your library'
                 : 'Your favorite excerpts & reflections'}
@@ -387,14 +387,14 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
       </div>
 
       {/* Editorial Quotes / Notes switcher */}
-      <div className="flex items-center gap-5 border-b border-[#EAE4DE] md:border-neutral-200/80">
+      <div className="flex items-center gap-5 border-b border-[#E5E5E5] md:border-neutral-200/80">
         <button
           type="button"
           onClick={() => setSectionTab('quotes')}
           className={`pb-2.5 text-sm font-medium border-b-2 -mb-px transition cursor-pointer ${
             sectionTab === 'quotes'
-              ? 'border-[#38312B] md:border-neutral-900 text-[#38312B] md:text-neutral-900'
-              : 'border-transparent text-[#81766D] md:text-neutral-500 hover:text-[#38312B]'
+              ? 'border-[#111111] md:border-neutral-900 text-[#111111] md:text-neutral-900'
+              : 'border-transparent text-[#525252] md:text-neutral-500 hover:text-[#111111]'
           }`}
         >
           Quotes <span className="text-xs opacity-70 tabular-nums">({quotes.length})</span>
@@ -404,8 +404,8 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
           onClick={() => setSectionTab('notes')}
           className={`pb-2.5 text-sm font-medium border-b-2 -mb-px transition cursor-pointer ${
             sectionTab === 'notes'
-              ? 'border-[#38312B] md:border-neutral-900 text-[#38312B] md:text-neutral-900'
-              : 'border-transparent text-[#81766D] md:text-neutral-500 hover:text-[#38312B]'
+              ? 'border-[#111111] md:border-neutral-900 text-[#111111] md:text-neutral-900'
+              : 'border-transparent text-[#525252] md:text-neutral-500 hover:text-[#111111]'
           }`}
         >
           Notes <span className="text-xs opacity-70 tabular-nums">({notes.length})</span>
@@ -415,32 +415,32 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
       {sectionTab === 'notes' ? (
         viewState === 'loading' ? (
           <div className="py-12 flex flex-col items-center justify-center gap-2.5">
-            <div className="w-6 h-6 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs text-[#81766D] md:text-neutral-500">Loading notes…</p>
+            <div className="w-6 h-6 border-2 border-[#111111] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
+            <p className="text-xs text-[#525252] md:text-neutral-500">Loading notes…</p>
           </div>
         ) : viewState === 'error' ? (
           <div className="text-center py-10 px-4 md:bg-neutral-50/60 md:rounded-3xl md:border md:border-neutral-200">
-            <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
-            <h3 className="font-serif md:font-sans text-base font-semibold text-[#38312B] md:text-neutral-900">
+            <AlertCircle size={22} className="text-[#111111] mx-auto mb-2 stroke-[1.7]" />
+            <h3 className="font-serif md:font-sans text-base font-semibold text-[#111111] md:text-neutral-900">
               Could not load notes
             </h3>
-            <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4">
+            <p className="text-[13px] text-[#525252] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4">
               {loadError}
             </p>
             <button
               type="button"
               onClick={() => refresh()}
-              className="min-h-[40px] px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-xs font-medium cursor-pointer"
+              className="min-h-[40px] px-4 py-2 bg-[#111111] md:bg-neutral-900 text-[#FFFFFF] md:text-white rounded-xl text-xs font-medium cursor-pointer"
             >
               Try again
             </button>
           </div>
         ) : viewState === 'empty' ? (
-          <div className="text-center py-12 px-4 border-t border-[#EAE4DE] md:border md:border-dashed md:border-neutral-200 md:rounded-2xl md:bg-neutral-50/50">
-            <h3 className="font-serif md:font-sans text-[17px] font-semibold text-[#38312B] md:text-neutral-900">
+          <div className="text-center py-12 px-4 border-t border-[#E5E5E5] md:border md:border-dashed md:border-neutral-200 md:rounded-2xl md:bg-neutral-50/50">
+            <h3 className="font-serif md:font-sans text-[17px] font-semibold text-[#111111] md:text-neutral-900">
               No notes yet
             </h3>
-            <p className="text-[13.5px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 leading-relaxed">
+            <p className="text-[13.5px] text-[#525252] md:text-neutral-500 max-w-sm mx-auto mt-1 leading-relaxed">
               Add manual notes for any book in your library, even without an EPUB or PDF file.
             </p>
           </div>
@@ -452,20 +452,20 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
               return (
                 <article
                   key={note.id}
-                  className="group bg-[#FFFFFF] border border-[#EAE4DE] rounded-2xl p-4 lithub-surface-sm lithub-surface-sm-interactive space-y-2.5"
+                  className="group bg-[#FFFFFF] border border-[#E5E5E5] rounded-2xl p-4 lithub-surface-sm lithub-surface-sm-interactive space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-serif md:font-sans text-[15px] font-semibold text-[#38312B] md:text-neutral-900 truncate">
+                      <p className="font-serif md:font-sans text-[15px] font-semibold text-[#111111] md:text-neutral-900 truncate">
                         {book?.title || 'Untitled book'}
                       </p>
                       {book?.author && (
-                        <p className="text-xs text-[#81766D] md:text-neutral-500 truncate">
+                        <p className="text-xs text-[#525252] md:text-neutral-500 truncate">
                           {book.author}
                         </p>
                       )}
                     </div>
-                    <span className="text-[11.5px] text-[#A49A91] md:text-neutral-400 shrink-0 tabular-nums">
+                    <span className="text-[11.5px] text-[#737373] md:text-neutral-400 shrink-0 tabular-nums">
                       {formatQuoteDate(note.createdAt)}
                     </span>
                   </div>
@@ -480,7 +480,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                         onChange={(e) => setEditNoteText(e.target.value)}
                         rows={3}
                         placeholder="Write your note..."
-                        className="w-full text-sm text-[#38312B] border border-[#EAE4DE] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-none"
+                        className="w-full text-sm text-[#111111] border border-[#E5E5E5] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#737373] resize-none"
                         autoFocus
                       />
                       <textarea
@@ -488,7 +488,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                         onChange={(e) => setEditNoteReflection(e.target.value)}
                         rows={2}
                         placeholder="Personal reflection (optional)"
-                        className="w-full text-xs text-[#38312B] border border-[#EAE4DE] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-none"
+                        className="w-full text-xs text-[#111111] border border-[#E5E5E5] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#737373] resize-none"
                       />
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input
@@ -496,7 +496,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           value={editNoteDate}
                           onChange={(e) => setEditNoteDate(e.target.value)}
                           aria-label="Note date"
-                          className="text-xs text-[#38312B] border border-[#EAE4DE] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+                          className="text-xs text-[#111111] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#737373]"
                         />
                         <input
                           type="number"
@@ -504,14 +504,14 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           value={editNotePage}
                           onChange={(e) => setEditNotePage(e.target.value)}
                           placeholder="Page (optional)"
-                          className="text-xs text-[#38312B] border border-[#EAE4DE] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+                          className="text-xs text-[#111111] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#737373]"
                         />
                         <input
                           type="text"
                           value={editNoteChapter}
                           onChange={(e) => setEditNoteChapter(e.target.value)}
                           placeholder="Chapter (optional)"
-                          className="text-xs text-[#38312B] border border-[#EAE4DE] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+                          className="text-xs text-[#111111] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#737373]"
                         />
                       </div>
                       <div>
@@ -523,7 +523,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           className="hidden"
                         />
                         {(editNotePreviewUrl || (!editNoteImageRemoved ? editNoteImageUrl : '')) ? (
-                          <div className="relative rounded-xl overflow-hidden border border-[#EAE4DE]">
+                          <div className="relative rounded-xl overflow-hidden border border-[#E5E5E5]">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={editNotePreviewUrl || editNoteImageUrl}
@@ -547,7 +547,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           <button
                             type="button"
                             onClick={() => editNoteFileInputRef.current?.click()}
-                            className="inline-flex items-center gap-1.5 text-xs text-[#81766D] hover:text-[#38312B] px-3 py-1.5 rounded-lg border border-dashed border-[#D8CFC6] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-xs text-[#525252] hover:text-[#111111] px-3 py-1.5 rounded-lg border border-dashed border-[#D4D4D4] cursor-pointer"
                           >
                             <ImagePlus size={13} />
                             <span>Add photo</span>
@@ -559,7 +559,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           type="button"
                           disabled={editNoteSaving || !editNoteText.trim()}
                           onClick={() => saveGlobalNoteEdit(note.id)}
-                          className="flex items-center gap-1 text-xs bg-[#38312B] md:bg-neutral-900 text-white px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer"
+                          className="flex items-center gap-1 text-xs bg-[#111111] md:bg-neutral-900 text-white px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer"
                         >
                           {editNoteSaving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
                           Save
@@ -568,7 +568,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           type="button"
                           disabled={editNoteSaving}
                           onClick={cancelGlobalNoteEdit}
-                          className="flex items-center gap-1 text-xs text-[#81766D] hover:text-[#38312B] px-2 py-1.5 cursor-pointer"
+                          className="flex items-center gap-1 text-xs text-[#525252] hover:text-[#111111] px-2 py-1.5 cursor-pointer"
                         >
                           <X size={12} /> Cancel
                         </button>
@@ -576,21 +576,21 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                     </div>
                   ) : (
                     <>
-                      <p className="text-sm text-[#38312B] md:text-neutral-800 leading-relaxed whitespace-pre-wrap">
+                      <p className="text-sm text-[#111111] md:text-neutral-800 leading-relaxed whitespace-pre-wrap">
                         {note.text}
                       </p>
                       {note.reflection && note.reflection.trim() !== '' && (
-                        <div className="pl-3 border-l-2 border-[#EAE4DE] space-y-0.5">
-                          <p className="text-[10.5px] font-medium uppercase tracking-wider text-[#A49A91]">
+                        <div className="pl-3 border-l-2 border-[#E5E5E5] space-y-0.5">
+                          <p className="text-[10.5px] font-medium uppercase tracking-wider text-[#737373]">
                             Personal reflection
                           </p>
-                          <p className="text-xs text-[#81766D] md:text-neutral-600 leading-relaxed whitespace-pre-wrap">
+                          <p className="text-xs text-[#525252] md:text-neutral-600 leading-relaxed whitespace-pre-wrap">
                             {note.reflection}
                           </p>
                         </div>
                       )}
                       {note.imageUrl && note.imageUrl.trim() !== '' && (
-                        <div className="rounded-xl overflow-hidden border border-[#EAE4DE]">
+                        <div className="rounded-xl overflow-hidden border border-[#E5E5E5]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={note.imageUrl}
@@ -602,7 +602,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                         </div>
                       )}
                       <div className="flex items-center justify-between gap-2 pt-1">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#81766D] md:text-neutral-500">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#525252] md:text-neutral-500">
                           {note.page !== undefined && note.page !== null && (
                             <span className="tabular-nums">p. {note.page}</span>
                           )}
@@ -613,7 +613,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                             type="button"
                             onClick={() => startGlobalNoteEdit(note)}
                             aria-label="Edit note"
-                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#81766D] hover:text-[#38312B] rounded-lg hover:bg-[#F6F2EE] transition cursor-pointer"
+                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#525252] hover:text-[#111111] rounded-lg hover:bg-[#F5F5F5] transition cursor-pointer"
                           >
                             <Pencil size={14} />
                           </button>
@@ -621,7 +621,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                             type="button"
                             onClick={() => deleteNote(note.id)}
                             aria-label="Delete note"
-                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#81766D] hover:text-red-600 rounded-lg hover:bg-red-50 transition cursor-pointer"
+                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#525252] hover:text-red-600 rounded-lg hover:bg-red-50 transition cursor-pointer"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -636,37 +636,37 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
         )
       ) : viewState === 'loading' ? (
         <div className="py-12 flex flex-col items-center justify-center gap-2.5">
-          <div className="w-6 h-6 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs text-[#81766D] md:text-neutral-500">Loading quotes…</p>
+          <div className="w-6 h-6 border-2 border-[#111111] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
+          <p className="text-xs text-[#525252] md:text-neutral-500">Loading quotes…</p>
         </div>
       ) : viewState === 'error' ? (
         <div className="text-center py-10 px-4 md:bg-neutral-50/60 md:rounded-3xl md:border md:border-neutral-200">
-          <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
-          <h3 className="font-serif md:font-sans text-base font-semibold text-[#38312B] md:text-neutral-900">
+          <AlertCircle size={22} className="text-[#111111] mx-auto mb-2 stroke-[1.7]" />
+          <h3 className="font-serif md:font-sans text-base font-semibold text-[#111111] md:text-neutral-900">
             Could not load quotes
           </h3>
-          <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4">
+          <p className="text-[13px] text-[#525252] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4">
             {loadError}
           </p>
           <button
             type="button"
             onClick={() => refresh()}
-            className="min-h-[40px] px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-xs font-medium cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[#111111] md:bg-neutral-900 text-[#FFFFFF] md:text-white rounded-xl text-xs font-medium cursor-pointer"
           >
             Try again
           </button>
         </div>
       ) : viewState === 'empty' ? (
-        <div className="text-center py-12 px-4 border-t border-[#EAE4DE] md:border md:border-dashed md:border-neutral-200 md:rounded-2xl md:bg-neutral-50/50">
-          <h3 className="font-serif md:font-sans text-[17px] font-semibold text-[#38312B] md:text-neutral-900">
+        <div className="text-center py-12 px-4 border-t border-[#E5E5E5] md:border md:border-dashed md:border-neutral-200 md:rounded-2xl md:bg-neutral-50/50">
+          <h3 className="font-serif md:font-sans text-[17px] font-semibold text-[#111111] md:text-neutral-900">
             No quotes yet
           </h3>
-          <p className="text-[13.5px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 leading-relaxed">
+          <p className="text-[13.5px] text-[#525252] md:text-neutral-500 max-w-sm mx-auto mt-1 leading-relaxed">
             Save your favorite excerpts and visual notes while reading or from any book&apos;s details.
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-[#EAE4DE] md:divide-neutral-200/80">
+        <div className="divide-y divide-[#E5E5E5] md:divide-neutral-200/80">
           <AnimatePresence>
             {quotes.map((quote, i) => {
               const book = data.books.find((b) => b.id === quote.bookId)
@@ -692,7 +692,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                   <div className="flex items-center justify-between gap-3">
                     {book ? (
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-9 h-[54px] flex-shrink-0 bg-[#F6F2EE] rounded-none overflow-hidden relative shadow-[0_2px_6px_rgba(56,49,43,0.1)]">
+                        <div className="w-9 h-[54px] flex-shrink-0 bg-[#F5F5F5] rounded-none overflow-hidden relative shadow-[0_2px_6px_rgba(0,0,0,0.1)]">
                           {book.coverImage?.trim() ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -703,16 +703,16 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
+                            <div className="w-full h-full flex items-center justify-center text-[#737373]">
                               <Book size={13} />
                             </div>
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="font-serif md:font-sans text-[15.5px] font-semibold text-[#38312B] md:text-neutral-900 leading-snug truncate">
+                          <p className="font-serif md:font-sans text-[15.5px] font-semibold text-[#111111] md:text-neutral-900 leading-snug truncate">
                             {book.title}
                           </p>
-                          <p className="text-[13px] text-[#81766D] md:text-neutral-500 truncate mt-0.5">
+                          <p className="text-[13px] text-[#525252] md:text-neutral-500 truncate mt-0.5">
                             {book.author}
                             {quote.page ? ` · p. ${quote.page}` : ''}
                           </p>
@@ -725,7 +725,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                     {formattedDate && (
                       <time
                         dateTime={quote.createdAt}
-                        className="text-[12px] text-[#A49A91] md:text-neutral-400 shrink-0 tabular-nums"
+                        className="text-[12px] text-[#737373] md:text-neutral-400 shrink-0 tabular-nums"
                       >
                         {formattedDate}
                       </time>
@@ -733,9 +733,9 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                   </div>
 
                   {isEditing ? (
-                    <div className="space-y-3 bg-[#FFFFFF] border border-[#EAE4DE] lithub-surface-sm rounded-2xl p-4">
+                    <div className="space-y-3 bg-[#FFFFFF] border border-[#E5E5E5] lithub-surface-sm rounded-2xl p-4">
                       {editError && (
-                        <p className="text-xs text-[#8A2C2C] bg-[#FDF2F2] border border-[#F5D0D0] rounded-xl px-3 py-2">
+                        <p className="text-xs text-[#111111] bg-[#FAFAFA] border border-[#F5D0D0] rounded-xl px-3 py-2">
                           {editError}
                         </p>
                       )}
@@ -752,7 +752,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
 
                         {activeEditPreview ? (
                           <div className="space-y-2">
-                            <div className="relative rounded-xl overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]">
+                            <div className="relative rounded-xl overflow-hidden bg-[#F5F5F5] border border-[#E5E5E5]">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={activeEditPreview}
@@ -764,7 +764,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                               <button
                                 type="button"
                                 onClick={() => editFileInputRef.current?.click()}
-                                className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4EFEA] text-[#38312B] text-xs font-medium cursor-pointer"
+                                className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4EFEA] text-[#111111] text-xs font-medium cursor-pointer"
                               >
                                 <ImagePlus size={14} />
                                 <span>Replace image</span>
@@ -772,7 +772,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                               <button
                                 type="button"
                                 onClick={handleRemoveEditImage}
-                                className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-[#8A2C2C] hover:bg-red-50 cursor-pointer"
+                                className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-[#111111] hover:bg-red-50 cursor-pointer"
                               >
                                 <X size={14} />
                                 <span>Remove image</span>
@@ -783,9 +783,9 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           <button
                             type="button"
                             onClick={() => editFileInputRef.current?.click()}
-                            className="min-h-[40px] inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#EAE4DE] bg-[#FAF8F5] text-xs font-medium text-[#38312B] hover:bg-[#F3EFE8] transition cursor-pointer"
+                            className="min-h-[40px] inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] text-xs font-medium text-[#111111] hover:bg-[#F5F5F5] transition cursor-pointer"
                           >
-                            <ImagePlus size={14} className="text-[#81766D]" />
+                            <ImagePlus size={14} className="text-[#525252]" />
                             <span>Add optional image</span>
                           </button>
                         )}
@@ -795,19 +795,19 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                         value={editText}
                         onChange={(e) => setEditText(e.target.value)}
                         rows={4}
-                        className="w-full text-[16px] text-[#38312B] border border-[#EAE4DE] rounded-xl px-3.5 py-2.5 bg-[#FAF8F5] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-y font-serif leading-relaxed"
+                        className="w-full text-[16px] text-[#111111] border border-[#E5E5E5] rounded-xl px-3.5 py-2.5 bg-[#FAFAFA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#737373] resize-y font-serif leading-relaxed"
                         autoFocus
                       />
 
                       <div>
-                        <label className="block text-[11px] font-medium text-[#81766D] mb-1">
+                        <label className="block text-[11px] font-medium text-[#525252] mb-1">
                           Date
                         </label>
                         <input
                           type="date"
                           value={editDate}
                           onChange={(e) => setEditDate(e.target.value)}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-xs text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FAFAFA] border border-[#E5E5E5] text-xs text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#737373]"
                         />
                       </div>
 
@@ -816,7 +816,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           type="button"
                           disabled={editSaving}
                           onClick={() => saveEdit(quote)}
-                          className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-medium bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white px-4 py-2 rounded-xl disabled:opacity-50 cursor-pointer"
+                          className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-medium bg-[#111111] md:bg-neutral-900 text-[#FFFFFF] md:text-white px-4 py-2 rounded-xl disabled:opacity-50 cursor-pointer"
                         >
                           {editSaving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
                           <span>{editSaving ? 'Saving…' : 'Save changes'}</span>
@@ -825,7 +825,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           type="button"
                           disabled={editSaving}
                           onClick={cancelEdit}
-                          className="min-h-[40px] inline-flex items-center gap-1 text-xs font-medium text-[#81766D] px-3 py-2 rounded-xl cursor-pointer"
+                          className="min-h-[40px] inline-flex items-center gap-1 text-xs font-medium text-[#525252] px-3 py-2 rounded-xl cursor-pointer"
                         >
                           <X size={14} />
                           <span>Cancel</span>
@@ -836,7 +836,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                     <>
                       {/* 2. Optional Image (rendered ONLY when present) */}
                       {quote.imageUrl && quote.imageUrl.trim() !== '' && (
-                        <div className="w-full overflow-hidden rounded-xl bg-[#F6F2EE]/60">
+                        <div className="w-full overflow-hidden rounded-xl bg-[#F5F5F5]/60">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={quote.imageUrl}
@@ -848,7 +848,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                       )}
 
                       {/* 3. Full Quote Text (editorial serif, never truncated) */}
-                      <blockquote className="font-serif text-[18px] sm:text-[19px] leading-[1.68] text-[#38312B] md:text-neutral-800 whitespace-pre-wrap break-words">
+                      <blockquote className="font-serif text-[18px] sm:text-[19px] leading-[1.68] text-[#111111] md:text-neutral-800 whitespace-pre-wrap break-words">
                         {quote.text}
                       </blockquote>
 
@@ -862,8 +862,8 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                             aria-label={`Mark quote as read (${readCount} reads)`}
                             className={`min-h-[38px] px-2.5 rounded-xl inline-flex items-center gap-1.5 text-[12.5px] transition-colors cursor-pointer ${
                               isJustRead
-                                ? 'bg-[#DDE9DF] text-[#38312B] font-medium'
-                                : 'text-[#81766D] hover:text-[#38312B] hover:bg-[#F4EFEA]/80'
+                                ? 'bg-[#DDE9DF] text-[#111111] font-medium'
+                                : 'text-[#525252] hover:text-[#111111] hover:bg-[#F4EFEA]/80'
                             }`}
                           >
                             <Check size={15} className="stroke-[1.9]" />
@@ -880,7 +880,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                             <Heart
                               size={15}
                               fill={quote.favorite ? '#C4534A' : 'none'}
-                              className={quote.favorite ? 'text-[#C4534A]' : 'text-[#81766D]'}
+                              className={quote.favorite ? 'text-[#C4534A]' : 'text-[#525252]'}
                             />
                           </button>
 
@@ -891,8 +891,8 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                             aria-label="Copy quote text"
                             className={`min-h-[38px] px-2.5 rounded-xl inline-flex items-center gap-1.5 text-[12px] transition-colors cursor-pointer ${
                               isCopied
-                                ? 'text-[#38312B] bg-[#F4EFEA] font-medium'
-                                : 'text-[#81766D] hover:text-[#38312B] hover:bg-[#F4EFEA]/80'
+                                ? 'text-[#111111] bg-[#F4EFEA] font-medium'
+                                : 'text-[#525252] hover:text-[#111111] hover:bg-[#F4EFEA]/80'
                             }`}
                           >
                             {isCopied ? <Check size={14} /> : <Copy size={14} />}
@@ -908,7 +908,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                             aria-label="More quote options"
                             aria-expanded={isMenuOpen}
                             aria-haspopup="menu"
-                            className="min-w-[38px] min-h-[38px] rounded-xl inline-flex items-center justify-center text-[#81766D] hover:text-[#38312B] hover:bg-[#F4EFEA]/80 transition-colors cursor-pointer"
+                            className="min-w-[38px] min-h-[38px] rounded-xl inline-flex items-center justify-center text-[#525252] hover:text-[#111111] hover:bg-[#F4EFEA]/80 transition-colors cursor-pointer"
                           >
                             <MoreHorizontal size={17} />
                           </button>
@@ -916,15 +916,15 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           {isMenuOpen && (
                             <div
                               role="menu"
-                              className="absolute right-0 bottom-full mb-1.5 w-48 bg-[#FFFFFF] border border-[#EAE4DE] rounded-2xl lithub-surface-lg p-1.5 z-40 animate-fadeIn"
+                              className="absolute right-0 bottom-full mb-1.5 w-48 bg-[#FFFFFF] border border-[#E5E5E5] rounded-2xl lithub-surface-lg p-1.5 z-40 animate-fadeIn"
                             >
                               <button
                                 type="button"
                                 role="menuitem"
                                 onClick={() => startEdit(quote)}
-                                className="w-full min-h-[38px] px-3 py-1.5 rounded-xl text-[13px] text-[#38312B] hover:bg-[#FAF7F4] flex items-center gap-2.5 text-left cursor-pointer"
+                                className="w-full min-h-[38px] px-3 py-1.5 rounded-xl text-[13px] text-[#111111] hover:bg-[#FAF7F4] flex items-center gap-2.5 text-left cursor-pointer"
                               >
-                                <Pencil size={14} className="text-[#81766D]" />
+                                <Pencil size={14} className="text-[#525252]" />
                                 <span>Edit quote</span>
                               </button>
                               <button
@@ -934,12 +934,12 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                                   setMenuOpenId(null)
                                   setConfirmAction({ quoteId: quote.id, type: 'reset_read' })
                                 }}
-                                className="w-full min-h-[38px] px-3 py-1.5 rounded-xl text-[13px] text-[#38312B] hover:bg-[#FAF7F4] flex items-center gap-2.5 text-left cursor-pointer"
+                                className="w-full min-h-[38px] px-3 py-1.5 rounded-xl text-[13px] text-[#111111] hover:bg-[#FAF7F4] flex items-center gap-2.5 text-left cursor-pointer"
                               >
-                                <RotateCcw size={14} className="text-[#81766D]" />
+                                <RotateCcw size={14} className="text-[#525252]" />
                                 <span>Reset read count</span>
                               </button>
-                              <div className="my-1 border-t border-[#F0EAE4]" />
+                              <div className="my-1 border-t border-[#F0F0F0]" />
                               <button
                                 type="button"
                                 role="menuitem"
@@ -947,9 +947,9 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                                   setMenuOpenId(null)
                                   setConfirmAction({ quoteId: quote.id, type: 'delete' })
                                 }}
-                                className="w-full min-h-[38px] px-3 py-1.5 rounded-xl text-[13px] text-[#8A2C2C] hover:bg-red-50/80 flex items-center gap-2.5 text-left cursor-pointer"
+                                className="w-full min-h-[38px] px-3 py-1.5 rounded-xl text-[13px] text-[#111111] hover:bg-red-50/80 flex items-center gap-2.5 text-left cursor-pointer"
                               >
-                                <Trash2 size={14} className="text-[#8A2C2C]" />
+                                <Trash2 size={14} className="text-[#111111]" />
                                 <span>Delete quote</span>
                               </button>
                             </div>
@@ -959,8 +959,8 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
 
                       {/* Inline confirmation for Reset read count or Delete quote */}
                       {confirmAction?.quoteId === quote.id && (
-                        <div className="rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-fadeIn">
-                          <p className="text-xs text-[#38312B]">
+                        <div className="rounded-xl bg-[#FAFAFA] border border-[#E5E5E5] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-fadeIn">
+                          <p className="text-xs text-[#111111]">
                             {confirmAction.type === 'reset_read'
                               ? 'Reset read count back to 0? Text and image will remain unchanged.'
                               : 'Delete this quote permanently? The book will not be affected.'}
@@ -971,8 +971,8 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                               onClick={handleConfirmModalAction}
                               className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${
                                 confirmAction.type === 'delete'
-                                  ? 'bg-[#8A2C2C] text-white'
-                                  : 'bg-[#38312B] text-[#FBF9F7]'
+                                  ? 'bg-[#111111] text-white'
+                                  : 'bg-[#111111] text-[#FFFFFF]'
                               }`}
                             >
                               {confirmAction.type === 'reset_read' ? 'Reset' : 'Delete'}
@@ -980,7 +980,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                             <button
                               type="button"
                               onClick={() => setConfirmAction(null)}
-                              className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium text-[#81766D] cursor-pointer"
+                              className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium text-[#525252] cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -1001,7 +1001,7 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
           type="button"
           onClick={() => setCreateModalMode(sectionTab === 'notes' ? 'note' : 'quote')}
           aria-label={sectionTab === 'notes' ? 'Add note' : 'Add quote'}
-          className="inline-flex items-center gap-1.5 min-h-[46px] px-4 py-2.5 rounded-full bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] text-xs font-medium shadow-[0_8px_22px_rgba(56,49,43,0.28)] transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[46px] px-4 py-2.5 rounded-full bg-[#111111] active:bg-[#000000] text-[#FFFFFF] text-xs font-medium shadow-[0_8px_22px_rgba(0,0,0,0.28)] transition cursor-pointer"
         >
           <Plus size={15} />
           <span>{sectionTab === 'notes' ? 'Add note' : 'Add quote'}</span>

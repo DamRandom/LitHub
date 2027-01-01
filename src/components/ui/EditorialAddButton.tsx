@@ -13,10 +13,8 @@ interface EditorialAddButtonProps {
 }
 
 /**
- * Minimal, editorial creation action button shared across LitHub sections
+ * Minimal monochrome editorial creation action shared across LitHub sections
  * (Add series, Add book, Add quote, Add note, New loan, Add).
- * Avoids heavy rectangular containers while preserving clear button affordance
- * and comfortable mobile touch targets.
  */
 export default function EditorialAddButton({
   label,
@@ -33,14 +31,14 @@ export default function EditorialAddButton({
       onClick={onClick}
       disabled={disabled || loading}
       aria-label={ariaLabel}
-      className={`group min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-[#38312B] md:text-neutral-900 hover:bg-[#F3EFE8]/85 md:hover:bg-neutral-100/90 active:bg-[#EAE4DE] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A49A91]/60 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer shrink-0 ${className}`}
+      className={`group min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-[var(--lh-ink-primary)] hover:bg-neutral-100 active:bg-neutral-200/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400/60 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer shrink-0 ${className}`}
     >
       {loading ? (
-        <Loader2 size={14} className="animate-spin text-[#81766D] md:text-neutral-500" />
+        <Loader2 size={14} className="animate-spin text-[var(--lh-ink-tertiary)]" />
       ) : (
         <Plus
           size={15}
-          className="text-[#81766D] group-hover:text-[#38312B] md:text-neutral-500 md:group-hover:text-neutral-900 stroke-[2] transition-colors"
+          className="text-[var(--lh-ink-tertiary)] group-hover:text-[var(--lh-ink-primary)] stroke-[2] transition-colors"
         />
       )}
       <span>{label}</span>

@@ -102,18 +102,18 @@ export default function FinishBookModal({
       aria-labelledby="finish-book-modal-title"
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-[#FFFFFF] border border-[#EAE4DE] lithub-surface-lg overflow-hidden"
+        className="w-full max-w-md rounded-2xl bg-[#FFFFFF] border border-[#E5E5E5] lithub-surface-lg overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#EAE4DE]">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#E5E5E5]">
           <div className="min-w-0">
             <h3
               id="finish-book-modal-title"
-              className="font-serif text-xl font-semibold text-[#38312B] leading-tight"
+              className="font-serif text-xl font-semibold text-[#111111] leading-tight"
             >
               Finish book
             </h3>
-            <p className="text-xs text-[#81766D] mt-1 truncate">
+            <p className="text-xs text-[#525252] mt-1 truncate">
               {bookTitle}
             </p>
           </div>
@@ -122,7 +122,7 @@ export default function FinishBookModal({
             onClick={onCancel}
             disabled={isSubmitting}
             aria-label="Cancel"
-            className="p-1.5 rounded-full text-[#81766D] hover:text-[#38312B] hover:bg-[#F6F2EE] disabled:opacity-50 transition cursor-pointer shrink-0"
+            className="p-1.5 rounded-full text-[#525252] hover:text-[#111111] hover:bg-[#F5F5F5] disabled:opacity-50 transition cursor-pointer shrink-0"
           >
             <X size={16} />
           </button>
@@ -138,7 +138,7 @@ export default function FinishBookModal({
           <div>
             <label
               htmlFor="finish-book-date"
-              className="block text-xs font-medium text-[#38312B] mb-1.5"
+              className="block text-xs font-medium text-[#111111] mb-1.5"
             >
               Completion date
             </label>
@@ -153,12 +153,12 @@ export default function FinishBookModal({
                 setValidationError(null)
                 setDateFinished(e.target.value)
               }}
-              className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+              className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAFAFA] border border-[#E5E5E5] text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#737373]"
             />
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-[#38312B] mb-2">
+            <span className="block text-xs font-medium text-[#111111] mb-2">
               Rating
             </span>
             <div
@@ -184,15 +184,15 @@ export default function FinishBookModal({
                     aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
                     className={`p-1.5 rounded-lg transition cursor-pointer disabled:opacity-50 ${
                       isFilled
-                        ? 'text-amber-500'
-                        : 'text-[#D6CEC6] hover:text-[#A49A91]'
+                        ? 'text-neutral-900'
+                        : 'text-neutral-300 hover:text-neutral-600'
                     }`}
                   >
                     <Star size={22} fill={isFilled ? 'currentColor' : 'none'} className="stroke-[1.75]" />
                   </button>
                 )
               })}
-              <span className="ml-2 text-xs text-[#81766D] tabular-nums">
+              <span className="ml-2 text-xs text-[#525252] tabular-nums">
                 {rating > 0 ? `${rating} / 5` : 'Select 1 to 5 stars'}
               </span>
             </div>
@@ -201,9 +201,9 @@ export default function FinishBookModal({
           <div>
             <label
               htmlFor="finish-book-review"
-              className="block text-xs font-medium text-[#38312B] mb-1.5"
+              className="block text-xs font-medium text-[#111111] mb-1.5"
             >
-              Personal reflection <span className="text-[#A49A91] font-normal">(optional)</span>
+              Personal reflection <span className="text-[#737373] font-normal">(optional)</span>
             </label>
             <textarea
               id="finish-book-review"
@@ -213,23 +213,23 @@ export default function FinishBookModal({
               disabled={isSubmitting}
               onChange={(e) => setPersonalReview(e.target.value)}
               placeholder="What did you think about this read?"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-sm text-[#38312B] placeholder:text-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-none leading-relaxed"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFAFA] border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#737373] focus:outline-none focus:ring-2 focus:ring-[#737373] resize-none leading-relaxed"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#EAE4DE]">
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#E5E5E5]">
             <button
               type="button"
               onClick={onCancel}
               disabled={isSubmitting}
-              className="min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium text-[#81766D] hover:text-[#38312B] hover:bg-[#F6F2EE] disabled:opacity-50 transition cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium text-[#525252] hover:text-[#111111] hover:bg-[#F5F5F5] disabled:opacity-50 transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || rating < 1 || !dateFinished}
-              className="min-h-[40px] px-5 py-2 rounded-xl bg-[#38312B] hover:bg-[#2B2520] disabled:opacity-45 text-[#FBF9F7] text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
+              className="min-h-[40px] px-5 py-2 rounded-xl bg-[#111111] hover:bg-[#000000] disabled:opacity-45 text-[#FFFFFF] text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
             >
               {isSubmitting && <Loader2 size={14} className="animate-spin" />}
               <span>{isSubmitting ? 'Saving...' : 'Mark as finished'}</span>

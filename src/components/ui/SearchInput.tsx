@@ -18,7 +18,7 @@ export default function SearchInput({
   return (
     <div className="relative group w-full">
       <Search
-        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A49A91] group-focus-within:text-[#38312B] md:text-neutral-400 md:group-focus-within:text-neutral-800 transition-colors pointer-events-none"
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--lh-ink-muted)] group-focus-within:text-[var(--lh-ink-primary)] transition-colors pointer-events-none"
         size={15}
       />
 
@@ -28,18 +28,15 @@ export default function SearchInput({
         placeholder={placeholder}
         aria-label={placeholder}
         className="
+          lh-inset lh-inset-divider
           min-h-[42px] pl-9 pr-3 py-2 text-sm font-normal
-          border-0 border-b border-[#DDD5CC] md:border-neutral-200
-          focus:border-[#38312B] md:focus:border-neutral-800
           rounded-t-lg rounded-b-none
-          bg-[#F7F4EF]/75 md:bg-[#FAF8F5]/85
-          focus:bg-[#F5F1EB] md:focus:bg-[#F7F4EF]
-          shadow-[inset_0_2px_4px_rgba(56,49,43,0.045)]
-          focus:shadow-[inset_0_2px_5px_rgba(56,49,43,0.075)]
+          focus:bg-[#f5f5f5]
+          focus:border-neutral-900
+          focus:shadow-[inset_0_2px_6px_rgba(0,0,0,0.08)]
           focus:outline-none
-          text-[#38312B] md:text-neutral-900
-          placeholder:text-[#A49A91] md:placeholder:text-neutral-400
-          transition-all
+          text-[var(--lh-ink-primary)]
+          placeholder:text-[var(--lh-ink-muted)]
           w-full
         "
       />

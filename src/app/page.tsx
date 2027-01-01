@@ -154,11 +154,11 @@ export default function AuthPage() {
       {/* 4. Ambient corner lights — subtle on white */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -top-40 -left-40 w-[500px] h-[500px] rounded-full bg-gradient-to-br from-amber-100/20 via-amber-50/10 to-transparent blur-3xl"
+        className="pointer-events-none fixed -top-40 -left-40 w-[500px] h-[500px] rounded-full bg-neutral-100/40 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -bottom-40 -right-40 w-[500px] h-[500px] rounded-full bg-gradient-to-tl from-indigo-100/15 via-violet-50/10 to-transparent blur-3xl"
+        className="pointer-events-none fixed -bottom-40 -right-40 w-[500px] h-[500px] rounded-full bg-neutral-100/30 blur-3xl"
       />
 
       {/* ── FLOATING LUXURY CARD ── */}
@@ -229,7 +229,7 @@ export default function AuthPage() {
                   transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                   className="relative z-10 mb-5 p-3.5 bg-neutral-900 text-white rounded-2xl text-xs flex items-center gap-2.5 shadow-[0_8px_20px_-4px_rgba(0,0,0,0.18)]"
                 >
-                  <CheckCircle2 size={15} className="text-emerald-400 flex-shrink-0" />
+                  <CheckCircle2 size={15} className="text-white flex-shrink-0" />
                   <span className="font-medium leading-relaxed">{success}</span>
                 </motion.div>
               )}

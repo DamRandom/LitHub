@@ -52,13 +52,13 @@ export default function DashboardPage() {
         <div className="fixed bottom-[74px] md:bottom-6 left-1/2 -translate-x-1/2 z-40 w-full max-w-xl px-4 animate-fadeIn">
           <div className="flex items-center justify-between gap-2.5 sm:gap-4 bg-neutral-900/90 backdrop-blur-xl text-white rounded-2xl p-3 sm:px-5 sm:py-3.5 shadow-[0_16px_36px_-6px_rgba(0,0,0,0.3)] border border-white/15 ring-1 ring-white/10">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 flex-shrink-0">
+              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-white flex-shrink-0">
                 <Sparkles size={14} className="stroke-[1.9]" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold leading-none flex items-center gap-1.5 sm:gap-2">
                   <span>Guest mode</span>
-                  <span className="text-[8px] sm:text-[9px] uppercase tracking-wider font-bold bg-amber-400/20 text-amber-300 px-1.5 py-0.5 rounded">Preview</span>
+                  <span className="text-[8px] sm:text-[9px] uppercase tracking-wider font-bold bg-white/15 text-white px-1.5 py-0.5 rounded">Preview</span>
                 </p>
                 <p className="text-[10px] sm:text-[11px] text-white/60 mt-1 truncate">
                   Your library won&apos;t be saved — sign up to keep everything.
@@ -78,10 +78,10 @@ export default function DashboardPage() {
       <main className="flex-1 w-full pt-5 md:pt-20 pb-24 md:pb-8">
         <header className="md:hidden px-4 sm:px-6 pt-1 pb-2 max-w-5xl mx-auto w-full flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="font-serif text-[28px] font-semibold text-[#38312B] leading-[1.15] tracking-tight">
+            <h1 className="font-serif text-[28px] font-semibold text-[#111111] leading-[1.15] tracking-tight">
               Welcome back.
             </h1>
-            <p className="text-[14.5px] text-[#81766D] font-normal mt-1 leading-snug">
+            <p className="text-[14.5px] text-[#525252] font-normal mt-1 leading-snug">
               What will you read next?
             </p>
           </div>

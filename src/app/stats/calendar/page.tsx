@@ -112,8 +112,8 @@ export default function BookCalendarPage() {
   ) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3">
-        <div className="w-8 h-8 border-[3px] border-[#38312B] md:border-neutral-900 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs text-[#81766D] font-medium">Loading book calendar...</p>
+        <div className="w-8 h-8 border-[3px] border-[#111111] md:border-neutral-900 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-[#525252] font-medium">Loading book calendar...</p>
       </div>
     )
   }
@@ -144,17 +144,17 @@ export default function BookCalendarPage() {
           <header className="space-y-3.5">
             <Link
               href="/stats"
-              className="inline-flex items-center gap-1.5 min-h-[40px] -ml-1.5 px-1.5 text-[13.5px] font-medium text-[#81766D] hover:text-[#38312B] transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[40px] -ml-1.5 px-1.5 text-[13.5px] font-medium text-[#525252] hover:text-[#111111] transition-colors"
             >
               <ArrowLeft size={16} className="stroke-[1.9]" />
               <span>Statistics</span>
             </Link>
 
             <div>
-              <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 leading-[1.15] tracking-tight">
+              <h1 className="font-serif md:font-sans text-[28px] md:text-2xl font-semibold md:font-bold text-[#111111] md:text-neutral-900 leading-[1.15] tracking-tight">
                 Book Calendar
               </h1>
-              <p className="text-[#81766D] md:text-neutral-500 text-[14px] md:text-[13px] mt-1">
+              <p className="text-[#525252] md:text-neutral-500 text-[14px] md:text-[13px] mt-1">
                 Your daily reading journey
               </p>
             </div>
@@ -166,11 +166,11 @@ export default function BookCalendarPage() {
                   type="button"
                   onClick={handlePrevMonth}
                   aria-label="Previous month"
-                  className="w-9 h-9 rounded-xl bg-[#F4EFEA]/80 md:bg-white border border-[#EAE4DE] flex items-center justify-center text-[#38312B] cursor-pointer"
+                  className="w-9 h-9 rounded-xl bg-[#F4EFEA]/80 md:bg-white border border-[#E5E5E5] flex items-center justify-center text-[#111111] cursor-pointer"
                 >
                   <ChevronLeft size={16} />
                 </button>
-                <span className="min-w-[146px] text-center font-serif text-[17px] font-semibold text-[#38312B] tabular-nums">
+                <span className="min-w-[146px] text-center font-serif text-[17px] font-semibold text-[#111111] tabular-nums">
                   {MONTH_FULL_NAMES[viewMonth]} {viewYear}
                 </span>
                 <button
@@ -178,7 +178,7 @@ export default function BookCalendarPage() {
                   onClick={handleNextMonth}
                   disabled={isCurrentMonthView}
                   aria-label="Next month"
-                  className="w-9 h-9 rounded-xl bg-[#F4EFEA]/80 md:bg-white border border-[#EAE4DE] disabled:opacity-35 flex items-center justify-center text-[#38312B] cursor-pointer"
+                  className="w-9 h-9 rounded-xl bg-[#F4EFEA]/80 md:bg-white border border-[#E5E5E5] disabled:opacity-35 flex items-center justify-center text-[#111111] cursor-pointer"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -186,14 +186,14 @@ export default function BookCalendarPage() {
                   type="button"
                   onClick={handleGoToday}
                   disabled={isCurrentMonthView && selectedDateKey === todayKey}
-                  className="ml-1 min-h-[36px] px-3 rounded-xl bg-[#F4EFEA] border border-[#EAE4DE] disabled:opacity-45 text-xs font-medium text-[#38312B] cursor-pointer"
+                  className="ml-1 min-h-[36px] px-3 rounded-xl bg-[#F4EFEA] border border-[#E5E5E5] disabled:opacity-45 text-xs font-medium text-[#111111] cursor-pointer"
                 >
                   Today
                 </button>
               </div>
 
               <div
-                className="inline-flex items-center rounded-xl bg-[#F4EFEA]/80 border border-[#EAE4DE] p-1 self-start sm:self-auto"
+                className="inline-flex items-center rounded-xl bg-[#F4EFEA]/80 border border-[#E5E5E5] p-1 self-start sm:self-auto"
                 role="tablist"
                 aria-label="Calendar activity filter"
               >
@@ -208,8 +208,8 @@ export default function BookCalendarPage() {
                       onClick={() => setFilter(f.value)}
                       className={`min-h-[32px] px-2.5 sm:px-3 py-1 rounded-lg text-[12px] transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#38312B] text-[#FBF9F7] font-medium'
-                          : 'text-[#81766D] hover:text-[#38312B]'
+                          ? 'bg-[#111111] text-[#FFFFFF] font-medium'
+                          : 'text-[#525252] hover:text-[#111111]'
                       }`}
                     >
                       {f.label}
@@ -222,12 +222,12 @@ export default function BookCalendarPage() {
 
           {viewState === 'error' ? (
             <div className="text-center py-12 px-4">
-              <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2" />
-              <p className="text-sm text-[#38312B] mb-3">{loadError}</p>
+              <AlertCircle size={22} className="text-[#111111] mx-auto mb-2" />
+              <p className="text-sm text-[#111111] mb-3">{loadError}</p>
               <button
                 type="button"
                 onClick={() => refresh()}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#38312B] text-[#FBF9F7] text-xs font-medium cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#111111] text-[#FFFFFF] text-xs font-medium cursor-pointer"
               >
                 Try again
               </button>
@@ -235,12 +235,12 @@ export default function BookCalendarPage() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 items-start">
               {/* Real 7-column Monthly Calendar Grid */}
-              <div className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-2.5 sm:p-4">
+              <div className="bg-[#FFFFFF] rounded-2xl border border-[#E5E5E5] lithub-surface p-2.5 sm:p-4">
                 <div className="grid grid-cols-7 gap-1 mb-1.5">
                   {WEEKDAY_ABBR.map((d) => (
                     <div
                       key={d}
-                      className="text-center text-[11px] font-medium text-[#81766D] py-1"
+                      className="text-center text-[11px] font-medium text-[#525252] py-1"
                     >
                       {d}
                     </div>
@@ -271,14 +271,14 @@ export default function BookCalendarPage() {
                         aria-pressed={isSelected}
                         className={`relative min-h-[68px] sm:min-h-[86px] rounded-xl p-1 sm:p-1.5 flex flex-col items-center justify-between border transition-colors ${
                           !cell.isCurrentMonth
-                            ? 'bg-[#FAF8F5]/60 border-transparent text-[#C8BFB6] cursor-default'
+                            ? 'bg-[#FAFAFA]/60 border-transparent text-[#C8BFB6] cursor-default'
                             : cell.isFuture
                             ? 'bg-[#FFFFFF] border-transparent text-[#C8BFB6] cursor-default'
                             : isSelected
-                            ? 'bg-[#F4EFEA] border-[#38312B] cursor-pointer'
+                            ? 'bg-[#F4EFEA] border-[#111111] cursor-pointer'
                             : cell.isToday
-                            ? 'bg-[#FAF8F5] border-[#38312B]/40 hover:bg-[#F4EFEA]/70 cursor-pointer'
-                            : 'bg-[#FFFFFF] border-[#F0EAE4]/80 hover:bg-[#FAF8F5] cursor-pointer'
+                            ? 'bg-[#FAFAFA] border-[#111111]/40 hover:bg-[#F4EFEA]/70 cursor-pointer'
+                            : 'bg-[#FFFFFF] border-[#F0F0F0]/80 hover:bg-[#FAFAFA] cursor-pointer'
                         }`}
                       >
                         {/* Day Number + Discreet Reading Dot */}
@@ -288,8 +288,8 @@ export default function BookCalendarPage() {
                               !cell.isCurrentMonth || cell.isFuture
                                 ? 'text-[#C8BFB6]'
                                 : cell.isToday
-                                ? 'font-bold text-[#38312B]'
-                                : 'font-medium text-[#5A5047]'
+                                ? 'font-bold text-[#111111]'
+                                : 'font-medium text-[#404040]'
                             }`}
                           >
                             {cell.dayNumber}
@@ -297,7 +297,7 @@ export default function BookCalendarPage() {
                           {showReadingDot && (
                             <span
                               title="Reading activity"
-                              className="w-1.5 h-1.5 rounded-full bg-[#81766D]"
+                              className="w-1.5 h-1.5 rounded-full bg-[#525252]"
                             />
                           )}
                         </div>
@@ -309,7 +309,7 @@ export default function BookCalendarPage() {
                               {visibleFinished.map((b) => (
                                 <div
                                   key={b.id}
-                                  className="relative w-7 h-[42px] sm:w-8 sm:h-12 rounded-[4px] overflow-hidden bg-[#F3EFE8] border border-[#EAE4DE] shadow-2xs shrink-0"
+                                  className="relative w-7 h-[42px] sm:w-8 sm:h-12 rounded-[4px] overflow-hidden bg-[#F5F5F5] border border-[#E5E5E5] shadow-2xs shrink-0"
                                 >
                                   {b.coverImage ? (
                                     // eslint-disable-next-line @next/next/no-img-element
@@ -319,7 +319,7 @@ export default function BookCalendarPage() {
                                       className="w-full h-full object-cover"
                                     />
                                   ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
+                                    <div className="w-full h-full flex items-center justify-center text-[#737373]">
                                       <BookOpen size={10} />
                                     </div>
                                   )}
@@ -327,7 +327,7 @@ export default function BookCalendarPage() {
                               ))}
                             </div>
                             {extraFinished > 0 && (
-                              <span className="absolute -bottom-0.5 right-0 bg-[#38312B] text-[#FBF9F7] text-[9px] font-semibold px-1 rounded leading-tight tabular-nums">
+                              <span className="absolute -bottom-0.5 right-0 bg-[#111111] text-[#FFFFFF] text-[9px] font-semibold px-1 rounded leading-tight tabular-nums">
                                 +{extraFinished}
                               </span>
                             )}
@@ -341,13 +341,13 @@ export default function BookCalendarPage() {
                 </div>
 
                 {/* Compact Legend */}
-                <div className="flex items-center gap-5 pt-3 mt-3 border-t border-[#F0EAE4] text-[11.5px] text-[#81766D]">
+                <div className="flex items-center gap-5 pt-3 mt-3 border-t border-[#F0F0F0] text-[11.5px] text-[#525252]">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#81766D]" />
+                    <span className="w-2 h-2 rounded-full bg-[#525252]" />
                     Reading activity
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-3.5 rounded-[2px] bg-[#38312B]" />
+                    <span className="w-2.5 h-3.5 rounded-[2px] bg-[#111111]" />
                     Book finished
                   </span>
                 </div>
@@ -356,21 +356,21 @@ export default function BookCalendarPage() {
               {/* Contextual Day Details Panel (Right sidebar on desktop, bottom panel on mobile) */}
               <aside
                 aria-label="Selected date details"
-                className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5 space-y-4"
+                className="bg-[#FFFFFF] rounded-2xl border border-[#E5E5E5] lithub-surface p-4 sm:p-5 space-y-4"
               >
                 <div>
-                  <h2 className="font-serif text-[19px] font-semibold text-[#38312B] leading-snug">
+                  <h2 className="font-serif text-[19px] font-semibold text-[#111111] leading-snug">
                     {formattedSelectedDate}
                   </h2>
                   {selectedCell &&
                     (selectedCell.hasReadingActivity ||
                       selectedCell.hasStartedBooks ||
                       selectedCell.hasFinishedBooks) && (
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#81766D] tabular-nums mt-1.5">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#525252] tabular-nums mt-1.5">
                       <span>{selectedCell.pagesRead} pages</span>
-                      <span className="text-[#D8CFC6]">·</span>
+                      <span className="text-[#D4D4D4]">·</span>
                       <span>{formatReadingDuration(selectedCell.totalSeconds)}</span>
-                      <span className="text-[#D8CFC6]">·</span>
+                      <span className="text-[#D4D4D4]">·</span>
                       <span>
                         {selectedCell.sessions.length}{' '}
                         {selectedCell.sessions.length === 1 ? 'session' : 'sessions'}
@@ -383,20 +383,20 @@ export default function BookCalendarPage() {
                 (!selectedCell.hasReadingActivity &&
                   !selectedCell.hasStartedBooks &&
                   !selectedCell.hasFinishedBooks) ? (
-                  <div className="py-6 border-t border-[#F0EAE4] text-center">
-                    <p className="text-[13.5px] text-[#81766D]">
+                  <div className="py-6 border-t border-[#F0F0F0] text-center">
+                    <p className="text-[13.5px] text-[#525252]">
                       No reading activity recorded on this day.
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-4 border-t border-[#F0EAE4] pt-4">
+                  <div className="space-y-4 border-t border-[#F0F0F0] pt-4">
                     {selectedCell.startedBooks.length > 0 && (
                       <div className="space-y-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] flex items-center gap-1.5">
-                          <BookOpen size={13} className="text-[#81766D]" />
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252] flex items-center gap-1.5">
+                          <BookOpen size={13} className="text-[#525252]" />
                           Books started
                         </p>
-                        <div className="divide-y divide-[#EAE4DE]">
+                        <div className="divide-y divide-[#E5E5E5]">
                           {selectedCell.startedBooks.map((book) => (
                             <button
                               key={book.id}
@@ -404,21 +404,21 @@ export default function BookCalendarPage() {
                               onClick={() => setSelectedBook(book)}
                               className="w-full py-2.5 flex items-center gap-3 text-left cursor-pointer group"
                             >
-                              <div className="w-9 h-[54px] rounded bg-[#F6F2EE] overflow-hidden shrink-0">
+                              <div className="w-9 h-[54px] rounded bg-[#F5F5F5] overflow-hidden shrink-0">
                                 {book.coverImage ? (
                                   // eslint-disable-next-line @next/next/no-img-element
                                   <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
                                 ) : (
-                                  <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
+                                  <div className="w-full h-full flex items-center justify-center text-[#737373]">
                                     <BookOpen size={13} />
                                   </div>
                                 )}
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="font-serif text-[15px] font-semibold text-[#38312B] truncate group-hover:underline">
+                                <p className="font-serif text-[15px] font-semibold text-[#111111] truncate group-hover:underline">
                                   {book.title}
                                 </p>
-                                <p className="text-xs text-[#81766D] truncate">{book.author}</p>
+                                <p className="text-xs text-[#525252] truncate">{book.author}</p>
                               </div>
                             </button>
                           ))}
@@ -428,11 +428,11 @@ export default function BookCalendarPage() {
 
                     {selectedCell.finishedBooks.length > 0 && (
                       <div className="space-y-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] flex items-center gap-1.5">
-                          <CheckCircle2 size={13} className="text-[#38312B]" />
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252] flex items-center gap-1.5">
+                          <CheckCircle2 size={13} className="text-[#111111]" />
                           Books finished
                         </p>
-                        <div className="divide-y divide-[#EAE4DE]">
+                        <div className="divide-y divide-[#E5E5E5]">
                           {selectedCell.finishedBooks.map((book) => {
                             const durLabel = formatReadingDurationDays(
                               computeReadingDurationDays(book.dateStarted, book.dateFinished)
@@ -444,21 +444,21 @@ export default function BookCalendarPage() {
                                 onClick={() => setSelectedBook(book)}
                                 className="w-full py-2.5 flex items-center gap-3 text-left cursor-pointer group"
                               >
-                                <div className="w-9 h-[54px] rounded bg-[#F6F2EE] overflow-hidden shrink-0">
+                                <div className="w-9 h-[54px] rounded bg-[#F5F5F5] overflow-hidden shrink-0">
                                   {book.coverImage ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
                                   ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
+                                    <div className="w-full h-full flex items-center justify-center text-[#737373]">
                                       <BookOpen size={13} />
                                     </div>
                                   )}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <p className="font-serif text-[15px] font-semibold text-[#38312B] truncate group-hover:underline">
+                                  <p className="font-serif text-[15px] font-semibold text-[#111111] truncate group-hover:underline">
                                     {book.title}
                                   </p>
-                                  <p className="text-xs text-[#81766D] truncate">
+                                  <p className="text-xs text-[#525252] truncate">
                                     {book.author}
                                     {durLabel ? ` · ${durLabel}` : ''}
                                   </p>
@@ -472,11 +472,11 @@ export default function BookCalendarPage() {
 
                     {selectedCell.sessions.length > 0 && (
                       <div className="space-y-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#81766D] flex items-center gap-1.5">
-                          <Clock size={13} className="text-[#81766D]" />
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252] flex items-center gap-1.5">
+                          <Clock size={13} className="text-[#525252]" />
                           Reading sessions
                         </p>
-                        <div className="divide-y divide-[#EAE4DE]">
+                        <div className="divide-y divide-[#E5E5E5]">
                           {selectedCell.sessions.map((session) => {
                             const book = data.books.find((b) => b.id === session.bookId)
                             return (
@@ -488,27 +488,27 @@ export default function BookCalendarPage() {
                                 className="w-full py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer disabled:cursor-default group"
                               >
                                 <div className="flex items-center gap-3 min-w-0">
-                                  <div className="w-9 h-[54px] rounded bg-[#F6F2EE] overflow-hidden shrink-0">
+                                  <div className="w-9 h-[54px] rounded bg-[#F5F5F5] overflow-hidden shrink-0">
                                     {book?.coverImage ? (
                                       // eslint-disable-next-line @next/next/no-img-element
                                       <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
                                     ) : (
-                                      <div className="w-full h-full flex items-center justify-center text-[#A49A91]">
+                                      <div className="w-full h-full flex items-center justify-center text-[#737373]">
                                         <BookOpen size={13} />
                                       </div>
                                     )}
                                   </div>
                                   <div className="min-w-0">
-                                    <p className="font-serif text-[15px] font-semibold text-[#38312B] truncate group-hover:underline">
+                                    <p className="font-serif text-[15px] font-semibold text-[#111111] truncate group-hover:underline">
                                       {book?.title || 'Book'}
                                     </p>
-                                    <p className="text-xs text-[#81766D] truncate">
+                                    <p className="text-xs text-[#525252] truncate">
                                       {book?.author || ''}
                                     </p>
                                   </div>
                                 </div>
-                                <div className="text-right text-xs text-[#81766D] tabular-nums shrink-0">
-                                  <p className="font-medium text-[#38312B]">
+                                <div className="text-right text-xs text-[#525252] tabular-nums shrink-0">
+                                  <p className="font-medium text-[#111111]">
                                     {formatReadingDuration(session.seconds ?? session.minutes * 60)}
                                   </p>
                                   <p>{session.pagesRead} pages</p>

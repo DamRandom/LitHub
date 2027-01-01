@@ -481,7 +481,7 @@ export default function AddBookModal({ open, onClose }: Props) {
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 bg-[#231E1A]/45 backdrop-blur-xs flex items-center justify-center z-[100] px-4 py-5 sm:p-6 overflow-hidden overscroll-none"
+          className="fixed inset-0 bg-[#000000]/45 backdrop-blur-xs flex items-center justify-center z-[100] px-4 py-5 sm:p-6 overflow-hidden overscroll-none"
           style={{
             paddingTop: 'max(1.25rem, env(safe-area-inset-top, 0px))',
             paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 0px))',
@@ -496,8 +496,8 @@ export default function AddBookModal({ open, onClose }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-book-modal-title"
-            className={`bg-[#FAF8F5] border rounded-2xl lithub-surface-lg max-w-[440px] sm:max-w-lg w-full p-5 sm:p-7 max-h-[88dvh] flex flex-col overflow-hidden relative transition-colors ${
-              isDragging ? 'border-[#38312B] bg-[#F3EFE8]' : 'border-[#EAE4DE]'
+            className={`bg-[#FAFAFA] border rounded-2xl lithub-surface-lg max-w-[440px] sm:max-w-lg w-full p-5 sm:p-7 max-h-[88dvh] flex flex-col overflow-hidden relative transition-colors ${
+              isDragging ? 'border-[#111111] bg-[#F5F5F5]' : 'border-[#E5E5E5]'
             }`}
             onClick={(e) => e.stopPropagation()}
             onDragOver={handleDragOver}
@@ -510,7 +510,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2
                     id="add-book-modal-title"
-                    className="font-serif text-[26px] font-semibold text-[#38312B] leading-tight tracking-tight"
+                    className="font-serif text-[26px] font-semibold text-[#111111] leading-tight tracking-tight"
                   >
                     {step === 'source' ? 'Add a book' : 'Book details'}
                   </h2>
@@ -520,7 +520,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                     </span>
                   )}
                 </div>
-                <p className="text-[13.5px] text-[#81766D] leading-relaxed mt-1.5">
+                <p className="text-[13.5px] text-[#525252] leading-relaxed mt-1.5">
                   {step === 'source'
                     ? "Choose how you'd like to add a book to your library."
                     : 'Review and adjust the details before saving.'}
@@ -530,7 +530,7 @@ export default function AddBookModal({ open, onClose }: Props) {
               <button
                 type="button"
                 onClick={handleClose}
-                className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-[#81766D] hover:text-[#38312B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38312B] transition-colors cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-[#525252] hover:text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] transition-colors cursor-pointer shrink-0"
                 aria-label="Close modal"
               >
                 <X size={20} strokeWidth={1.75} />
@@ -540,7 +540,7 @@ export default function AddBookModal({ open, onClose }: Props) {
             {errorMsg && (
               <div
                 role="alert"
-                className="mb-4 rounded-xl bg-[#FDF2F2] border border-[#E8C5C5] px-3.5 py-2.5 text-xs text-[#8A2C2C] font-medium shrink-0"
+                className="mb-4 rounded-xl bg-[#FAFAFA] border border-[#D4D4D4] px-3.5 py-2.5 text-xs text-[#111111] font-medium shrink-0"
               >
                 {errorMsg}
               </div>
@@ -549,14 +549,14 @@ export default function AddBookModal({ open, onClose }: Props) {
             {/* Loading / Extraction state */}
             {isExtracting && (
               <div className="py-10 flex flex-col items-center justify-center text-center space-y-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#F3EFE8] border border-[#EAE4DE] flex items-center justify-center text-[#38312B]">
+                <div className="w-12 h-12 rounded-2xl bg-[#F5F5F5] border border-[#E5E5E5] flex items-center justify-center text-[#111111]">
                   <Loader2 size={22} className="animate-spin" />
                 </div>
                 <div>
-                  <h3 className="font-serif text-[18px] font-semibold text-[#38312B]">
+                  <h3 className="font-serif text-[18px] font-semibold text-[#111111]">
                     Extracting book details...
                   </h3>
-                  <p className="text-[13px] text-[#81766D] max-w-xs mt-1 leading-relaxed">
+                  <p className="text-[13px] text-[#525252] max-w-xs mt-1 leading-relaxed">
                     {extractionMsg}
                   </p>
                 </div>
@@ -570,24 +570,24 @@ export default function AddBookModal({ open, onClose }: Props) {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className={`w-full text-left rounded-2xl border px-5 py-6 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38312B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF8F5] ${
+                  className={`w-full text-left rounded-2xl border px-5 py-6 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAFAFA] ${
                     isDragging
-                      ? 'bg-[#EAE3D8] border-[#38312B]'
-                      : 'bg-[#F3EFE8]/85 hover:bg-[#EFE9DF] active:bg-[#EAE3D8] border-[#EAE4DE]'
+                      ? 'bg-[#EAE3D8] border-[#111111]'
+                      : 'bg-[#F5F5F5]/85 hover:bg-[#EFE9DF] active:bg-[#EAE3D8] border-[#E5E5E5]'
                   }`}
                 >
                   <div className="flex flex-col items-center text-center">
-                    <Upload size={19} strokeWidth={1.75} className="text-[#38312B] mb-3" />
-                    <p className="font-serif text-[19px] font-semibold text-[#38312B] leading-snug">
+                    <Upload size={19} strokeWidth={1.75} className="text-[#111111] mb-3" />
+                    <p className="font-serif text-[19px] font-semibold text-[#111111] leading-snug">
                       Import a digital book
                     </p>
-                    <p className="text-[11.5px] font-medium uppercase tracking-[0.09em] text-[#81766D] mt-1">
+                    <p className="text-[11.5px] font-medium uppercase tracking-[0.09em] text-[#525252] mt-1">
                       EPUB or PDF
                     </p>
-                    <p className="text-[13.5px] text-[#38312B]/85 mt-3">
+                    <p className="text-[13.5px] text-[#111111]/85 mt-3">
                       {isDragging ? 'Drop your file to import.' : 'Choose a file or drag it here.'}
                     </p>
-                    <p className="text-[12px] text-[#81766D] mt-1.5 leading-relaxed max-w-[30ch]">
+                    <p className="text-[12px] text-[#525252] mt-1.5 leading-relaxed max-w-[30ch]">
                       Book details and cover can be extracted automatically.
                     </p>
                   </div>
@@ -595,11 +595,11 @@ export default function AddBookModal({ open, onClose }: Props) {
 
                 {/* Editorial Divider */}
                 <div className="flex items-center gap-3.5 my-5" aria-hidden="true">
-                  <div className="flex-1 h-px bg-[#EAE4DE]" />
-                  <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#81766D]">
+                  <div className="flex-1 h-px bg-[#E5E5E5]" />
+                  <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#525252]">
                     OR
                   </span>
-                  <div className="flex-1 h-px bg-[#EAE4DE]" />
+                  <div className="flex-1 h-px bg-[#E5E5E5]" />
                 </div>
 
                 {/* Secondary Option: Physical book */}
@@ -609,14 +609,14 @@ export default function AddBookModal({ open, onClose }: Props) {
                     setForm((f) => ({ ...f, format: 'physical' }))
                     setStep('details')
                   }}
-                  className="w-full min-h-[60px] flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-transparent hover:bg-[#F3EFE8]/60 active:bg-[#F3EFE8] border border-[#EAE4DE] transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38312B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF8F5]"
+                  className="w-full min-h-[60px] flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-transparent hover:bg-[#F5F5F5]/60 active:bg-[#F5F5F5] border border-[#E5E5E5] transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAFAFA]"
                 >
-                  <BookOpen size={18} strokeWidth={1.75} className="text-[#38312B] flex-shrink-0" />
+                  <BookOpen size={18} strokeWidth={1.75} className="text-[#111111] flex-shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-[14.5px] font-semibold text-[#38312B] leading-snug">
+                    <p className="text-[14.5px] font-semibold text-[#111111] leading-snug">
                       Physical book
                     </p>
-                    <p className="text-[12.5px] text-[#81766D] leading-snug mt-0.5">
+                    <p className="text-[12.5px] text-[#525252] leading-snug mt-0.5">
                       Manually add a printed book you own.
                     </p>
                   </div>
@@ -650,7 +650,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                 {/* Cover and basic info */}
                 <div className="flex gap-4 items-start">
                   <label className={`flex-shrink-0 relative group ${isSubmitting || isUploadingCover ? 'pointer-events-none opacity-70' : 'cursor-pointer'}`}>
-                    <div className="w-20 h-28 rounded-none bg-[#F3EFE8] border border-[#EAE4DE] hover:border-[#C9BFB4] transition flex flex-col items-center justify-center text-[#81766D] hover:text-[#38312B] overflow-hidden relative">
+                    <div className="w-20 h-28 rounded-none bg-[#F5F5F5] border border-[#E5E5E5] hover:border-[#D4D4D4] transition flex flex-col items-center justify-center text-[#525252] hover:text-[#111111] overflow-hidden relative">
                       {coverPreviewUrl || form.coverImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -665,13 +665,13 @@ export default function AddBookModal({ open, onClose }: Props) {
                         </>
                       )}
                       {isUploadingCover && (
-                        <div className="absolute inset-0 bg-[#38312B]/55 flex items-center justify-center">
-                          <Loader2 size={18} className="animate-spin text-[#FAF8F5]" />
+                        <div className="absolute inset-0 bg-[#111111]/55 flex items-center justify-center">
+                          <Loader2 size={18} className="animate-spin text-[#FAFAFA]" />
                         </div>
                       )}
                     </div>
                     {(coverPreviewUrl || form.coverImage) && !isUploadingCover && (
-                      <div className="absolute inset-0 bg-[#38312B]/50 opacity-0 group-hover:opacity-100 transition rounded-none flex items-center justify-center text-[#FAF8F5] text-[10px] font-medium text-center p-1">
+                      <div className="absolute inset-0 bg-[#111111]/50 opacity-0 group-hover:opacity-100 transition rounded-none flex items-center justify-center text-[#FAFAFA] text-[10px] font-medium text-center p-1">
                         Change cover
                       </div>
                     )}
@@ -686,22 +686,22 @@ export default function AddBookModal({ open, onClose }: Props) {
 
                   <div className="flex-1 space-y-3 min-w-0">
                     <div>
-                      <label className="block text-xs font-medium text-[#38312B] mb-1">Title *</label>
+                      <label className="block text-xs font-medium text-[#111111] mb-1">Title *</label>
                       <input
                         type="text"
                         value={form.title}
                         onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                        className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
+                        className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm text-[#111111] placeholder-[#737373] focus:outline-none focus:ring-2 focus:ring-[#111111]/25 focus:border-[#525252]"
                         placeholder="Book title"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#38312B] mb-1">Author *</label>
+                      <label className="block text-xs font-medium text-[#111111] mb-1">Author *</label>
                       <input
                         type="text"
                         value={form.author}
                         onChange={(e) => setForm((f) => ({ ...f, author: e.target.value }))}
-                        className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
+                        className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm text-[#111111] placeholder-[#737373] focus:outline-none focus:ring-2 focus:ring-[#111111]/25 focus:border-[#525252]"
                         placeholder="Author name"
                       />
                     </div>
@@ -712,7 +712,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                   <div>
                     <label
                       htmlFor="add-book-series"
-                      className="block text-xs font-medium text-[#38312B] mb-1"
+                      className="block text-xs font-medium text-[#111111] mb-1"
                     >
                       Series
                     </label>
@@ -720,7 +720,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                       id="add-book-series"
                       value={form.sagaId}
                       onChange={(e) => setForm((f) => ({ ...f, sagaId: e.target.value }))}
-                      className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
+                      className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/25 focus:border-[#525252]"
                     >
                       <option value="">No series</option>
                       {data.collections.map((c) => (
@@ -733,7 +733,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                   <div>
                     <label
                       htmlFor="add-book-status"
-                      className="block text-xs font-medium text-[#38312B] mb-1"
+                      className="block text-xs font-medium text-[#111111] mb-1"
                     >
                       Status
                     </label>
@@ -759,7 +759,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                               : f.dateFinished,
                         }))
                       }}
-                      className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
+                      className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/25 focus:border-[#525252]"
                     >
                       {EDITABLE_BOOK_STATUS_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -775,7 +775,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                     <div>
                       <label
                         htmlFor="add-book-started-date"
-                        className="block text-xs font-medium text-[#38312B] mb-1"
+                        className="block text-xs font-medium text-[#111111] mb-1"
                       >
                         Started date
                       </label>
@@ -788,7 +788,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                           setErrorMsg(null)
                           setForm((f) => ({ ...f, dateStarted: e.target.value }))
                         }}
-                        className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
+                        className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/25 focus:border-[#525252]"
                       />
                     </div>
 
@@ -796,7 +796,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                       <div>
                         <label
                           htmlFor="add-book-finished-date"
-                          className="block text-xs font-medium text-[#38312B] mb-1"
+                          className="block text-xs font-medium text-[#111111] mb-1"
                         >
                           Finished date
                         </label>
@@ -810,7 +810,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                             setErrorMsg(null)
                             setForm((f) => ({ ...f, dateFinished: e.target.value }))
                           }}
-                          className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D]"
+                          className="w-full min-h-[42px] bg-[#FFFFFF] border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/25 focus:border-[#525252]"
                         />
                       </div>
                     )}
@@ -820,7 +820,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                 <div>
                   <label
                     htmlFor="add-book-description"
-                    className="block text-xs font-medium text-[#38312B] mb-1"
+                    className="block text-xs font-medium text-[#111111] mb-1"
                   >
                     Description
                   </label>
@@ -829,28 +829,28 @@ export default function AddBookModal({ open, onClose }: Props) {
                     value={form.description}
                     onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                     rows={3}
-                    className="w-full bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl px-3 py-2 text-sm text-[#38312B] placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/25 focus:border-[#81766D] resize-none"
+                    className="w-full bg-[#FFFFFF] border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm text-[#111111] placeholder-[#737373] focus:outline-none focus:ring-2 focus:ring-[#111111]/25 focus:border-[#525252] resize-none"
                     placeholder="Short book synopsis..."
                   />
                 </div>
 
                 {form.fileName && (
-                  <div className="flex items-center justify-between bg-[#F3EFE8] rounded-xl px-3 py-2 border border-[#EAE4DE]">
+                  <div className="flex items-center justify-between bg-[#F5F5F5] rounded-xl px-3 py-2 border border-[#E5E5E5]">
                     <div className="flex items-center gap-2 overflow-hidden">
-                      <FileText size={14} className="text-[#38312B] flex-shrink-0" />
-                      <span className="text-xs text-[#38312B] truncate">{form.fileName}</span>
+                      <FileText size={14} className="text-[#111111] flex-shrink-0" />
+                      <span className="text-xs text-[#111111] truncate">{form.fileName}</span>
                     </div>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider bg-[#FAF8F5] text-[#81766D] border border-[#EAE4DE] px-1.5 py-0.5 rounded">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider bg-[#FAFAFA] text-[#525252] border border-[#E5E5E5] px-1.5 py-0.5 rounded">
                       {form.format}
                     </span>
                   </div>
                 )}
 
-                <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-[#EAE4DE]">
+                <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-[#E5E5E5]">
                   <button
                     type="button"
                     onClick={() => setStep('source')}
-                    className="min-h-[44px] border border-[#EAE4DE] text-[#81766D] hover:text-[#38312B] hover:bg-[#F3EFE8]/60 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer"
+                    className="min-h-[44px] border border-[#E5E5E5] text-[#525252] hover:text-[#111111] hover:bg-[#F5F5F5]/60 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer"
                   >
                     Back
                   </button>
@@ -858,7 +858,7 @@ export default function AddBookModal({ open, onClose }: Props) {
                     type="button"
                     onClick={() => handleSubmit(false)}
                     disabled={!form.title.trim() || !form.author.trim() || isSubmitting}
-                    className="min-h-[44px] flex-1 border border-[#EAE4DE] bg-[#F3EFE8]/70 hover:bg-[#EFE9DF] disabled:opacity-40 disabled:cursor-not-allowed text-[#38312B] px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] flex-1 border border-[#E5E5E5] bg-[#F5F5F5]/70 hover:bg-[#EFE9DF] disabled:opacity-40 disabled:cursor-not-allowed text-[#111111] px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <span>Add to list</span>
                   </button>
@@ -866,10 +866,10 @@ export default function AddBookModal({ open, onClose }: Props) {
                     type="button"
                     onClick={() => handleSubmit(true)}
                     disabled={!form.title.trim() || !form.author.trim() || isSubmitting}
-                    className="min-h-[44px] flex-1 bg-[#38312B] hover:bg-[#2B2520] disabled:opacity-40 disabled:cursor-not-allowed text-[#FAF8F5] px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] flex-1 bg-[#111111] hover:bg-[#000000] disabled:opacity-40 disabled:cursor-not-allowed text-[#FAFAFA] px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     {isSubmitting ? (
-                      <div className="w-3.5 h-3.5 border-2 border-[#FAF8F5] border-t-transparent rounded-full animate-spin" />
+                      <div className="w-3.5 h-3.5 border-2 border-[#FAFAFA] border-t-transparent rounded-full animate-spin" />
                     ) : (
                       <Play size={12} fill="currentColor" />
                     )}

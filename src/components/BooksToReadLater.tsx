@@ -34,14 +34,14 @@ export default function BooksToReadLater() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="font-serif md:font-sans text-xl md:text-3xl font-semibold md:font-bold text-[#38312B] md:text-neutral-900 tracking-tight">
+                <h2 className="font-serif text-xl md:text-3xl font-semibold text-[var(--lh-ink-primary)] tracking-tight">
                   Want to Read
                 </h2>
-                <span className="hidden md:inline-block text-xs font-medium bg-neutral-900/5 text-neutral-700 px-2.5 py-0.5 rounded-full border border-neutral-200/60">
+                <span className="hidden md:inline-block text-xs font-medium bg-neutral-100 text-[var(--lh-ink-secondary)] px-2.5 py-0.5 rounded-full tabular-nums">
                   {pendingBooks.length}
                 </span>
               </div>
-              <p className="text-[13px] text-[#81766D] md:text-neutral-500 mt-0.5">
+              <p className="text-[13px] text-[var(--lh-ink-tertiary)] mt-0.5">
                 Books waiting on your reading list
               </p>
             </div>
@@ -60,23 +60,23 @@ export default function BooksToReadLater() {
             })
             if (viewState === 'loading') {
               return (
-                <div className="lithub-card rounded-2xl sm:rounded-3xl p-8 flex flex-col items-center justify-center gap-2.5">
-                  <div className="w-6 h-6 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
-                  <p className="text-xs text-[#81766D] md:text-neutral-500">Loading reading list…</p>
+                <div className="lh-inset lh-inset-divider rounded-t-2xl rounded-b-none p-8 flex flex-col items-center justify-center gap-2.5">
+                  <div className="w-6 h-6 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin" />
+                  <p className="text-xs text-[var(--lh-ink-tertiary)]">Loading reading list…</p>
                 </div>
               )
             }
             if (viewState === 'error') {
               return (
-                <div className="lithub-card rounded-2xl sm:rounded-3xl p-6 text-center">
-                  <AlertCircle size={22} className="text-[#8A2C2C] mx-auto mb-2 stroke-[1.7]" />
-                  <p className="text-sm font-medium text-[#38312B] md:text-neutral-900">
+                <div className="lh-inset lh-inset-divider rounded-t-2xl rounded-b-none p-6 text-center">
+                  <AlertCircle size={22} className="text-[var(--lh-ink-secondary)] mx-auto mb-2 stroke-[1.7]" />
+                  <p className="text-sm font-medium text-[var(--lh-ink-primary)]">
                     {loadError}
                   </p>
                   <button
                     type="button"
                     onClick={() => refresh()}
-                    className="mt-3 min-h-[40px] px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-xs font-medium cursor-pointer"
+                    className="mt-3 min-h-[40px] px-4 py-2 bg-neutral-900 text-white rounded-xl text-xs font-medium cursor-pointer"
                   >
                     Try again
                   </button>
@@ -85,14 +85,11 @@ export default function BooksToReadLater() {
             }
             if (viewState === 'empty') {
               return (
-                <div className="lithub-card rounded-2xl sm:rounded-3xl p-6 sm:p-10 text-center">
-                  <div className="w-12 h-12 rounded-2xl bg-[#F6F2EE] md:bg-amber-500/10 text-[#81766D] md:text-amber-700 border border-[#EAE4DE] md:border-amber-500/20 flex items-center justify-center mx-auto mb-3">
-                    <BookOpen size={22} className="stroke-[1.75]" />
-                  </div>
-                  <h3 className="font-serif md:font-sans text-base font-semibold md:font-bold text-[#38312B] md:text-neutral-900">
+                <div className="lh-inset lh-inset-divider rounded-t-2xl rounded-b-none p-6 sm:p-10 text-center">
+                  <h3 className="font-serif text-lg font-semibold text-[var(--lh-ink-primary)]">
                     No books waiting yet
                   </h3>
-                  <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
+                  <p className="text-[13px] text-[var(--lh-ink-secondary)] max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
                     Add physical or digital books you plan to read next.
                   </p>
                   <EditorialAddButton
@@ -104,20 +101,20 @@ export default function BooksToReadLater() {
             }
             return (
             <>
-              {/* MOBILE: Balanced 2-column warm editorial grid */}
+              {/* MOBILE: Balanced 2-column monochrome editorial grid */}
               <div className="md:hidden space-y-3">
                 <div className="grid grid-cols-2 gap-3.5">
                   {pendingBooks.slice(0, 4).map((book) => (
                     <div
                       key={book.id}
-                      className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] p-2.5 lithub-surface-sm flex flex-col justify-between gap-2.5"
+                      className="lh-elevated-sm rounded-xl p-2.5 flex flex-col justify-between gap-2.5"
                     >
                       <button
                         type="button"
                         onClick={() => setSelectedBook(book)}
                         className="text-left w-full flex flex-col gap-2 cursor-pointer"
                       >
-                        <div className="relative w-full aspect-[2/3] rounded-none overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/60">
+                        <div className="relative w-full aspect-[2/3] rounded-none overflow-hidden bg-neutral-100">
                           {book.coverImage?.trim() ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -128,17 +125,17 @@ export default function BooksToReadLater() {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-[#F6F2EE]">
-                              <BookOpen size={24} className="text-[#A49A91] mb-1.5 stroke-[1.5]" />
-                              <span className="font-serif text-xs font-medium text-[#38312B] line-clamp-2">{book.title}</span>
+                            <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-neutral-100">
+                              <BookOpen size={24} className="text-neutral-400 mb-1.5 stroke-[1.5]" />
+                              <span className="font-serif text-xs font-medium text-[var(--lh-ink-primary)] line-clamp-2">{book.title}</span>
                             </div>
                           )}
                         </div>
                         <div className="px-0.5">
-                          <p className="font-serif text-[14.5px] font-semibold text-[#38312B] line-clamp-1 leading-snug">
+                          <p className="font-serif text-[14.5px] font-semibold text-[var(--lh-ink-primary)] line-clamp-1 leading-snug">
                             {book.title}
                           </p>
-                          <p className="text-xs text-[#81766D] truncate mt-0.5">
+                          <p className="text-xs text-[var(--lh-ink-secondary)] truncate mt-0.5">
                             {book.author}
                           </p>
                         </div>
@@ -147,7 +144,7 @@ export default function BooksToReadLater() {
                       <button
                         type="button"
                         onClick={() => openReader(book)}
-                        className="w-full min-h-[40px] py-2 px-3 bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] rounded-xl text-xs font-medium flex items-center justify-center transition cursor-pointer"
+                        className="w-full min-h-[40px] py-2 px-3 bg-neutral-900 active:bg-black text-white rounded-xl text-xs font-medium flex items-center justify-center transition cursor-pointer"
                       >
                         Read
                       </button>
@@ -159,10 +156,10 @@ export default function BooksToReadLater() {
                   <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="w-full min-h-[44px] py-2.5 px-4 bg-[#FFFFFF] border border-[#EAE4DE] text-[#38312B] rounded-xl text-sm font-medium flex items-center justify-center gap-1.5 active:bg-[#F6F2EE] transition cursor-pointer"
+                    className="lh-elevated-sm w-full min-h-[44px] py-2.5 px-4 text-[var(--lh-ink-primary)] rounded-xl text-sm font-medium flex items-center justify-center gap-1.5 active:bg-neutral-50 transition cursor-pointer"
                   >
                     <span>View all ({pendingBooks.length})</span>
-                    <ChevronRight size={16} className="text-[#81766D]" />
+                    <ChevronRight size={16} className="text-[var(--lh-ink-tertiary)]" />
                   </button>
                 )}
               </div>
@@ -250,7 +247,7 @@ export default function BooksToReadLater() {
                 initial={{ opacity: 0, scale: 0.97, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
-                className="bg-[#FFFFFF] rounded-2xl sm:rounded-3xl lithub-surface-lg border border-[#EAE4DE] max-w-5xl w-full max-h-[90dvh] p-4 sm:p-7 relative overflow-hidden flex flex-col"
+                className="lh-elevated-lg rounded-2xl sm:rounded-3xl max-w-5xl w-full max-h-[90dvh] p-4 sm:p-7 relative overflow-hidden flex flex-col"
                 onClick={(e) => e.stopPropagation()}
               >
                 <button
@@ -306,7 +303,7 @@ export default function BooksToReadLater() {
                             closeModal()
                             openReader(book)
                           }}
-                          className="w-full min-h-[38px] py-1.5 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-xs font-medium md:font-semibold flex items-center justify-center"
+                          className="w-full min-h-[38px] py-1.5 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-medium flex items-center justify-center cursor-pointer"
                         >
                           Read
                         </button>

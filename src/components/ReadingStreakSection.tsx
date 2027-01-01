@@ -16,47 +16,44 @@ export default function ReadingStreakSection() {
   return (
     <section
       aria-labelledby="reading-streak-heading"
-      className="bg-[#F6F2EC]/65 md:bg-[#F7F4EF]/70 rounded-t-xl rounded-b-none border-0 border-b border-[#E5DDD4] md:border-neutral-200/80 shadow-[inset_0_2px_6px_rgba(56,49,43,0.04)] px-4 py-4 sm:px-5 sm:py-5 flex flex-col justify-between gap-4"
+      className="lh-inset lh-inset-divider rounded-t-xl rounded-b-none px-4 py-4 sm:px-5 sm:py-5 flex flex-col justify-between gap-4"
     >
-      {/* Top editorial masthead: pure typography, zero decorative icons */}
+      {/* Top editorial masthead: pure typography, strict monochrome */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-[#EAE4DE]/80 md:border-neutral-200/60">
-          <h2
-            id="reading-streak-heading"
-            className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#81766D] md:text-neutral-500 leading-none"
-          >
+        <div className="flex items-center justify-between gap-3 pb-2.5 border-b lh-divider-subtle">
+          <h2 id="reading-streak-heading" className="lh-label">
             Reading streak
           </h2>
 
-          <p className="text-[11px] text-[#A49A91] md:text-neutral-400 tabular-nums leading-none tracking-wide shrink-0">
+          <p className="text-[11px] text-[var(--lh-ink-muted)] tabular-nums leading-none tracking-wide shrink-0">
             Best{' '}
-            <span className="font-medium text-[#6C6259] md:text-neutral-600">
+            <span className="font-medium text-[var(--lh-ink-secondary)]">
               {streak.bestStreak} {streak.bestStreak === 1 ? 'day' : 'days'}
             </span>
           </p>
         </div>
 
-        {/* Protagonist numeral + understated weekly cadence tally */}
+        {/* Protagonist metric + weekly cadence tally */}
         <div className="flex items-baseline justify-between gap-3 pt-0.5">
           <div className="flex items-baseline gap-2 min-w-0">
-            <span className="font-serif text-[42px] sm:text-[46px] font-semibold text-[#38312B] md:text-neutral-900 leading-[0.95] tracking-[-0.03em] tabular-nums">
+            <span className="font-serif text-[42px] sm:text-[46px] font-semibold lh-metric-value">
               {streak.currentStreak}
             </span>
-            <span className="font-sans text-[13.5px] font-normal text-[#81766D] md:text-neutral-500 tracking-tight">
+            <span className="font-sans text-[13.5px] font-normal text-[var(--lh-ink-secondary)] tracking-tight">
               {streak.currentStreak === 1 ? 'day' : 'days'}
             </span>
           </div>
 
-          <p className="text-[11.5px] text-[#81766D] md:text-neutral-500 tabular-nums shrink-0">
-            <span className="font-medium text-[#38312B] md:text-neutral-800">{completedThisWeek}</span>
-            <span className="text-[#A49A91] md:text-neutral-400">/7 this week</span>
+          <p className="text-[11.5px] text-[var(--lh-ink-tertiary)] tabular-nums shrink-0">
+            <span className="font-medium text-[var(--lh-ink-primary)]">{completedThisWeek}</span>
+            <span className="text-[var(--lh-ink-muted)]">/7 this week</span>
           </p>
         </div>
       </div>
 
-      {/* Recessed weekly cadence strip: integrated surface, soft inset depth, subtle bottom rule */}
+      {/* Recessed weekly cadence strip: pure neutral inset plane */}
       <div
-        className="bg-[#F2EDE6]/55 md:bg-[#F3EFE9]/60 rounded-t-lg rounded-b-none border-0 border-b border-[#E8E0D7]/90 md:border-neutral-200/70 p-1.5 sm:p-2 shadow-[inset_0_2px_5px_rgba(56,49,43,0.045)]"
+        className="lh-inset-deep lh-inset-divider rounded-t-lg rounded-b-none p-1.5 sm:p-2"
         role="list"
         aria-label="Weekly reading activity, Monday to Sunday"
       >
@@ -72,23 +69,23 @@ export default function ReadingStreakSection() {
 
             const tileClasses =
               day.completed && day.isToday
-                ? 'bg-[#38312B] md:bg-neutral-900 text-[#FAF8F5] shadow-[0_3px_8px_rgba(56,49,43,0.22),0_1px_2px_rgba(56,49,43,0.14)]'
+                ? 'bg-[var(--lh-surface-active)] text-[var(--lh-ink-on-dark)] shadow-[0_4px_12px_-2px_rgba(0,0,0,0.28),0_1px_3px_rgba(0,0,0,0.16)]'
                 : day.completed
-                ? 'bg-[#38312B] md:bg-neutral-900 text-[#FAF8F5] shadow-[0_1px_3px_rgba(56,49,43,0.16)]'
+                ? 'bg-[var(--lh-surface-active)] text-[var(--lh-ink-on-dark)] shadow-[0_2px_6px_-1px_rgba(0,0,0,0.18)]'
                 : day.isToday
-                ? 'bg-[#FCFBF9] text-[#38312B] md:text-neutral-900 shadow-[0_2px_8px_rgba(56,49,43,0.10),0_1px_2px_rgba(56,49,43,0.06)]'
-                : 'bg-transparent text-[#81766D] md:text-neutral-500'
+                ? 'lh-elevated-sm text-[var(--lh-ink-primary)]'
+                : 'bg-transparent text-[var(--lh-ink-tertiary)]'
 
             const labelClasses =
               day.completed && day.isToday
-                ? 'font-semibold text-[#FAF8F5]'
+                ? 'font-semibold text-white'
                 : day.completed
-                ? 'font-medium text-[#FAF8F5]/85'
+                ? 'font-medium text-white/85'
                 : day.isToday
-                ? 'font-semibold text-[#38312B] md:text-neutral-900'
+                ? 'font-semibold text-[var(--lh-ink-primary)]'
                 : day.isFuture
-                ? 'font-normal text-[#B5ACA3] md:text-neutral-400'
-                : 'font-normal text-[#81766D] md:text-neutral-500'
+                ? 'font-normal text-[var(--lh-ink-muted)]'
+                : 'font-normal text-[var(--lh-ink-tertiary)]'
 
             return (
               <div
@@ -105,14 +102,14 @@ export default function ReadingStreakSection() {
                   aria-hidden="true"
                   className={
                     day.completed && day.isToday
-                      ? 'w-4 h-[3px] rounded-full bg-[#FAF8F5]'
+                      ? 'w-4 h-[3px] rounded-full bg-white'
                       : day.completed
-                      ? 'w-3.5 h-[2.5px] rounded-full bg-[#FAF8F5]/90'
+                      ? 'w-3.5 h-[2.5px] rounded-full bg-white/90'
                       : day.isToday
-                      ? 'w-3.5 h-[2.5px] rounded-full bg-[#38312B]/65 md:bg-neutral-800/65'
+                      ? 'w-3.5 h-[2.5px] rounded-full bg-neutral-900/65'
                       : day.isFuture
-                      ? 'w-1 h-1 rounded-full bg-[#DDD5CC] md:bg-neutral-300'
-                      : 'w-2.5 h-[1.5px] rounded-full bg-[#D6CEC5] md:bg-neutral-300'
+                      ? 'w-1 h-1 rounded-full bg-neutral-300/80'
+                      : 'w-2.5 h-[1.5px] rounded-full bg-neutral-300'
                   }
                 />
               </div>

@@ -37,13 +37,13 @@ export default function SessionLogger({ bookId }: Props) {
       {/* Stats summary */}
       {(totalMinutes > 0 || totalPages > 0) && (
          <div className="grid grid-cols-2 gap-3 mb-2">
-            <div className="bg-blue-50 text-blue-800 rounded-xl p-3 flex flex-col items-center justify-center">
-              <span className="text-xs font-semibold uppercase tracking-wide opacity-80 mb-1">Total Time</span>
-              <span className="text-xl font-bold">{Math.floor(totalMinutes / 60)}h {totalMinutes % 60}m</span>
+            <div className="lh-inset lh-inset-divider rounded-t-lg rounded-b-none p-3 flex flex-col items-center justify-center">
+              <span className="lh-label mb-1.5">Total Time</span>
+              <span className="font-serif text-xl font-semibold lh-metric-value">{Math.floor(totalMinutes / 60)}h {totalMinutes % 60}m</span>
             </div>
-            <div className="bg-green-50 text-green-800 rounded-xl p-3 flex flex-col items-center justify-center">
-              <span className="text-xs font-semibold uppercase tracking-wide opacity-80 mb-1">Pages Read</span>
-              <span className="text-xl font-bold">{totalPages}</span>
+            <div className="lh-inset lh-inset-divider rounded-t-lg rounded-b-none p-3 flex flex-col items-center justify-center">
+              <span className="lh-label mb-1.5">Pages Read</span>
+              <span className="font-serif text-xl font-semibold lh-metric-value">{totalPages}</span>
             </div>
          </div>
       )}
@@ -96,7 +96,7 @@ export default function SessionLogger({ bookId }: Props) {
         <button
           onClick={handleAdd}
           disabled={!minutes || parseInt(minutes) <= 0}
-          className="w-full min-h-[42px] flex items-center justify-center gap-1.5 bg-[#38312B] md:bg-gray-900 hover:bg-[#2B2520] md:hover:bg-gray-700 disabled:opacity-40 text-[#FBF9F7] md:text-white text-xs font-medium px-3 py-2 rounded-xl transition"
+          className="w-full min-h-[42px] flex items-center justify-center gap-1.5 bg-[#111111] md:bg-gray-900 hover:bg-[#000000] md:hover:bg-gray-700 disabled:opacity-40 text-[#FFFFFF] md:text-white text-xs font-medium px-3 py-2 rounded-xl transition"
         >
           <Plus size={14} />
           Save session

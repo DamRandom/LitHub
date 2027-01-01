@@ -337,7 +337,7 @@ describe('Other Books in Progress & Currently Reading List Rules', () => {
     assert.equal(crSrc.includes('Other Books in Progress'), true)
     assert.equal(crSrc.includes('View all books'), true)
     assert.equal(crSrc.includes('href="/reading"'), true)
-    assert.equal(crSrc.includes('divide-y divide-[#EAE4DE]'), true)
+    assert.equal(crSrc.includes('divide-y divide-black/[0.06]'), true)
     assert.equal(crSrc.includes('onClick={() => setSelectedBook(other)}'), true)
     assert.equal(crSrc.includes('onClick={() => openReader(other)}'), false)
 

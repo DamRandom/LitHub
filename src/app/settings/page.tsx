@@ -373,8 +373,8 @@ export default function SettingsPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3">
-        <div className="w-8 h-8 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs text-[#81766D] font-medium">Loading settings...</p>
+        <div className="w-8 h-8 border-2 border-[#111111] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-[#525252] font-medium">Loading settings...</p>
       </div>
     )
   }
@@ -384,20 +384,20 @@ export default function SettingsPage() {
       <div className="min-h-screen w-full flex flex-col justify-between">
         <Navbar />
         <main className="flex-1 flex items-center justify-center pt-24 pb-24 px-4 sm:px-6">
-          <div className="bg-[#FFFFFF] border border-[#EAE4DE] lithub-surface rounded-2xl p-7 max-w-md w-full text-center">
-            <div className="w-12 h-12 rounded-full bg-[#F3EDE7] text-[#81766D] flex items-center justify-center mx-auto mb-3">
+          <div className="bg-[#FFFFFF] border border-[#E5E5E5] lithub-surface rounded-2xl p-7 max-w-md w-full text-center">
+            <div className="w-12 h-12 rounded-full bg-[#F3EDE7] text-[#525252] flex items-center justify-center mx-auto mb-3">
               <UserIcon size={22} className="stroke-[1.6]" />
             </div>
-            <h2 className="font-serif text-xl font-semibold text-[#38312B] mb-1">
+            <h2 className="font-serif text-xl font-semibold text-[#111111] mb-1">
               You are not signed in
             </h2>
-            <p className="text-xs text-[#81766D] mb-5">
+            <p className="text-xs text-[#525252] mb-5">
               Sign in to manage your account settings.
             </p>
             <div className="flex flex-col gap-2.5">
               <Link
                 href="/"
-                className="w-full min-h-[44px] flex items-center justify-center bg-[#38312B] text-[#FBF9F7] rounded-xl font-medium text-sm"
+                className="w-full min-h-[44px] flex items-center justify-center bg-[#111111] text-[#FFFFFF] rounded-xl font-medium text-sm"
               >
                 Sign In
               </Link>
@@ -425,8 +425,8 @@ export default function SettingsPage() {
             exit={{ opacity: 0, y: -12 }}
             className={`fixed top-4 md:top-20 left-4 right-4 md:left-auto md:right-6 z-[80] md:max-w-sm px-4 py-3 rounded-xl shadow-lg border flex items-center gap-2.5 text-xs font-medium ${
               toast.type === 'success'
-                ? 'bg-[#38312B] text-[#FBF9F7] border-[#4A4139]'
-                : 'bg-[#8A2C2C] text-white border-[#A33A3A]'
+                ? 'bg-[#111111] text-[#FFFFFF] border-[#4A4139]'
+                : 'bg-[#111111] text-white border-[#A33A3A]'
             }`}
           >
             {toast.type === 'success' ? (
@@ -443,16 +443,16 @@ export default function SettingsPage() {
         <div className="max-w-2xl mx-auto space-y-6 md:lithub-card md:rounded-3xl md:p-8">
           {/* Page Title */}
           <header className="space-y-3">
-            <h1 className="font-serif text-[26px] sm:text-3xl font-semibold text-[#38312B] md:text-neutral-900 tracking-tight leading-tight">
+            <h1 className="font-serif text-[26px] sm:text-3xl font-semibold text-[#111111] md:text-neutral-900 tracking-tight leading-tight">
               Settings
             </h1>
             {currentUser.mustChangePassword && (
               <div
                 role="alert"
-                className="rounded-xl border border-[#D8CFC6] bg-[#FAF8F5] px-4 py-3 text-xs text-[#38312B] leading-relaxed"
+                className="rounded-xl border border-[#D4D4D4] bg-[#FAFAFA] px-4 py-3 text-xs text-[#111111] leading-relaxed"
               >
                 <p className="font-semibold">Password update required</p>
-                <p className="text-[#81766D] mt-0.5">
+                <p className="text-[#525252] mt-0.5">
                   Please set a new password (at least 12 characters) in Security before accessing your library.
                 </p>
               </div>
@@ -460,7 +460,7 @@ export default function SettingsPage() {
           </header>
 
           {/* Account Summary */}
-          <section className="space-y-4 pb-6 border-b border-[#EAE4DE] md:border-neutral-200/80">
+          <section className="space-y-4 pb-6 border-b border-[#E5E5E5] md:border-neutral-200/80">
             <div className="flex items-center gap-4">
               {/* Circular Profile Avatar */}
               <div className="relative flex-shrink-0">
@@ -469,7 +469,7 @@ export default function SettingsPage() {
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={avatarSaving}
                   aria-label={avatarPreview ? 'Replace profile picture' : 'Add profile picture'}
-                  className="relative w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full overflow-hidden bg-[#F3EDE7] border border-[#E2D9D0] flex items-center justify-center text-[#81766D] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38312B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF9F7] transition group"
+                  className="relative w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full overflow-hidden bg-[#F3EDE7] border border-[#E2D9D0] flex items-center justify-center text-[#525252] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFFFF] transition group"
                 >
                   {avatarPreview ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -479,12 +479,12 @@ export default function SettingsPage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <UserIcon size={28} strokeWidth={1.5} className="text-[#81766D]" />
+                    <UserIcon size={28} strokeWidth={1.5} className="text-[#525252]" />
                   )}
 
                   {avatarSaving && (
-                    <div className="absolute inset-0 bg-[#38312B]/45 flex items-center justify-center">
-                      <Loader2 size={20} className="animate-spin text-[#FBF9F7]" />
+                    <div className="absolute inset-0 bg-[#111111]/45 flex items-center justify-center">
+                      <Loader2 size={20} className="animate-spin text-[#FFFFFF]" />
                     </div>
                   )}
                 </button>
@@ -494,7 +494,7 @@ export default function SettingsPage() {
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={avatarSaving}
                   aria-label="Change profile picture"
-                  className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#38312B] text-[#FBF9F7] border-2 border-[#FBF9F7] md:border-white flex items-center justify-center cursor-pointer"
+                  className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#111111] text-[#FFFFFF] border-2 border-[#FFFFFF] md:border-white flex items-center justify-center cursor-pointer"
                 >
                   <Camera size={11} />
                 </button>
@@ -510,11 +510,11 @@ export default function SettingsPage() {
 
               {/* Full Name + Membership Date */}
               <div className="min-w-0 flex-1">
-                <h2 className="font-serif text-[21px] sm:text-2xl font-semibold text-[#38312B] md:text-neutral-900 leading-snug truncate">
+                <h2 className="font-serif text-[21px] sm:text-2xl font-semibold text-[#111111] md:text-neutral-900 leading-snug truncate">
                   {currentUser.nombre} {currentUser.apellido}
                 </h2>
                 {membershipDate && (
-                  <p className="text-[13px] text-[#81766D] md:text-neutral-500 mt-0.5 whitespace-nowrap">
+                  <p className="text-[13px] text-[#525252] md:text-neutral-500 mt-0.5 whitespace-nowrap">
                     Member since {membershipDate}
                   </p>
                 )}
@@ -523,7 +523,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => avatarInputRef.current?.click()}
                     disabled={avatarSaving}
-                    className="text-xs font-medium text-[#38312B] underline underline-offset-2 decoration-[#C9BFB4] hover:decoration-[#38312B] cursor-pointer"
+                    className="text-xs font-medium text-[#111111] underline underline-offset-2 decoration-[#D4D4D4] hover:decoration-[#111111] cursor-pointer"
                   >
                     {avatarPreview ? 'Replace photo' : 'Add photo'}
                   </button>
@@ -532,7 +532,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleRemoveAvatar}
                       disabled={avatarSaving}
-                      className="text-xs text-[#81766D] hover:text-red-700 cursor-pointer"
+                      className="text-xs text-[#525252] hover:text-red-700 cursor-pointer"
                     >
                       Remove
                     </button>
@@ -545,9 +545,9 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-transparent hover:bg-[#F3EFE8] active:bg-[#EAE4DE]/70 border border-[#EAE4DE] md:border-neutral-200 text-[#38312B] md:text-neutral-800 text-[13.5px] font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-transparent hover:bg-[#F5F5F5] active:bg-[#E5E5E5]/70 border border-[#E5E5E5] md:border-neutral-200 text-[#111111] md:text-neutral-800 text-[13.5px] font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              <LogOut size={15} className="text-[#81766D]" />
+              <LogOut size={15} className="text-[#525252]" />
               <span>Sign Out</span>
             </button>
           </section>
@@ -555,7 +555,7 @@ export default function SettingsPage() {
           {/* Extensible Settings Category Navigation */}
           <nav
             aria-label="Settings categories"
-            className="border-b border-[#EAE4DE] md:border-neutral-200/80 flex items-center gap-6 overflow-x-auto no-scrollbar"
+            className="border-b border-[#E5E5E5] md:border-neutral-200/80 flex items-center gap-6 overflow-x-auto no-scrollbar"
           >
             {SETTINGS_CATEGORIES.map((category) => {
               const isActive = activeCategory === category.id
@@ -567,15 +567,15 @@ export default function SettingsPage() {
                   aria-current={isActive ? 'page' : undefined}
                   className={`relative min-h-[44px] py-2.5 text-[14.5px] whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
-                      ? 'font-semibold text-[#38312B] md:text-neutral-900'
-                      : 'font-normal text-[#81766D] hover:text-[#38312B]'
+                      ? 'font-semibold text-[#111111] md:text-neutral-900'
+                      : 'font-normal text-[#525252] hover:text-[#111111]'
                   }`}
                 >
                   <span>{category.label}</span>
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#38312B] md:bg-neutral-900"
+                      className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#111111] md:bg-neutral-900"
                     />
                   )}
                 </button>
@@ -589,11 +589,11 @@ export default function SettingsPage() {
               <div>
                 <h2
                   id="personal-info-heading"
-                  className="font-serif text-[20px] font-semibold text-[#38312B] md:text-neutral-900 leading-snug"
+                  className="font-serif text-[20px] font-semibold text-[#111111] md:text-neutral-900 leading-snug"
                 >
                   Personal Information
                 </h2>
-                <p className="text-[13px] text-[#81766D] mt-0.5">
+                <p className="text-[13px] text-[#525252] mt-0.5">
                   Manage your profile details and reading interests.
                 </p>
               </div>
@@ -602,7 +602,7 @@ export default function SettingsPage() {
                 <div>
                   <label
                     htmlFor="settings-username"
-                    className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1.5"
+                    className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1.5"
                   >
                     Username
                   </label>
@@ -611,7 +611,7 @@ export default function SettingsPage() {
                     type="text"
                     disabled
                     value={currentUser.usuario}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F3EFE8]/70 md:bg-neutral-50 border border-[#EAE4DE] md:border-neutral-200 rounded-xl text-sm font-mono text-[#81766D] cursor-not-allowed"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F5F5]/70 md:bg-neutral-50 border border-[#E5E5E5] md:border-neutral-200 rounded-xl text-sm font-mono text-[#525252] cursor-not-allowed"
                   />
                 </div>
 
@@ -619,7 +619,7 @@ export default function SettingsPage() {
                   <div>
                     <label
                       htmlFor="settings-first-name"
-                      className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1.5"
+                      className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1.5"
                     >
                       First Name
                     </label>
@@ -629,14 +629,14 @@ export default function SettingsPage() {
                       required
                       value={nombre}
                       onChange={(e) => setNombre(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 rounded-xl text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#38312B]/20 focus:border-[#81766D] transition"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 rounded-xl text-sm text-[#111111] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#111111]/20 focus:border-[#525252] transition"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="settings-last-name"
-                      className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1.5"
+                      className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1.5"
                     >
                       Last Name
                     </label>
@@ -646,7 +646,7 @@ export default function SettingsPage() {
                       required
                       value={apellido}
                       onChange={(e) => setApellido(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 rounded-xl text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#38312B]/20 focus:border-[#81766D] transition"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 rounded-xl text-sm text-[#111111] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#111111]/20 focus:border-[#525252] transition"
                     />
                   </div>
                 </div>
@@ -655,7 +655,7 @@ export default function SettingsPage() {
                   <div>
                     <label
                       htmlFor="settings-age"
-                      className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1.5"
+                      className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1.5"
                     >
                       Age
                     </label>
@@ -667,14 +667,14 @@ export default function SettingsPage() {
                       max={120}
                       value={edad}
                       onChange={(e) => setEdad(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 rounded-xl text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#38312B]/20 focus:border-[#81766D] transition"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 rounded-xl text-sm text-[#111111] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#111111]/20 focus:border-[#525252] transition"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="settings-gender"
-                      className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1.5"
+                      className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1.5"
                     >
                       Gender
                     </label>
@@ -682,7 +682,7 @@ export default function SettingsPage() {
                       id="settings-gender"
                       value={sexo}
                       onChange={(e) => setSexo(e.target.value as Sexo)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 rounded-xl text-sm text-[#38312B] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#38312B]/20 focus:border-[#81766D] transition"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 rounded-xl text-sm text-[#111111] md:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#111111]/20 focus:border-[#525252] transition"
                     >
                       <option value="Male">Male</option>
                       <option value="Female">Female</option>
@@ -695,7 +695,7 @@ export default function SettingsPage() {
                 <div>
                   <label
                     htmlFor="settings-bio"
-                    className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1.5"
+                    className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1.5"
                   >
                     Reading Interests
                   </label>
@@ -705,7 +705,7 @@ export default function SettingsPage() {
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     placeholder="Favorite genres, authors, or reading goals..."
-                    className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 rounded-xl text-sm text-[#38312B] md:text-neutral-900 placeholder-[#A49A91] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#38312B]/20 focus:border-[#81766D] transition resize-y"
+                    className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 rounded-xl text-sm text-[#111111] md:text-neutral-900 placeholder-[#737373] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#111111]/20 focus:border-[#525252] transition resize-y"
                   />
                 </div>
 
@@ -713,7 +713,7 @@ export default function SettingsPage() {
                   <button
                     type="submit"
                     disabled={savingAccount}
-                    className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-[#38312B] hover:bg-[#2B2520] active:bg-[#231E1A] disabled:opacity-50 text-[#FBF9F7] text-sm font-medium rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-[#111111] hover:bg-[#000000] active:bg-[#000000] disabled:opacity-50 text-[#FFFFFF] text-sm font-medium rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     {savingAccount && <Loader2 size={15} className="animate-spin" />}
                     <span>{savingAccount ? 'Saving...' : 'Save Changes'}</span>
@@ -728,7 +728,7 @@ export default function SettingsPage() {
               <div>
                 <h2
                   id="change-password-heading"
-                  className="font-serif text-[20px] font-semibold text-[#38312B] md:text-neutral-900 leading-snug"
+                  className="font-serif text-[20px] font-semibold text-[#111111] md:text-neutral-900 leading-snug"
                 >
                   Change Password
                 </h2>
@@ -738,7 +738,7 @@ export default function SettingsPage() {
                 <div>
                   <label
                     htmlFor="settings-current-password"
-                    className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1.5"
+                    className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1.5"
                   >
                     Current Password
                   </label>
@@ -750,13 +750,13 @@ export default function SettingsPage() {
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       placeholder="Enter current password"
-                      className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 rounded-xl text-sm text-[#38312B] md:text-neutral-900 placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/20 focus:border-[#81766D] transition"
+                      className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 rounded-xl text-sm text-[#111111] md:text-neutral-900 placeholder-[#737373] focus:outline-none focus:ring-2 focus:ring-[#111111]/20 focus:border-[#525252] transition"
                     />
                     <button
                       type="button"
                       onClick={() => setShowCurrentPw((v) => !v)}
                       aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[38px] min-h-[38px] flex items-center justify-center text-[#81766D] hover:text-[#38312B] cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[38px] min-h-[38px] flex items-center justify-center text-[#525252] hover:text-[#111111] cursor-pointer"
                     >
                       {showCurrentPw ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -766,7 +766,7 @@ export default function SettingsPage() {
                 <div>
                   <label
                     htmlFor="settings-new-password"
-                    className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1.5"
+                    className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1.5"
                   >
                     New Password
                   </label>
@@ -778,13 +778,13 @@ export default function SettingsPage() {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Enter new password"
-                      className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 rounded-xl text-sm text-[#38312B] md:text-neutral-900 placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/20 focus:border-[#81766D] transition"
+                      className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 rounded-xl text-sm text-[#111111] md:text-neutral-900 placeholder-[#737373] focus:outline-none focus:ring-2 focus:ring-[#111111]/20 focus:border-[#525252] transition"
                     />
                     <button
                       type="button"
                       onClick={() => setShowNewPw((v) => !v)}
                       aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[38px] min-h-[38px] flex items-center justify-center text-[#81766D] hover:text-[#38312B] cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[38px] min-h-[38px] flex items-center justify-center text-[#525252] hover:text-[#111111] cursor-pointer"
                     >
                       {showNewPw ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -794,7 +794,7 @@ export default function SettingsPage() {
                 <div>
                   <label
                     htmlFor="settings-confirm-password"
-                    className="block text-xs font-medium text-[#38312B] md:text-neutral-700 mb-1.5"
+                    className="block text-xs font-medium text-[#111111] md:text-neutral-700 mb-1.5"
                   >
                     Confirm New Password
                   </label>
@@ -806,13 +806,13 @@ export default function SettingsPage() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Confirm new password"
-                      className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 bg-[#FFFFFF] border border-[#EAE4DE] md:border-neutral-200 rounded-xl text-sm text-[#38312B] md:text-neutral-900 placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/20 focus:border-[#81766D] transition"
+                      className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 bg-[#FFFFFF] border border-[#E5E5E5] md:border-neutral-200 rounded-xl text-sm text-[#111111] md:text-neutral-900 placeholder-[#737373] focus:outline-none focus:ring-2 focus:ring-[#111111]/20 focus:border-[#525252] transition"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPw((v) => !v)}
                       aria-label={showConfirmPw ? 'Hide confirm password' : 'Show confirm password'}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[38px] min-h-[38px] flex items-center justify-center text-[#81766D] hover:text-[#38312B] cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[38px] min-h-[38px] flex items-center justify-center text-[#525252] hover:text-[#111111] cursor-pointer"
                     >
                       {showConfirmPw ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -823,7 +823,7 @@ export default function SettingsPage() {
                   <button
                     type="submit"
                     disabled={savingPassword}
-                    className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-[#38312B] hover:bg-[#2B2520] active:bg-[#231E1A] disabled:opacity-50 text-[#FBF9F7] text-sm font-medium rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-[#111111] hover:bg-[#000000] active:bg-[#000000] disabled:opacity-50 text-[#FFFFFF] text-sm font-medium rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     {savingPassword && <Loader2 size={15} className="animate-spin" />}
                     <span>{savingPassword ? 'Updating...' : 'Update Password'}</span>
@@ -837,22 +837,22 @@ export default function SettingsPage() {
           {!currentUser.mustChangePassword && (
             <section
               aria-labelledby="data-management-heading"
-              className="pt-6 border-t border-[#EAE4DE] md:border-neutral-200/80 space-y-3"
+              className="pt-6 border-t border-[#E5E5E5] md:border-neutral-200/80 space-y-3"
             >
               <h2
                 id="data-management-heading"
-                className="text-xs font-semibold uppercase tracking-wider text-[#81766D] md:text-neutral-500"
+                className="text-xs font-semibold uppercase tracking-wider text-[#525252] md:text-neutral-500"
               >
                 Data management
               </h2>
 
               {storageSummary && (
-                <div className="rounded-2xl border border-[#EAE4DE] bg-[#FFFFFF] lithub-surface-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] lithub-surface-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1 min-w-0">
-                    <h3 className="font-serif text-[17px] font-semibold text-[#38312B] leading-snug">
+                    <h3 className="font-serif text-[17px] font-semibold text-[#111111] leading-snug">
                       Offline storage
                     </h3>
-                    <p className="text-xs text-[#81766D] leading-relaxed tabular-nums">
+                    <p className="text-xs text-[#525252] leading-relaxed tabular-nums">
                       {storageSummary.usageBytes !== null
                         ? `${(storageSummary.usageBytes / (1024 * 1024)).toFixed(1)} MB used`
                         : 'Local cache active'}
@@ -867,7 +867,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={handleClearDownloadCache}
                     disabled={clearingCache || storageSummary.personalEpubsCached === 0}
-                    className="shrink-0 min-h-[40px] px-4 py-2 rounded-xl border border-[#EAE4DE] bg-[#FAF8F5] hover:bg-[#F3EFE8] disabled:opacity-45 disabled:cursor-not-allowed text-[#38312B] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="shrink-0 min-h-[40px] px-4 py-2 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] hover:bg-[#F5F5F5] disabled:opacity-45 disabled:cursor-not-allowed text-[#111111] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     {clearingCache && <Loader2 size={13} className="animate-spin" />}
                     <span>Clear book cache</span>
@@ -877,10 +877,10 @@ export default function SettingsPage() {
 
               <div className="rounded-2xl border border-[#E6D5D5] bg-[#FDF9F9] lithub-surface-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1 min-w-0">
-                  <h3 className="font-serif text-[17px] font-semibold text-[#38312B] leading-snug">
+                  <h3 className="font-serif text-[17px] font-semibold text-[#111111] leading-snug">
                     Reset application data
                   </h3>
-                  <p className="text-xs text-[#81766D] leading-relaxed">
+                  <p className="text-xs text-[#525252] leading-relaxed">
                     Restore your account to its initial state. All personal reading data and activity will be permanently deleted.
                   </p>
                 </div>
@@ -893,7 +893,7 @@ export default function SettingsPage() {
                     setResetConfirmed(false)
                     setResetModalOpen(true)
                   }}
-                  className="shrink-0 min-h-[40px] px-4 py-2 rounded-xl border border-[#D8B4B4] bg-[#FFFFFF] hover:bg-[#FAF0F0] text-[#8A2C2C] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="shrink-0 min-h-[40px] px-4 py-2 rounded-xl border border-[#D8B4B4] bg-[#FFFFFF] hover:bg-[#FAF0F0] text-[#111111] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <RotateCcw size={14} className="stroke-[1.8]" aria-hidden="true" />
                   <span>Reset to factory settings</span>
@@ -920,12 +920,12 @@ export default function SettingsPage() {
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#FAF8F5] border border-[#EAE4DE] rounded-2xl lithub-surface-lg max-w-md w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+              className="bg-[#FAFAFA] border border-[#E5E5E5] rounded-2xl lithub-surface-lg max-w-md w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-start justify-between gap-3">
                 <h2
                   id="factory-reset-title"
-                  className="font-serif text-[21px] font-semibold text-[#38312B] leading-snug"
+                  className="font-serif text-[21px] font-semibold text-[#111111] leading-snug"
                 >
                   Reset application data?
                 </h2>
@@ -934,7 +934,7 @@ export default function SettingsPage() {
                   onClick={closeResetModal}
                   disabled={isResetting}
                   aria-label="Close modal"
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[#81766D] hover:text-[#38312B] hover:bg-[#F3EFE8] transition cursor-pointer disabled:opacity-40"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[#525252] hover:text-[#111111] hover:bg-[#F5F5F5] transition cursor-pointer disabled:opacity-40"
                 >
                   <X size={16} />
                 </button>
@@ -944,14 +944,14 @@ export default function SettingsPage() {
                 <p>
                   This action cannot be undone. The following personal data will be permanently deleted:
                 </p>
-                <ul className="list-disc pl-4 space-y-1 text-[#38312B]">
+                <ul className="list-disc pl-4 space-y-1 text-[#111111]">
                   <li>Personally added books, reading progress, and saved positions (CFI)</li>
                   <li>Notes, quotes, highlights, and personal series</li>
                   <li>Reading history, reading sessions, streaks, and goals</li>
                   <li>Daily, monthly, and annual statistics</li>
                   <li>Personal reader preferences and local cached reading data</li>
                 </ul>
-                <p className="text-[#81766D]">
+                <p className="text-[#525252]">
                   Your account, login credentials, and the two default starter books will be preserved.
                 </p>
               </div>
@@ -959,7 +959,7 @@ export default function SettingsPage() {
               {isOffline && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-[#D8B4B4] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8A2C2C]"
+                  className="rounded-xl border border-[#D8B4B4] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#111111]"
                 >
                   You are currently offline. Connect to the internet to reset your application data.
                 </div>
@@ -968,7 +968,7 @@ export default function SettingsPage() {
               {resetError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-[#D8B4B4] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8A2C2C]"
+                  className="rounded-xl border border-[#D8B4B4] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#111111]"
                 >
                   {resetError}
                 </div>
@@ -978,7 +978,7 @@ export default function SettingsPage() {
                 <div>
                   <label
                     htmlFor="reset-current-password"
-                    className="block text-xs font-medium text-[#38312B] mb-1.5"
+                    className="block text-xs font-medium text-[#111111] mb-1.5"
                   >
                     Current password
                   </label>
@@ -992,13 +992,13 @@ export default function SettingsPage() {
                       value={resetPassword}
                       onChange={(e) => setResetPassword(e.target.value)}
                       placeholder="Enter your current password"
-                      className="w-full min-h-[42px] pl-3.5 pr-11 py-2 bg-[#FFFFFF] border border-[#EAE4DE] rounded-xl text-sm text-[#38312B] placeholder-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#38312B]/20 focus:border-[#81766D] disabled:opacity-50"
+                      className="w-full min-h-[42px] pl-3.5 pr-11 py-2 bg-[#FFFFFF] border border-[#E5E5E5] rounded-xl text-sm text-[#111111] placeholder-[#737373] focus:outline-none focus:ring-2 focus:ring-[#111111]/20 focus:border-[#525252] disabled:opacity-50"
                     />
                     <button
                       type="button"
                       onClick={() => setShowResetPw((v) => !v)}
                       aria-label={showResetPw ? 'Hide password' : 'Show password'}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#81766D] hover:text-[#38312B] cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#525252] hover:text-[#111111] cursor-pointer"
                     >
                       {showResetPw ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
@@ -1011,9 +1011,9 @@ export default function SettingsPage() {
                     checked={resetConfirmed}
                     disabled={isResetting || isOffline}
                     onChange={(e) => setResetConfirmed(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-[#CFC6BD] accent-[#8A2C2C] cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-[#CFC6BD] accent-[#111111] cursor-pointer"
                   />
-                  <span className="text-xs text-[#38312B] leading-snug">
+                  <span className="text-xs text-[#111111] leading-snug">
                     I understand that all my personal reading data will be permanently deleted and cannot be recovered.
                   </span>
                 </label>
@@ -1023,14 +1023,14 @@ export default function SettingsPage() {
                     type="button"
                     onClick={closeResetModal}
                     disabled={isResetting}
-                    className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-[#81766D] hover:text-[#38312B] hover:bg-[#F3EFE8] transition cursor-pointer disabled:opacity-40"
+                    className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-[#525252] hover:text-[#111111] hover:bg-[#F5F5F5] transition cursor-pointer disabled:opacity-40"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isResetting || isOffline || !resetConfirmed || !resetPassword}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#8A2C2C] hover:bg-[#732323] disabled:opacity-40 text-white text-xs font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#111111] hover:bg-[#732323] disabled:opacity-40 text-white text-xs font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
                   >
                     {isResetting && <Loader2 size={14} className="animate-spin" />}
                     <span>{isResetting ? 'Resetting...' : 'Reset to factory settings'}</span>

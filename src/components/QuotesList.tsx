@@ -179,9 +179,9 @@ export default function QuotesList({ bookId }: Props) {
   return (
     <div className="space-y-4">
       {/* New quote form (text + optional image) */}
-      <div className="bg-[#FAF8F5] md:bg-gray-50 border border-[#EAE4DE] md:border-gray-200/80 rounded-xl p-4 space-y-3">
+      <div className="bg-[#FAFAFA] md:bg-gray-50 border border-[#E5E5E5] md:border-gray-200/80 rounded-xl p-4 space-y-3">
         {formError && (
-          <p className="text-xs text-[#8A2C2C] bg-[#FDF2F2] border border-[#F5D0D0] rounded-lg px-3 py-1.5">
+          <p className="text-xs text-[#111111] bg-[#FAFAFA] border border-[#F5D0D0] rounded-lg px-3 py-1.5">
             {formError}
           </p>
         )}
@@ -191,7 +191,7 @@ export default function QuotesList({ bookId }: Props) {
           onChange={(e) => setNewText(e.target.value)}
           placeholder="Write the quote..."
           rows={3}
-          className="w-full text-sm text-[#38312B] md:text-gray-800 bg-transparent resize-none focus:outline-none placeholder:text-[#A49A91] md:placeholder:text-gray-400 font-serif"
+          className="w-full text-sm text-[#111111] md:text-gray-800 bg-transparent resize-none focus:outline-none placeholder:text-[#737373] md:placeholder:text-gray-400 font-serif"
         />
 
         <input
@@ -204,7 +204,7 @@ export default function QuotesList({ bookId }: Props) {
 
         {newPreviewUrl && (
           <div className="space-y-2">
-            <div className="rounded-xl overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]">
+            <div className="rounded-xl overflow-hidden bg-[#F5F5F5] border border-[#E5E5E5]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={newPreviewUrl}
@@ -216,14 +216,14 @@ export default function QuotesList({ bookId }: Props) {
               <button
                 type="button"
                 onClick={() => newFileInputRef.current?.click()}
-                className="text-xs font-medium text-[#38312B] bg-[#F3EFE8] px-2.5 py-1 rounded-lg cursor-pointer"
+                className="text-xs font-medium text-[#111111] bg-[#F5F5F5] px-2.5 py-1 rounded-lg cursor-pointer"
               >
                 Replace image
               </button>
               <button
                 type="button"
                 onClick={handleRemoveNewImage}
-                className="text-xs font-medium text-[#8A2C2C] px-2 py-1 rounded-lg cursor-pointer"
+                className="text-xs font-medium text-[#111111] px-2 py-1 rounded-lg cursor-pointer"
               >
                 Remove
               </button>
@@ -231,20 +231,20 @@ export default function QuotesList({ bookId }: Props) {
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EAE4DE] md:border-gray-200">
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E5E5] md:border-gray-200">
           <div className="flex items-center gap-2">
             <input
               type="number"
               value={newPage}
               onChange={(e) => setNewPage(e.target.value)}
               placeholder="Page (optional)"
-              className="text-xs text-[#81766D] md:text-gray-600 bg-transparent focus:outline-none w-28 placeholder:text-[#A49A91] md:placeholder:text-gray-400"
+              className="text-xs text-[#525252] md:text-gray-600 bg-transparent focus:outline-none w-28 placeholder:text-[#737373] md:placeholder:text-gray-400"
             />
             {!newPreviewUrl && (
               <button
                 type="button"
                 onClick={() => newFileInputRef.current?.click()}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#81766D] hover:text-[#38312B] px-2 py-1 rounded-lg hover:bg-[#F3EFE8] transition cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#525252] hover:text-[#111111] px-2 py-1 rounded-lg hover:bg-[#F5F5F5] transition cursor-pointer"
               >
                 <ImagePlus size={14} />
                 <span>Image</span>
@@ -263,7 +263,7 @@ export default function QuotesList({ bookId }: Props) {
       {/* Quotes list */}
       {quotes.length === 0 ? (
         <div className="text-center py-6">
-          <p className="text-sm text-[#81766D] md:text-gray-500">No quotes saved yet</p>
+          <p className="text-sm text-[#525252] md:text-gray-500">No quotes saved yet</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -273,12 +273,12 @@ export default function QuotesList({ bookId }: Props) {
             return (
               <div
                 key={quote.id}
-                className="group bg-white border border-[#EAE4DE] md:border-gray-100 rounded-xl p-4 shadow-2xs transition space-y-3"
+                className="group bg-white border border-[#E5E5E5] md:border-gray-100 rounded-xl p-4 shadow-2xs transition space-y-3"
               >
                 {editId === quote.id ? (
                   <div className="space-y-2.5">
                     {editError && (
-                      <p className="text-xs text-[#8A2C2C] bg-[#FDF2F2] border border-[#F5D0D0] rounded-lg px-2.5 py-1.5">
+                      <p className="text-xs text-[#111111] bg-[#FAFAFA] border border-[#F5D0D0] rounded-lg px-2.5 py-1.5">
                         {editError}
                       </p>
                     )}
@@ -291,7 +291,7 @@ export default function QuotesList({ bookId }: Props) {
                     />
                     {activeEditPreview ? (
                       <div className="space-y-1.5">
-                        <div className="rounded-lg overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]">
+                        <div className="rounded-lg overflow-hidden bg-[#F5F5F5] border border-[#E5E5E5]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={activeEditPreview}
@@ -303,14 +303,14 @@ export default function QuotesList({ bookId }: Props) {
                           <button
                             type="button"
                             onClick={() => editFileInputRef.current?.click()}
-                            className="text-xs font-medium text-[#38312B] bg-[#F3EFE8] px-2.5 py-1 rounded-lg cursor-pointer"
+                            className="text-xs font-medium text-[#111111] bg-[#F5F5F5] px-2.5 py-1 rounded-lg cursor-pointer"
                           >
                             Replace image
                           </button>
                           <button
                             type="button"
                             onClick={handleRemoveEditImage}
-                            className="text-xs font-medium text-[#8A2C2C] px-2 py-1 rounded-lg cursor-pointer"
+                            className="text-xs font-medium text-[#111111] px-2 py-1 rounded-lg cursor-pointer"
                           >
                             Remove
                           </button>
@@ -320,7 +320,7 @@ export default function QuotesList({ bookId }: Props) {
                       <button
                         type="button"
                         onClick={() => editFileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#81766D] hover:text-[#38312B] px-2.5 py-1.5 rounded-lg border border-[#EAE4DE] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525252] hover:text-[#111111] px-2.5 py-1.5 rounded-lg border border-[#E5E5E5] cursor-pointer"
                       >
                         <ImagePlus size={13} />
                         <span>Add image</span>
@@ -331,7 +331,7 @@ export default function QuotesList({ bookId }: Props) {
                       value={editText}
                       onChange={(e) => setEditText(e.target.value)}
                       rows={3}
-                      className="w-full text-sm text-[#38312B] md:text-gray-800 border border-[#EAE4DE] md:border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-none font-serif"
+                      className="w-full text-sm text-[#111111] md:text-gray-800 border border-[#E5E5E5] md:border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#737373] resize-none font-serif"
                       autoFocus
                     />
                     <div className="flex gap-2">
@@ -339,7 +339,7 @@ export default function QuotesList({ bookId }: Props) {
                         type="button"
                         disabled={isSavingEdit}
                         onClick={() => saveEdit(quote)}
-                        className="flex items-center gap-1 text-xs bg-[#38312B] md:bg-gray-900 text-white px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer"
+                        className="flex items-center gap-1 text-xs bg-[#111111] md:bg-gray-900 text-white px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer"
                       >
                         {isSavingEdit ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
                         <span>Save</span>
@@ -348,7 +348,7 @@ export default function QuotesList({ bookId }: Props) {
                         type="button"
                         disabled={isSavingEdit}
                         onClick={cancelEdit}
-                        className="flex items-center gap-1 text-xs text-[#81766D] hover:text-[#38312B] px-2 py-1.5 cursor-pointer"
+                        className="flex items-center gap-1 text-xs text-[#525252] hover:text-[#111111] px-2 py-1.5 cursor-pointer"
                       >
                         <X size={12} /> Cancel
                       </button>
@@ -357,7 +357,7 @@ export default function QuotesList({ bookId }: Props) {
                 ) : (
                   <>
                     {quote.imageUrl && quote.imageUrl.trim() !== '' && (
-                      <div className="rounded-lg overflow-hidden bg-[#F6F2EE]">
+                      <div className="rounded-lg overflow-hidden bg-[#F5F5F5]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={quote.imageUrl}
@@ -367,10 +367,10 @@ export default function QuotesList({ bookId }: Props) {
                         />
                       </div>
                     )}
-                    <p className="font-serif text-[15.5px] text-[#38312B] md:text-gray-800 leading-relaxed whitespace-pre-wrap">
+                    <p className="font-serif text-[15.5px] text-[#111111] md:text-gray-800 leading-relaxed whitespace-pre-wrap">
                       {quote.text}
                     </p>
-                    <div className="flex items-center justify-between pt-2 border-t border-[#F0EAE4] md:border-gray-50">
+                    <div className="flex items-center justify-between pt-2 border-t border-[#F0F0F0] md:border-gray-50">
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
@@ -383,7 +383,7 @@ export default function QuotesList({ bookId }: Props) {
                           <Heart size={14} fill={quote.favorite ? 'currentColor' : 'none'} />
                         </button>
                         {quote.page && (
-                          <span className="text-xs text-[#81766D] md:text-gray-400 font-medium">
+                          <span className="text-xs text-[#525252] md:text-gray-400 font-medium">
                             p. {quote.page}
                           </span>
                         )}
@@ -393,7 +393,7 @@ export default function QuotesList({ bookId }: Props) {
                           type="button"
                           onClick={() => startEdit(quote)}
                           aria-label="Edit quote"
-                          className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#81766D] hover:text-[#38312B] rounded-lg hover:bg-[#F4EFEA] transition cursor-pointer"
+                          className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#525252] hover:text-[#111111] rounded-lg hover:bg-[#F4EFEA] transition cursor-pointer"
                         >
                           <Pencil size={15} />
                         </button>
@@ -401,7 +401,7 @@ export default function QuotesList({ bookId }: Props) {
                           type="button"
                           onClick={() => deleteQuote(quote.id)}
                           aria-label="Delete quote"
-                          className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#81766D] hover:text-red-500 rounded-lg hover:bg-red-50 transition cursor-pointer"
+                          className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#525252] hover:text-red-500 rounded-lg hover:bg-red-50 transition cursor-pointer"
                         >
                           <Trash2 size={15} />
                         </button>

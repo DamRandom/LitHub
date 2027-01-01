@@ -26,8 +26,8 @@ export default function QuotesPage() {
   ) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3">
-        <div className="w-8 h-8 border-[3px] border-[#38312B] md:border-neutral-900 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs text-[#81766D] md:text-neutral-500 font-medium tracking-wide">
+        <div className="w-8 h-8 border-[3px] border-[#111111] md:border-neutral-900 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-[#525252] md:text-neutral-500 font-medium tracking-wide">
           Loading quotes...
         </p>
       </div>
