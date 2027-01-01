@@ -3,6 +3,8 @@ import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
 import { parseBoundedInt, safeParseTags } from '@/lib/validation'
 import { formatLocalDateKey } from '@/lib/reading-streak'
+import { hasRealBookRating } from '@/lib/finish-book'
+import { normalizePersonalReview } from '@/lib/reading-history'
 
 /**
  * POST /api/books/[id]/complete
@@ -47,16 +49,61 @@ export async function POST(
       ratingToSave = parsedRating.value
     }
 
+    const personalReview =
+      body && typeof body === 'object' && 'personalReview' in body && typeof body.personalReview === 'string'
+        ? normalizePersonalReview(body.personalReview)
+        : null
+
     const nowDate = formatLocalDateKey(new Date())
+    const finalDateFinished = book.dateFinished || nowDate
+
+    // Close active ReadingCycle or create one if none exists
+    const existingCycles = await prisma.readingCycle.findMany({
+      where: { bookId: id, usuario: user.usuario },
+      select: { id: true, cycleNumber: true, startedAt: true, finishedAt: true },
+    })
+    const activeCycle = existingCycles
+      .filter((c) => !c.finishedAt)
+      .sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
+
+    if (activeCycle) {
+      await prisma.readingCycle.update({
+        where: { id: activeCycle.id },
+        data: {
+          finishedAt: finalDateFinished,
+          rating: hasRealBookRating(ratingToSave) ? ratingToSave : null,
+          ...(personalReview !== null ? { personalReview } : {}),
+        },
+      })
+    } else if (book.status !== 'finished' || existingCycles.length === 0) {
+      const nextCycleNumber = existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0) + 1
+      await prisma.readingCycle.create({
+        data: {
+          bookId: id,
+          usuario: user.usuario,
+          cycleNumber: nextCycleNumber,
+          startedAt: book.dateStarted ? book.dateStarted.trim().slice(0, 10) : null,
+          finishedAt: finalDateFinished,
+          rating: hasRealBookRating(ratingToSave) ? ratingToSave : null,
+          personalReview,
+        },
+      })
+    }
 
     const updated = await prisma.book.update({
       where: { id },
       data: {
         status: 'finished',
         progress: 100,
-        dateFinished: book.dateFinished || nowDate,
+        dateFinished: finalDateFinished,
         rating: ratingToSave,
         lastOpenedAt: new Date(),
+      },
+      include: {
+        readingCycles: {
+          where: { usuario: user.usuario },
+          orderBy: { cycleNumber: 'asc' },
+        },
       },
     })
 

@@ -6,7 +6,10 @@ export interface ReadingCycle {
   cycleNumber: number
   startedAt?: string | null
   finishedAt?: string | null
+  rating?: number | null
+  personalReview?: string | null
   createdAt?: string
+  updatedAt?: string
 }
 
 export interface Book {
@@ -78,6 +81,7 @@ export interface ReadingSession {
   id: string
   usuario?: string              // User owner (FK to User.usuario)
   bookId: string
+  cycleId?: string | null
   date: string                  // ISO date string YYYY-MM-DD
   minutes: number
   seconds?: number              // Exact duration in seconds

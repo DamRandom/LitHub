@@ -4,6 +4,7 @@ import { isFutureCalendarDate, isValidCalendarDateKey } from '@/lib/validation'
 export interface FinishBookInput {
   dateFinished: string
   rating: number | null
+  personalReview?: string | null
   dateStarted?: string | null
   todayKey?: string
 }
@@ -13,11 +14,12 @@ export type FinishBookValidationResult =
       valid: true
       dateFinished: string
       rating: number
+      personalReview: string | null
     }
   | {
       valid: false
       error: string
-      field: 'dateFinished' | 'rating'
+      field: 'dateFinished' | 'rating' | 'personalReview'
     }
 
 /**
@@ -66,10 +68,16 @@ export function validateFinishBookInput(input: FinishBookInput): FinishBookValid
     }
   }
 
+  const normalizedReview =
+    typeof input.personalReview === 'string' && input.personalReview.trim().length > 0
+      ? input.personalReview.trim().slice(0, 5000)
+      : null
+
   return {
     valid: true,
     dateFinished: normalizedDate,
     rating,
+    personalReview: normalizedReview,
   }
 }
 

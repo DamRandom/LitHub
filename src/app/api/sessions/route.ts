@@ -10,6 +10,7 @@ import {
 function serializeSession(s: {
   id: string
   bookId: string
+  cycleId?: string | null
   pagesRead: number
   durationMinutes: number
   durationSeconds: number
@@ -22,6 +23,7 @@ function serializeSession(s: {
     id: s.id,
     usuario: s.usuario,
     bookId: s.bookId,
+    cycleId: s.cycleId ?? null,
     date: s.date,
     minutes: s.durationMinutes,
     seconds: s.durationSeconds > 0 ? s.durationSeconds : s.durationMinutes * 60,
@@ -91,7 +93,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
     }
 
-    const { bookId, date, minutes, seconds, pagesRead, startedAt, endedAt } = body as Record<
+    const { bookId, cycleId, date, minutes, seconds, pagesRead, startedAt, endedAt } = body as Record<
       string,
       unknown
     >
@@ -175,9 +177,34 @@ export async function POST(req: Request) {
       parsedEndedAt = new Date(endedAt as string)
     }
 
+    // Resolve ReadingCycle association: use explicit owned cycleId if provided,
+    // otherwise automatically bind to the book's active (unfinished) ReadingCycle.
+    let resolvedCycleId: string | null = null
+    if (typeof cycleId === 'string' && cycleId.trim()) {
+      const ownedCycle = await prisma.readingCycle.findFirst({
+        where: { id: cycleId.trim(), bookId: ownedBook.id, usuario: user.usuario },
+        select: { id: true },
+      })
+      if (!ownedCycle) {
+        return NextResponse.json(
+          { success: false, message: 'Reading cycle not found or access denied.' },
+          { status: 403 }
+        )
+      }
+      resolvedCycleId = ownedCycle.id
+    } else {
+      const activeCycle = await prisma.readingCycle.findFirst({
+        where: { bookId: ownedBook.id, usuario: user.usuario, finishedAt: null },
+        orderBy: { cycleNumber: 'desc' },
+        select: { id: true },
+      })
+      resolvedCycleId = activeCycle?.id ?? null
+    }
+
     const created = await prisma.readingSession.create({
       data: {
         bookId: ownedBook.id,
+        cycleId: resolvedCycleId,
         date: finalDate,
         durationMinutes,
         durationSeconds,

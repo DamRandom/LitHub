@@ -338,16 +338,53 @@ const prismaModels = {
         .filter((rc) => matchesWhere(rc, where))
         .map((rc) => applySelect({ ...rc }, select)!)
     },
+    async findFirst({
+      where,
+      select,
+      orderBy,
+    }: {
+      where?: Record<string, unknown>
+      select?: Record<string, boolean>
+      orderBy?: Record<string, 'asc' | 'desc'>
+    }) {
+      const list = db.readingCycles.filter((rc) => matchesWhere(rc, where))
+      if (orderBy && 'cycleNumber' in orderBy) {
+        list.sort((a, b) =>
+          orderBy.cycleNumber === 'desc'
+            ? Number(b.cycleNumber) - Number(a.cycleNumber)
+            : Number(a.cycleNumber) - Number(b.cycleNumber)
+        )
+      }
+      const found = list[0] ?? null
+      return applySelect(found ? { ...found } : null, select)
+    },
     async create({ data }: { data: Row }) {
+      const duplicate = db.readingCycles.find(
+        (rc) => rc.bookId === data.bookId && rc.cycleNumber === (data.cycleNumber ?? 1)
+      )
+      if (duplicate) {
+        throw new Error('Unique constraint failed on ReadingCycle (bookId, cycleNumber)')
+      }
+      const now = new Date()
       const row: Row = {
         id: cuid(),
         cycleNumber: 1,
         startedAt: null,
         finishedAt: null,
-        createdAt: new Date(),
+        rating: null,
+        personalReview: null,
+        createdAt: now,
+        updatedAt: now,
         ...data,
       }
       db.readingCycles.push(row)
+      return { ...row }
+    },
+    async update({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) {
+      const row = db.readingCycles.find((rc) => matchesWhere(rc, where))
+      if (!row) throw new Error('ReadingCycle not found')
+      applyUpdateData(row, data)
+      row.updatedAt = new Date()
       return { ...row }
     },
     async deleteMany({ where }: { where?: Record<string, unknown> }) {
@@ -486,6 +523,7 @@ const prismaModels = {
     async create({ data }: { data: Row }) {
       const row: Row = {
         id: cuid(),
+        cycleId: null,
         pagesRead: 0,
         durationMinutes: 0,
         durationSeconds: 0,

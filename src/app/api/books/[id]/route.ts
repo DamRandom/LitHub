@@ -16,6 +16,8 @@ import {
   type ValidBookStatus,
 } from '@/lib/validation'
 import { resolveBookStatusTransition } from '@/lib/reading-lifecycle'
+import { hasRealBookRating } from '@/lib/finish-book'
+import { normalizePersonalReview } from '@/lib/reading-history'
 
 export async function GET(
   _req: Request,
@@ -301,23 +303,134 @@ export async function PUT(
       updateData.lastCfi = null
     }
 
-    // Archive completed cycle when transitioning from finished -> reading (re-read)
+    // Synchronize ReadingCycle records without overwriting previous completed cycles
+    const existingCycles = await prisma.readingCycle.findMany({
+      where: { bookId: id, usuario: user.usuario },
+      select: { id: true, cycleNumber: true, startedAt: true, finishedAt: true },
+    })
+    let maxCycleNumber = existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0)
+    const activeOpenCycle = existingCycles
+      .filter((c) => !c.finishedAt)
+      .sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
+
+    const hasExplicitPersonalReview = payload.personalReview !== undefined
+    const normalizedPersonalReview = hasExplicitPersonalReview
+      ? normalizePersonalReview(
+          typeof payload.personalReview === 'string' ? payload.personalReview : null
+        )
+      : undefined
+
+    const effectiveRating =
+      typeof updateData.rating === 'number'
+        ? updateData.rating
+        : typeof existing.rating === 'number'
+          ? existing.rating
+          : 0
+    const cycleRating = hasRealBookRating(effectiveRating) ? effectiveRating : null
+
     if (lifecycle.archiveCompletedCycle) {
-      const existingCycles = await prisma.readingCycle.findMany({
-        where: { bookId: id, usuario: user.usuario },
-        select: { cycleNumber: true },
-      })
-      const nextCycleNumber =
-        existingCycles.reduce((max, c) => Math.max(max, c.cycleNumber), 0) + 1
+      // Transitioning finished -> reading (re-read):
+      // Archive previous completed reading ONLY if no cycle already captures it,
+      // then open a new active ReadingCycle for the new read.
+      const alreadyArchived = existingCycles.some(
+        (c) => c.finishedAt && c.finishedAt === lifecycle.archiveCompletedCycle?.finishedAt
+      )
+      if (!alreadyArchived) {
+        maxCycleNumber += 1
+        await prisma.readingCycle.create({
+          data: {
+            bookId: id,
+            usuario: user.usuario,
+            cycleNumber: maxCycleNumber,
+            startedAt: lifecycle.archiveCompletedCycle.startedAt,
+            finishedAt: lifecycle.archiveCompletedCycle.finishedAt,
+            rating: hasRealBookRating(existing.rating) ? existing.rating : null,
+            personalReview: null,
+          },
+        })
+      }
+      maxCycleNumber += 1
       await prisma.readingCycle.create({
         data: {
           bookId: id,
           usuario: user.usuario,
-          cycleNumber: nextCycleNumber,
-          startedAt: lifecycle.archiveCompletedCycle.startedAt,
-          finishedAt: lifecycle.archiveCompletedCycle.finishedAt,
+          cycleNumber: maxCycleNumber,
+          startedAt: lifecycle.dateStarted,
+          finishedAt: null,
+          rating: null,
+          personalReview: null,
         },
       })
+    } else if (nextStatus === 'reading' && previousStatus !== 'reading' && !activeOpenCycle) {
+      // Starting a first (or new) read from unread/paused/abandoned: ensure an active cycle exists
+      maxCycleNumber += 1
+      await prisma.readingCycle.create({
+        data: {
+          bookId: id,
+          usuario: user.usuario,
+          cycleNumber: maxCycleNumber,
+          startedAt: lifecycle.dateStarted,
+          finishedAt: null,
+          rating: null,
+          personalReview: null,
+        },
+      })
+    } else if (nextStatus === 'finished' && (previousStatus !== 'finished' || hasExplicitPersonalReview)) {
+      // Completing a reading cycle: close active cycle or create a new completed cycle
+      if (activeOpenCycle) {
+        await prisma.readingCycle.update({
+          where: { id: activeOpenCycle.id },
+          data: {
+            startedAt: lifecycle.dateStarted ?? activeOpenCycle.startedAt,
+            finishedAt: lifecycle.dateFinished,
+            rating: cycleRating,
+            ...(hasExplicitPersonalReview ? { personalReview: normalizedPersonalReview ?? null } : {}),
+          },
+        })
+      } else if (previousStatus !== 'finished') {
+        maxCycleNumber += 1
+        await prisma.readingCycle.create({
+          data: {
+            bookId: id,
+            usuario: user.usuario,
+            cycleNumber: maxCycleNumber,
+            startedAt: lifecycle.dateStarted,
+            finishedAt: lifecycle.dateFinished,
+            rating: cycleRating,
+            personalReview: normalizedPersonalReview ?? null,
+          },
+        })
+      } else {
+        // Already finished and updating review/rating/date on the latest cycle
+        const latestCycle = [...existingCycles].sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
+        if (latestCycle) {
+          await prisma.readingCycle.update({
+            where: { id: latestCycle.id },
+            data: {
+              ...(explicitDateFinished !== undefined ? { finishedAt: lifecycle.dateFinished } : {}),
+              ...(payload.rating !== undefined ? { rating: cycleRating } : {}),
+              ...(hasExplicitPersonalReview ? { personalReview: normalizedPersonalReview ?? null } : {}),
+            },
+          })
+        }
+      }
+    } else if (
+      nextStatus === 'finished' &&
+      previousStatus === 'finished' &&
+      (payload.rating !== undefined || explicitDateFinished !== undefined || explicitDateStarted !== undefined)
+    ) {
+      // Keep the latest completed cycle synchronized when editing a finished book's dates or rating
+      const latestCycle = [...existingCycles].sort((a, b) => b.cycleNumber - a.cycleNumber)[0]
+      if (latestCycle) {
+        await prisma.readingCycle.update({
+          where: { id: latestCycle.id },
+          data: {
+            ...(explicitDateStarted !== undefined ? { startedAt: lifecycle.dateStarted } : {}),
+            ...(explicitDateFinished !== undefined ? { finishedAt: lifecycle.dateFinished } : {}),
+            ...(payload.rating !== undefined ? { rating: cycleRating } : {}),
+          },
+        })
+      }
     }
 
     const updated = await prisma.book.update({

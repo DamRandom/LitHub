@@ -16,7 +16,6 @@ import {
   ImagePlus,
   Loader2,
 } from 'lucide-react'
-import Image from 'next/image'
 import { useApp } from '@/lib/context'
 import { useAuth } from '@/lib/auth-context'
 import { resolveAsyncViewState } from '@/lib/ui-state'
@@ -311,13 +310,14 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                     {book ? (
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div className="w-9 h-[54px] flex-shrink-0 bg-[#F6F2EE] rounded-md overflow-hidden relative shadow-[0_2px_6px_rgba(56,49,43,0.1)]">
-                          {book.coverImage ? (
-                            <Image
+                          {book.coverImage?.trim() ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
                               src={book.coverImage}
                               alt={book.title}
-                              fill
-                              sizes="44px"
-                              className="object-cover"
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover"
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-[#A49A91]">

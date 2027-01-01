@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useApp } from '@/lib/context'
@@ -54,24 +53,14 @@ export default function ContinueReading() {
                 aria-label={`Continue reading ${featuredBook.title}`}
                 className="relative w-[184px] sm:w-[200px] aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] shadow-[0_6px_18px_rgba(56,49,43,0.12)] border border-[#EAE4DE]/80 cursor-pointer mb-5 flex-shrink-0"
               >
-                {featuredBook.coverImage ? (
-                  featuredBook.coverImage.startsWith('data:') ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={featuredBook.coverImage}
-                      alt={featuredBook.title}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <Image
-                      src={featuredBook.coverImage}
-                      alt={featuredBook.title}
-                      fill
-                      sizes="210px"
-                      className="object-cover"
-                      priority
-                    />
-                  )
+                {featuredBook.coverImage?.trim() ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={featuredBook.coverImage}
+                    alt={featuredBook.title}
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-[#F6F2EE]">
                     <BookOpen size={34} className="text-[#A49A91] mb-2 stroke-[1.5]" />
@@ -148,24 +137,14 @@ export default function ContinueReading() {
 
               <div className="flex-shrink-0 w-1/3 flex justify-center items-center">
                 <div className="book-spine-effect relative w-full aspect-[2/3] max-w-[240px] overflow-hidden bg-neutral-200">
-                  {featuredBook.coverImage ? (
-                    featuredBook.coverImage.startsWith('data:') ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={featuredBook.coverImage}
-                        alt={featuredBook.title}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Image
-                        src={featuredBook.coverImage}
-                        alt={featuredBook.title}
-                        fill
-                        sizes="350px"
-                        className="object-cover"
-                        priority
-                      />
-                    )
+                  {featuredBook.coverImage?.trim() ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={featuredBook.coverImage}
+                      alt={featuredBook.title}
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-neutral-100 via-neutral-200 to-neutral-300 flex flex-col items-center justify-center p-4 text-center">
                       <BookOpen size={44} className="text-neutral-400 mb-2 stroke-[1.5]" />

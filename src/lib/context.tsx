@@ -14,7 +14,14 @@ import { useAuth } from './auth-context'
 import { getGuestInitialData } from './sample-books'
 import { precacheDefaultCatalogEpubs } from './offline/epub-cache'
 import { clearReadingGoalsMemoryCache } from './reading-goals-cache'
+import { formatLocalDateKey } from './reading-streak'
+import { hasRealBookRating } from './finish-book'
+import { normalizePersonalReview } from './reading-history'
 import BookReaderModal from '@/components/reader/BookReaderModal'
+
+export type BookUpdatePayload = Partial<Book> & {
+  personalReview?: string | null
+}
 
 interface AppContextValue {
   data: AppData
@@ -25,7 +32,8 @@ interface AppContextValue {
   clearSaveError: () => void
   refresh: () => Promise<void>
   addBook: (book: Omit<Book, 'id' | 'addedAt'>) => Promise<Book | null>
-  updateBook: (id: string, updates: Partial<Book>) => Promise<{ ok: boolean; error?: string }>
+  updateBook: (id: string, updates: BookUpdatePayload) => Promise<{ ok: boolean; error?: string }>
+  rereadBook: (id: string) => Promise<{ ok: boolean; book?: Book; error?: string }>
   deleteBook: (id: string) => Promise<void>
   addCollection: (name: string, description?: string, coverColor?: string) => Promise<Collection | null>
   updateCollection: (id: string, updates: Partial<Collection>) => Promise<void>
@@ -239,15 +247,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateBook = async (
     id: string,
-    updates: Partial<Book>
+    updates: BookUpdatePayload
   ): Promise<{ ok: boolean; error?: string }> => {
     if (isGuest) {
       setData((prev) => {
+        const nowIso = new Date().toISOString()
         const updated = {
           ...prev,
-          books: prev.books.map((b) =>
-            b.id === id ? { ...b, ...updates, updatedAt: new Date().toISOString() } : b
-          ),
+          books: prev.books.map((b) => {
+            if (b.id !== id) return b
+            const { personalReview, ...bookFields } = updates
+            const nextBook: Book = { ...b, ...bookFields, updatedAt: nowIso }
+            const existingCycles = Array.isArray(b.readingCycles) ? [...b.readingCycles] : []
+            if (nextBook.status === 'finished' && (b.status !== 'finished' || personalReview !== undefined)) {
+              const openIdx = existingCycles.findIndex((c) => !c.finishedAt)
+              const ratingVal = hasRealBookRating(nextBook.rating) ? (nextBook.rating as number) : null
+              const reviewVal = personalReview !== undefined ? normalizePersonalReview(personalReview) : null
+              if (openIdx >= 0) {
+                existingCycles[openIdx] = {
+                  ...existingCycles[openIdx],
+                  finishedAt: nextBook.dateFinished || formatLocalDateKey(new Date()),
+                  rating: ratingVal,
+                  ...(personalReview !== undefined ? { personalReview: reviewVal } : {}),
+                  updatedAt: nowIso,
+                }
+              } else {
+                const maxNum = existingCycles.reduce((m, c) => Math.max(m, c.cycleNumber), 0)
+                existingCycles.push({
+                  id: `guest-cycle-${Date.now()}`,
+                  bookId: b.id,
+                  cycleNumber: maxNum + 1,
+                  startedAt: nextBook.dateStarted || null,
+                  finishedAt: nextBook.dateFinished || formatLocalDateKey(new Date()),
+                  rating: ratingVal,
+                  personalReview: reviewVal,
+                  createdAt: nowIso,
+                  updatedAt: nowIso,
+                })
+              }
+              nextBook.readingCycles = existingCycles
+            }
+            return nextBook
+          }),
         }
         persistGuestData(updated)
         return updated
@@ -284,6 +325,98 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Error updating book:', error)
       const errMsg = 'Network error while saving book changes.'
+      reportSaveError(errMsg)
+      return { ok: false, error: errMsg }
+    }
+  }
+
+  const rereadBook = async (
+    id: string
+  ): Promise<{ ok: boolean; book?: Book; error?: string }> => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(`epub_cfi_${id}`)
+      } catch {
+        /* ignore */
+      }
+    }
+
+    if (isGuest) {
+      let createdBook: Book | undefined
+      const today = formatLocalDateKey(new Date())
+      const nowIso = new Date().toISOString()
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          books: prev.books.map((b) => {
+            if (b.id !== id) return b
+            const existingCycles = Array.isArray(b.readingCycles) ? [...b.readingCycles] : []
+            let maxNum = existingCycles.reduce((m, c) => Math.max(m, c.cycleNumber), 0)
+            if (b.status === 'finished' && existingCycles.length === 0) {
+              maxNum = 1
+              existingCycles.push({
+                id: `guest-cycle-${b.id}-1`,
+                bookId: b.id,
+                cycleNumber: 1,
+                startedAt: b.dateStarted || null,
+                finishedAt: b.dateFinished || today,
+                rating: hasRealBookRating(b.rating) ? (b.rating as number) : null,
+                personalReview: null,
+                createdAt: nowIso,
+                updatedAt: nowIso,
+              })
+            }
+            existingCycles.push({
+              id: `guest-cycle-${Date.now()}`,
+              bookId: b.id,
+              cycleNumber: maxNum + 1,
+              startedAt: today,
+              finishedAt: null,
+              rating: null,
+              personalReview: null,
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            })
+            createdBook = {
+              ...b,
+              status: 'reading',
+              dateStarted: today,
+              dateFinished: null,
+              progress: 0,
+              lastCfi: null,
+              lastOpenedAt: nowIso,
+              readingCycles: existingCycles,
+              updatedAt: nowIso,
+            }
+            return createdBook
+          }),
+        }
+        persistGuestData(updated)
+        return updated
+      })
+      return { ok: true, book: createdBook }
+    }
+
+    try {
+      const res = await fetch(`/api/books/${id}/reread`, {
+        method: 'POST',
+      })
+      const result = await res.json().catch(() => ({}))
+      if (!res.ok || !result.success || !result.book) {
+        const errMsg = result.message || 'Could not start a new reading cycle.'
+        reportSaveError(errMsg)
+        return { ok: false, error: errMsg }
+      }
+      const nextBook = result.book as Book
+      setData((prev) => ({
+        ...prev,
+        books: prev.books.map((b) => (b.id === id ? { ...b, ...nextBook } : b)),
+      }))
+      clearReadingGoalsMemoryCache()
+      return { ok: true, book: nextBook }
+    } catch (error) {
+      console.error('Error starting re-read:', error)
+      const errMsg = 'Network error while starting a new reading cycle.'
       reportSaveError(errMsg)
       return { ok: false, error: errMsg }
     }
@@ -1051,6 +1184,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         refresh,
         addBook,
         updateBook,
+        rereadBook,
         deleteBook,
         addCollection,
         updateCollection,

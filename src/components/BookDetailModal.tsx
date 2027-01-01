@@ -24,7 +24,12 @@ import NotesList from './NotesList'
 import QuotesList from './QuotesList'
 import SessionLogger from './SessionLogger'
 import FinishBookModal from './FinishBookModal'
+import ReadingHistoryModal from './ReadingHistoryModal'
 import { hasRealBookRating } from '@/lib/finish-book'
+import {
+  formatCycleOrdinal,
+  getVisibleReadingHistorySummary,
+} from '@/lib/reading-history'
 
 interface Props {
   book: Book
@@ -75,7 +80,7 @@ function buildEditForm(b: Book): EditFormState {
 }
 
 export default function BookDetailModal({ book, onClose }: Props) {
-  const { updateBook, deleteBook, data, openReader } = useApp()
+  const { updateBook, rereadBook, deleteBook, data, openReader } = useApp()
   const { isGuest } = useAuth()
   const currentBook = data.books.find((b) => b.id === book.id) || book
   const todayLocal = formatLocalDateKey(new Date())
@@ -92,6 +97,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
   const [showFinishModal, setShowFinishModal] = useState(false)
   const [isFinishingBook, setIsFinishingBook] = useState(false)
   const [finishModalError, setFinishModalError] = useState<string | null>(null)
+  const [showFullHistoryModal, setShowFullHistoryModal] = useState(false)
 
   useEffect(() => {
     return () => {
@@ -110,7 +116,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
   }
 
   function handleCloseModal() {
-    if (isSavingEdit || isUploadingCover || showFinishModal || isFinishingBook) return
+    if (isSavingEdit || isUploadingCover || showFinishModal || isFinishingBook || showFullHistoryModal) return
     clearPendingCover()
     onClose()
   }
@@ -126,9 +132,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
           computeReadingDurationDays(currentBook.dateStarted, currentBook.dateFinished)
         )
       : null
-  const previousCycles = Array.isArray(currentBook.readingCycles)
-    ? currentBook.readingCycles
-    : []
+  const readingHistorySummary = getVisibleReadingHistorySummary(currentBook, 3)
 
   function handleStatusChange(status: Book['status']) {
     if (status === currentBook.status) return
@@ -143,7 +147,11 @@ export default function BookDetailModal({ book, onClose }: Props) {
     }
   }
 
-  async function handleConfirmFinish(values: { dateFinished: string; rating: number }) {
+  async function handleConfirmFinish(values: {
+    dateFinished: string
+    rating: number
+    personalReview: string | null
+  }) {
     setIsFinishingBook(true)
     setFinishModalError(null)
     const statusUpdates = buildStatusTransitionUpdates(currentBook, 'finished')
@@ -151,6 +159,7 @@ export default function BookDetailModal({ book, onClose }: Props) {
       ...statusUpdates,
       dateFinished: values.dateFinished,
       rating: values.rating,
+      personalReview: values.personalReview,
     })
     setIsFinishingBook(false)
     if (!result.ok) {
@@ -166,7 +175,15 @@ export default function BookDetailModal({ book, onClose }: Props) {
     setFinishModalError(null)
   }
 
-  function handleStartOrContinueReading() {
+  async function handleStartOrContinueReading() {
+    if (currentBook.status === 'finished') {
+      const res = await rereadBook(currentBook.id)
+      if (res.ok && res.book) {
+        onClose()
+        openReader(res.book)
+      }
+      return
+    }
     let bookToOpen = currentBook
     if (currentBook.status !== 'reading') {
       const statusUpdates = buildStatusTransitionUpdates(currentBook, 'reading')
@@ -1045,34 +1062,79 @@ export default function BookDetailModal({ book, onClose }: Props) {
                       )}
                     </div>
 
-                    {previousCycles.length > 0 && (
-                      <div className="pt-3 border-t border-[#EAE4DE] md:border-neutral-100 space-y-2">
-                        <h3 className="text-[11px] font-semibold text-[#81766D] uppercase tracking-wider">
-                          Previous readings
-                        </h3>
-                        <ul className="space-y-1.5">
-                          {previousCycles.map((cycle) => {
+                    {readingHistorySummary.totalCount > 0 && (
+                      <div className="pt-4 border-t border-[#EAE4DE] md:border-neutral-100 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-[11px] font-semibold text-[#81766D] uppercase tracking-wider">
+                            Reading History
+                          </h3>
+                          <span className="text-[11px] text-[#A49A91] tabular-nums">
+                            {readingHistorySummary.totalCount}{' '}
+                            {readingHistorySummary.totalCount === 1 ? 'read' : 'reads'}
+                          </span>
+                        </div>
+                        <ul className="divide-y divide-[#F0EAE4] md:divide-neutral-100">
+                          {readingHistorySummary.visibleCycles.map((cycle) => {
                             const cycleDur = formatReadingDurationDays(
                               computeReadingDurationDays(cycle.startedAt, cycle.finishedAt)
                             )
+                            const hasCycleRating = hasRealBookRating(cycle.rating)
                             return (
                               <li
                                 key={cycle.id || `cycle-${cycle.cycleNumber}`}
-                                className="text-xs text-[#38312B] flex flex-wrap items-center justify-between gap-2 py-1"
+                                className="py-2.5 first:pt-0.5 last:pb-0.5 space-y-1"
                               >
-                                <span className="font-medium">
-                                  Read #{cycle.cycleNumber}
-                                </span>
-                                <span className="text-[#81766D] tabular-nums">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <span className="text-xs font-semibold text-[#38312B] md:text-neutral-900">
+                                      {formatCycleOrdinal(cycle.cycleNumber)}
+                                    </span>
+                                    {!cycle.finishedAt && (
+                                      <span className="text-[10.5px] font-medium text-[#81766D] bg-[#F6F2EE] border border-[#EAE4DE] px-1.5 py-0.5 rounded-full">
+                                        In progress
+                                      </span>
+                                    )}
+                                  </div>
+                                  {hasCycleRating && (
+                                    <div
+                                      className="flex items-center gap-0.5 text-amber-500 shrink-0"
+                                      aria-label={`Rated ${cycle.rating} out of 5`}
+                                    >
+                                      {[1, 2, 3, 4, 5].map((star) => (
+                                        <Star
+                                          key={star}
+                                          size={11}
+                                          fill={(cycle.rating || 0) >= star ? 'currentColor' : 'none'}
+                                          className={(cycle.rating || 0) >= star ? 'text-amber-500' : 'text-[#EAE4DE]'}
+                                        />
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                                <p className="text-[11.5px] text-[#81766D] md:text-neutral-500 tabular-nums">
                                   {cycle.startedAt ? formatEditorialDate(cycle.startedAt) : '—'}
                                   {' – '}
-                                  {cycle.finishedAt ? formatEditorialDate(cycle.finishedAt) : '—'}
+                                  {cycle.finishedAt ? formatEditorialDate(cycle.finishedAt) : 'In progress'}
                                   {cycleDur ? ` (${cycleDur})` : ''}
-                                </span>
+                                </p>
+                                {cycle.personalReview && cycle.personalReview.trim() !== '' && (
+                                  <p className="text-xs text-[#38312B]/85 md:text-neutral-700 leading-relaxed line-clamp-2 pt-0.5">
+                                    {cycle.personalReview}
+                                  </p>
+                                )}
                               </li>
                             )
                           })}
                         </ul>
+                        {readingHistorySummary.hasMore && (
+                          <button
+                            type="button"
+                            onClick={() => setShowFullHistoryModal(true)}
+                            className="text-xs font-medium text-[#38312B] md:text-neutral-800 hover:underline decoration-[#C4BBB2] pt-1 cursor-pointer"
+                          >
+                            View all reading history
+                          </button>
+                        )}
                       </div>
                     )}
 
@@ -1180,6 +1242,12 @@ export default function BookDetailModal({ book, onClose }: Props) {
         submitError={finishModalError}
         onConfirm={handleConfirmFinish}
         onCancel={handleCancelFinish}
+      />
+
+      <ReadingHistoryModal
+        open={showFullHistoryModal}
+        book={currentBook}
+        onClose={() => setShowFullHistoryModal(false)}
       />
     </>
   )

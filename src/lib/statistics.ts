@@ -1,4 +1,5 @@
 import type { Book, ReadingGoal, ReadingSession } from './store'
+import { computeReadingHistoryTotals } from './reading-history'
 import {
   formatLocalDateKey,
   getSessionLocalDateKey,
@@ -607,6 +608,8 @@ export interface AnnualStatsResult {
   year: number
   monthlySeries: AnnualMonthPoint[]
   totalBooksFinished: number
+  uniqueBooksFinished: number
+  totalCompletedReads: number
   totalPages: number
   totalSeconds: number
   totalMinutes: number
@@ -699,13 +702,29 @@ export function computeAnnualStats(
   }
 
   const finishedBooks: Book[] = []
+  let totalCompletedReads = 0
   let prevBooksFinished = 0
 
   for (const b of filteredBooks) {
-    const finKeys = getBookAllFinishedDateKeys(b)
+    // Count every completed ReadingCycle individually (supporting multiple reads in the same year)
+    // while counting the book only once in uniqueBooksFinished (`finishedBooks`).
+    const persistedCompletedDates = Array.isArray(b.readingCycles)
+      ? b.readingCycles
+          .map((c) => normalizeCalendarKey(c.finishedAt))
+          .filter((k): k is string => k !== null)
+      : []
+
+    const finishEvents: string[] = [...persistedCompletedDates]
+    const currentFinishedKey = getBookFinishedLocalDateKey(b)
+    if (currentFinishedKey && !persistedCompletedDates.includes(currentFinishedKey)) {
+      finishEvents.push(currentFinishedKey)
+    }
+
     let addedToCurrentYear = false
-    for (const finKey of finKeys) {
+    let addedToPrevYear = false
+    for (const finKey of finishEvents) {
       if (finKey.startsWith(yearPrefix)) {
+        totalCompletedReads += 1
         if (!addedToCurrentYear) {
           finishedBooks.push(b)
           addedToCurrentYear = true
@@ -713,7 +732,10 @@ export function computeAnnualStats(
         const m = Number(finKey.slice(5, 7)) - 1
         if (m >= 0 && m < 12) monthBooks[m] += 1
       } else if (finKey.startsWith(prevPrefix)) {
-        prevBooksFinished += 1
+        if (!addedToPrevYear) {
+          prevBooksFinished += 1
+          addedToPrevYear = true
+        }
         prevHasData = true
       }
     }
@@ -769,6 +791,8 @@ export function computeAnnualStats(
     year,
     monthlySeries,
     totalBooksFinished: finishedBooks.length,
+    uniqueBooksFinished: finishedBooks.length,
+    totalCompletedReads,
     totalPages,
     totalSeconds,
     totalMinutes,
@@ -788,6 +812,8 @@ export interface AllTimeStatsResult {
   totalMinutes: number
   totalSessions: number
   totalBooksFinished: number
+  uniqueBooksFinished: number
+  totalCompletedReads: number
   totalReadingDays: number
 }
 
@@ -803,14 +829,16 @@ export function computeAllTimeStats(
   for (const sl of slices) {
     if (sl.seconds > 0 || sl.pagesRead > 0) readingDays.add(sl.dateKey)
   }
-  const totalBooksFinished = books.filter((b) => getBookFinishedLocalDateKey(b) !== null).length
+  const historyTotals = computeReadingHistoryTotals(books)
 
   return {
     totalPages,
     totalSeconds,
     totalMinutes: Math.floor(totalSeconds / 60),
     totalSessions: unique.length,
-    totalBooksFinished,
+    totalBooksFinished: historyTotals.uniqueFinishedBooks,
+    uniqueBooksFinished: historyTotals.uniqueFinishedBooks,
+    totalCompletedReads: historyTotals.totalCompletedReads,
     totalReadingDays: readingDays.size,
   }
 }

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { Plus, ChevronRight, X, BookOpen, Play, AlertCircle } from 'lucide-react'
 import { useApp } from '@/lib/context'
@@ -126,13 +125,14 @@ export default function BooksToReadLater() {
                         className="text-left w-full flex flex-col gap-2 cursor-pointer"
                       >
                         <div className="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-[#F6F2EE] border border-[#EAE4DE]/60">
-                          {book.coverImage ? (
-                            <Image
+                          {book.coverImage?.trim() ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
                               src={book.coverImage}
                               alt={book.title}
-                              fill
-                              sizes="(max-width: 768px) 45vw, 200px"
-                              className="object-cover"
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover"
                             />
                           ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-[#F6F2EE]">
@@ -183,13 +183,14 @@ export default function BooksToReadLater() {
                       className="book-spine-effect relative flex-shrink-0 w-36 lg:w-40 aspect-[2/3] overflow-hidden bg-neutral-100 cursor-pointer group"
                     >
                       <div onClick={() => setSelectedBook(book)} className="w-full h-full">
-                        {book.coverImage ? (
-                          <Image
+                        {book.coverImage?.trim() ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
                             src={book.coverImage}
                             alt={book.title}
-                            fill
-                            sizes="200px"
-                            className="object-cover"
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover"
                           />
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-neutral-100 to-neutral-200">
@@ -288,13 +289,14 @@ export default function BooksToReadLater() {
                           }}
                           className="relative w-full aspect-[2/3] overflow-hidden rounded-xl shadow-sm cursor-pointer bg-neutral-100"
                         >
-                          {book.coverImage ? (
-                            <Image
+                          {book.coverImage?.trim() ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
                               src={book.coverImage}
                               alt={book.title}
-                              fill
-                              sizes="180px"
-                              className="object-cover"
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover"
                             />
                           ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-gradient-to-br from-neutral-100 to-neutral-200">

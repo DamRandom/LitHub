@@ -15,29 +15,16 @@ interface FinishedBooksProps {
 }
 
 export default function FinishedBooks({ embeddedInTabs = false }: FinishedBooksProps) {
-  const { data, isLoadingData, hasLoadedData, loadError, refresh, openReader, updateBook } = useApp()
+  const { data, isLoadingData, hasLoadedData, loadError, refresh, openReader, rereadBook } = useApp()
   const [selectedBook, setSelectedBook] = useState<Book | null>(null)
 
   const finishedBooks = data.books.filter((b) => b.status === 'finished')
 
   const handleReread = async (book: Book) => {
-    const now = new Date().toISOString()
-    const resetUpdates: Partial<Book> = {
-      status: 'reading',
-      progress: 0,
-      lastCfi: null,
-      lastOpenedAt: now,
-      dateStarted: now.slice(0, 10),
+    const res = await rereadBook(book.id)
+    if (res.ok && res.book) {
+      openReader(res.book)
     }
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.removeItem(`epub_cfi_${book.id}`)
-      } catch {
-        /* ignore */
-      }
-    }
-    await updateBook(book.id, resetUpdates)
-    openReader({ ...book, ...resetUpdates })
   }
 
   return (

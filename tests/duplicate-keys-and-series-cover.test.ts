@@ -200,4 +200,42 @@ describe('Bug Fix: Duplicate React Keys & Series Cover Synchronization', () => {
       )
     })
   })
+
+  describe('3. Private book cover rendering consistency across all views', () => {
+    it('renders book covers with native <img> (never next/image) in ContinueReading, BooksToReadLater, FinishedBooks, Collections, Quotes, BookDetailModal, and StatusBookListPage', () => {
+      const coverComponents = [
+        'src/components/ContinueReading.tsx',
+        'src/components/BooksToReadLater.tsx',
+        'src/components/FinishedBooks.tsx',
+        'src/components/Collections.tsx',
+        'src/components/Quotes.tsx',
+        'src/components/BookDetailModal.tsx',
+        'src/components/StatusBookListPage.tsx',
+      ]
+
+      for (const relPath of coverComponents) {
+        const src = fs.readFileSync(path.join(ROOT, relPath), 'utf8')
+        assert.equal(
+          src.includes("from 'next/image'"),
+          false,
+          `${relPath} must not import next/image for private authenticated book covers`
+        )
+        assert.equal(
+          /<Image[\s>]/.test(src),
+          false,
+          `${relPath} must not render <Image> for private authenticated book covers`
+        )
+        assert.equal(
+          src.includes('<img'),
+          true,
+          `${relPath} should render book covers via native <img>`
+        )
+        assert.equal(
+          src.includes('object-cover'),
+          true,
+          `${relPath} should preserve object-cover aspect fitting`
+        )
+      }
+    })
+  })
 })

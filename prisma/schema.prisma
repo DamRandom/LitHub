@@ -176,25 +176,28 @@ model Highlight {
 }
 
 model ReadingSession {
-  id              String    @id @default(cuid())
+  id              String        @id @default(cuid())
   bookId          String
-  pagesRead       Int       @default(0)
-  durationMinutes Int       @default(0)
-  durationSeconds Int       @default(0)
+  cycleId         String?
+  pagesRead       Int           @default(0)
+  durationMinutes Int           @default(0)
+  durationSeconds Int           @default(0)
   date            String
   startedAt       DateTime?
   endedAt         DateTime?
   usuario         String
-  version         Int       @default(1)
-  serverSeq       Int       @default(0)
+  version         Int           @default(1)
+  serverSeq       Int           @default(0)
   deletedAt       DateTime?
-  createdAt       DateTime  @default(now())
+  createdAt       DateTime      @default(now())
 
-  user            User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
-  book            Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user            User          @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book            Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  cycle           ReadingCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
 
   @@index([usuario])
   @@index([bookId])
+  @@index([cycleId])
   @@index([usuario, date])
   @@index([usuario, serverSeq])
 }
@@ -303,17 +306,22 @@ model AuthRateLimit {
 }
 
 model ReadingCycle {
-  id          String   @id @default(cuid())
-  bookId      String
-  usuario     String
-  cycleNumber Int      @default(1)
-  startedAt   String?  // YYYY-MM-DD local calendar date
-  finishedAt  String?  // YYYY-MM-DD local calendar date
-  createdAt   DateTime @default(now())
+  id             String           @id @default(cuid())
+  bookId         String
+  usuario        String
+  cycleNumber    Int              @default(1)
+  startedAt      String?          // YYYY-MM-DD local calendar date
+  finishedAt     String?          // YYYY-MM-DD local calendar date
+  rating         Int?             // 1-5 stars (nullable)
+  personalReview String?          // Optional personal reflection for this read
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @default(now()) @updatedAt
 
-  user        User     @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
-  book        Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book           Book             @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  sessions       ReadingSession[]
 
+  @@unique([bookId, cycleNumber])
   @@index([usuario])
   @@index([bookId])
   @@index([usuario, finishedAt])

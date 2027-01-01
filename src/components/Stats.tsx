@@ -164,6 +164,11 @@ export default function Stats({ embeddedInTabs = false }: StatsProps) {
           <p className="text-[11.5px] md:text-xs text-[#81766D] md:text-neutral-500 font-medium uppercase tracking-wider">
             Books read
           </p>
+          {annual.totalCompletedReads > annual.uniqueBooksFinished && (
+            <p className="text-[11px] text-[#A49A91] md:text-neutral-400 mt-1 tabular-nums">
+              {annual.totalCompletedReads} total reads
+            </p>
+          )}
         </div>
 
         <div className="bg-[#FFFFFF] rounded-xl md:rounded-2xl p-4 md:p-5 border border-[#EAE4DE] lithub-surface-sm flex flex-col items-center justify-center text-center">

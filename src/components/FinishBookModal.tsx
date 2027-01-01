@@ -12,9 +12,14 @@ interface FinishBookModalProps {
   dateStarted?: string | null
   initialDateFinished?: string | null
   initialRating?: number | null
+  initialPersonalReview?: string | null
   isSubmitting?: boolean
   submitError?: string | null
-  onConfirm: (values: { dateFinished: string; rating: number }) => Promise<void> | void
+  onConfirm: (values: {
+    dateFinished: string
+    rating: number
+    personalReview: string | null
+  }) => Promise<void> | void
   onCancel: () => void
 }
 
@@ -24,6 +29,7 @@ export default function FinishBookModal({
   dateStarted,
   initialDateFinished,
   initialRating,
+  initialPersonalReview,
   isSubmitting = false,
   submitError = null,
   onConfirm,
@@ -38,6 +44,7 @@ export default function FinishBookModal({
   const [rating, setRating] = useState<number>(
     initialRating && initialRating >= 1 && initialRating <= 5 ? initialRating : 0
   )
+  const [personalReview, setPersonalReview] = useState<string>(initialPersonalReview || '')
   const [hoveredRating, setHoveredRating] = useState<number>(0)
   const [validationError, setValidationError] = useState<string | null>(null)
 
@@ -45,9 +52,10 @@ export default function FinishBookModal({
     if (!open) return
     setDateFinished(initialDateFinished ? initialDateFinished.slice(0, 10) : formatLocalDateKey(new Date()))
     setRating(initialRating && initialRating >= 1 && initialRating <= 5 ? initialRating : 0)
+    setPersonalReview(initialPersonalReview || '')
     setHoveredRating(0)
     setValidationError(null)
-  }, [open, initialDateFinished, initialRating])
+  }, [open, initialDateFinished, initialRating, initialPersonalReview])
 
   useModalScrollLock(open, () => {
     if (!isSubmitting) onCancel()
@@ -65,6 +73,7 @@ export default function FinishBookModal({
     const result = validateFinishBookInput({
       dateFinished,
       rating: rating || null,
+      personalReview,
       dateStarted: normalizedStarted,
       todayKey: todayLocal,
     })
@@ -78,6 +87,7 @@ export default function FinishBookModal({
     await onConfirm({
       dateFinished: result.dateFinished,
       rating: result.rating,
+      personalReview: result.personalReview,
     })
   }
 
@@ -186,6 +196,25 @@ export default function FinishBookModal({
                 {rating > 0 ? `${rating} / 5` : 'Select 1 to 5 stars'}
               </span>
             </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="finish-book-review"
+              className="block text-xs font-medium text-[#38312B] mb-1.5"
+            >
+              Personal reflection <span className="text-[#A49A91] font-normal">(optional)</span>
+            </label>
+            <textarea
+              id="finish-book-review"
+              rows={3}
+              maxLength={5000}
+              value={personalReview}
+              disabled={isSubmitting}
+              onChange={(e) => setPersonalReview(e.target.value)}
+              placeholder="What did you think about this book?"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-sm text-[#38312B] placeholder:text-[#A49A91] focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-none leading-relaxed"
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#EAE4DE]">
