@@ -192,38 +192,59 @@ export default function LoanRecordsSection() {
     <>
       <section
         aria-labelledby="loan-records-heading"
-        className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface p-4 sm:p-5 flex flex-col justify-between gap-3.5"
+        className="bg-[#F6F2EC]/65 md:bg-[#F7F4EF]/70 rounded-t-xl rounded-b-none border-0 border-b border-[#E5DDD4] md:border-neutral-200/80 shadow-[inset_0_2px_6px_rgba(56,49,43,0.04)] px-4 py-4 sm:px-5 sm:py-5 flex flex-col justify-between gap-4"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        {/* Top editorial masthead — aligned with Reading Streak */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3 pb-2 border-b border-[#EAE4DE]/80 md:border-neutral-200/60">
             <h2
               id="loan-records-heading"
-              className="font-serif text-[19px] font-semibold text-[#38312B] md:text-neutral-900 leading-tight tracking-tight"
+              className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#81766D] md:text-neutral-500 leading-none"
             >
-              Loan Records
+              Loan records
             </h2>
-            <p className="text-[12.5px] text-[#81766D] md:text-neutral-500 mt-0.5">
-              {activeLoans.length === 0
-                ? 'No active loans'
-                : `${activeLoans.length} active ${activeLoans.length === 1 ? 'loan' : 'loans'}`}
-            </p>
+
+            <div className="flex items-center gap-1 -my-2 -mr-2 shrink-0">
+              {data.loans.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(true)}
+                  className="min-h-[36px] px-2 text-[12px] font-medium text-[#81766D] hover:text-[#38312B] transition-colors cursor-pointer"
+                >
+                  View all
+                </button>
+              )}
+              <EditorialAddButton
+                label="New loan"
+                onClick={openNewLoanModal}
+                disabled={data.books.length === 0}
+                className="min-h-[36px] py-1 text-[12.5px]"
+              />
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {data.loans.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setHistoryOpen(true)}
-                className="min-h-[36px] px-2 text-[12.5px] font-medium text-[#81766D] hover:text-[#38312B] transition-colors cursor-pointer"
-              >
-                View all
-              </button>
+          {/* Primary status hierarchy */}
+          <div className="flex items-baseline justify-between gap-3 pt-0.5">
+            {activeLoans.length === 0 ? (
+              <p className="font-serif text-[25px] sm:text-[27px] font-semibold text-[#38312B] md:text-neutral-900 leading-tight tracking-[-0.02em]">
+                No active loans
+              </p>
+            ) : (
+              <div className="flex items-baseline gap-2 min-w-0">
+                <span className="font-serif text-[42px] sm:text-[46px] font-semibold text-[#38312B] md:text-neutral-900 leading-[0.95] tracking-[-0.03em] tabular-nums">
+                  {activeLoans.length}
+                </span>
+                <span className="font-sans text-[13.5px] font-normal text-[#81766D] md:text-neutral-500 tracking-tight">
+                  active {activeLoans.length === 1 ? 'loan' : 'loans'}
+                </span>
+              </div>
             )}
-            <EditorialAddButton
-              label="New loan"
-              onClick={openNewLoanModal}
-              disabled={data.books.length === 0}
-            />
+
+            {data.loans.length > 0 && (
+              <p className="text-[11.5px] text-[#A49A91] md:text-neutral-400 tabular-nums shrink-0">
+                {data.loans.length} {data.loans.length === 1 ? 'record' : 'records'}
+              </p>
+            )}
           </div>
         </div>
 
@@ -236,14 +257,14 @@ export default function LoanRecordsSection() {
           })
           if (loanViewState === 'loading') {
             return (
-              <div className="py-5 border-t border-[#F0EAE4] md:border-neutral-100 flex items-center justify-center">
+              <div className="py-5 flex items-center justify-center">
                 <div className="w-5 h-5 border-2 border-[#38312B] md:border-neutral-800 border-t-transparent rounded-full animate-spin" />
               </div>
             )
           }
           if (loanViewState === 'error') {
             return (
-              <div className="py-4 border-t border-[#F0EAE4] md:border-neutral-100 flex items-center justify-between gap-3">
+              <div className="pt-2.5 border-t border-[#EAE4DE]/70 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs text-[#8A2C2C]">
                   <AlertCircle size={15} className="shrink-0" />
                   <span>Could not load loan records.</span>
@@ -260,59 +281,59 @@ export default function LoanRecordsSection() {
           }
           if (loanViewState === 'empty') {
             return (
-              <div className="py-3 border-t border-[#F0EAE4] md:border-neutral-100">
-                <p className="text-[13px] text-[#81766D] md:text-neutral-500 leading-relaxed">
+              <div className="pt-2.5 border-t border-[#EAE4DE]/70 md:border-neutral-200/60">
+                <p className="text-[13px] text-[#81766D] md:text-neutral-500 leading-relaxed max-w-md">
                   Keep track of physical or digital books you lend to friends and family.
                 </p>
               </div>
             )
           }
           return (
-          <ul className="divide-y divide-[#F0EAE4] md:divide-neutral-100 border-t border-[#F0EAE4] md:border-neutral-100">
-            {recentLoans.map((loan) => {
-              const book = booksById.get(loan.bookId)
-              const isReturned = loan.status === 'returned'
-              return (
-                <li
-                  key={loan.id}
-                  className="py-2.5 first:pt-3 last:pb-0 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-serif text-[14.5px] font-semibold text-[#38312B] md:text-neutral-900 truncate leading-snug">
-                      {book?.title || 'Book'}
-                    </p>
-                    <p className="text-[12px] text-[#81766D] md:text-neutral-500 truncate mt-0.5">
-                      {loan.borrowerName}
-                      {loan.dueDate && !isReturned ? ` · Due ${formatShortDate(loan.dueDate)}` : ''}
-                      {isReturned && loan.returnedAt ? ` · Returned ${formatShortDate(loan.returnedAt)}` : ''}
-                    </p>
-                  </div>
+            <ul className="divide-y divide-[#EAE4DE]/75 md:divide-neutral-200/60 border-t border-[#EAE4DE]/75 md:border-neutral-200/60">
+              {recentLoans.map((loan) => {
+                const book = booksById.get(loan.bookId)
+                const isReturned = loan.status === 'returned'
+                return (
+                  <li
+                    key={loan.id}
+                    className="py-2.5 first:pt-3 last:pb-0 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-serif text-[14.5px] font-semibold text-[#38312B] md:text-neutral-900 truncate leading-snug">
+                        {book?.title || 'Book'}
+                      </p>
+                      <p className="text-[12px] text-[#81766D] md:text-neutral-500 truncate mt-0.5">
+                        {loan.borrowerName}
+                        {loan.dueDate && !isReturned ? ` · Due ${formatShortDate(loan.dueDate)}` : ''}
+                        {isReturned && loan.returnedAt ? ` · Returned ${formatShortDate(loan.returnedAt)}` : ''}
+                      </p>
+                    </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#81766D]">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          isReturned ? 'bg-[#6E9075]' : 'bg-[#B07A3B]'
-                        }`}
-                      />
-                      <span>{isReturned ? 'Returned' : 'On loan'}</span>
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#81766D]">
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            isReturned ? 'bg-[#6E9075]' : 'bg-[#B07A3B]'
+                          }`}
+                        />
+                        <span>{isReturned ? 'Returned' : 'On loan'}</span>
+                      </span>
 
-                    {!isReturned && (
-                      <button
-                        type="button"
-                        onClick={() => handleMarkReturned(loan)}
-                        disabled={returningId === loan.id}
-                        className="min-h-[32px] px-2.5 py-1 rounded-lg border border-[#EAE4DE] text-[11.5px] font-medium text-[#38312B] active:bg-[#F3EFE8] transition cursor-pointer"
-                      >
-                        {returningId === loan.id ? '...' : 'Return'}
-                      </button>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
+                      {!isReturned && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkReturned(loan)}
+                          disabled={returningId === loan.id}
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#FCFBF9] shadow-[0_1px_3px_rgba(56,49,43,0.08)] text-[11.5px] font-medium text-[#38312B] hover:bg-[#FFFFFF] active:scale-[0.98] transition cursor-pointer"
+                        >
+                          {returningId === loan.id ? '...' : 'Return'}
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
           )
         })()}
       </section>
