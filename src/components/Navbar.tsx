@@ -4,10 +4,10 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
-import { Plus } from 'lucide-react'
 import { motion } from 'framer-motion'
 import AddBookModal from './AddBookModal'
 import AccountMenuButton from './AccountMenuButton'
+import EditorialAddButton from './ui/EditorialAddButton'
 import { useAuth } from '@/lib/auth-context'
 
 const navLinks = [
@@ -103,14 +103,11 @@ export default function Navbar() {
               )
             })}
 
-            <button
-              type="button"
+            <EditorialAddButton
+              label="Add"
               onClick={() => setAddOpen(true)}
-              className="ml-2 flex items-center gap-1.5 bg-gradient-to-r from-neutral-900 via-neutral-900 to-neutral-800 hover:from-neutral-800 hover:to-neutral-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-            >
-              <Plus size={15} />
-              <span>Add</span>
-            </button>
+              className="ml-2 min-h-[34px] text-xs"
+            />
 
             <div className="ml-2">
               <AccountMenuButton />

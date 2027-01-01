@@ -614,6 +614,8 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       }
       updateBook(currentBook.id, updates)
     }
+    // Intentionally scoped to modal open / book switch so progress updates do not re-trigger sync
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, currentBook?.id])
 
   // Reset reading tracker when switching to a different book while open
@@ -758,7 +760,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         setFlipAnimation(null)
       }, 420)
     },
-    [currentPage, totalPages, isEpub, handlePageChange, recordUserActivity]
+    [currentPage, totalPages, isEpub, epubBoundary.atStart, epubBoundary.atEnd, handlePageChange, recordUserActivity]
   )
 
   // TTS State & Integration
@@ -1321,7 +1323,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         setIsDragging(true)
       }
     },
-    [currentPage, totalPages]
+    [currentPage, totalPages, isEpub, epubBoundary.atStart, epubBoundary.atEnd]
   )
 
   const onTouchEndGeneral = useCallback(
@@ -1458,34 +1460,38 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
 
   // Re-adjust toolbar position once measured to guarantee zero overflow
   useEffect(() => {
-    if (showSelectionBar && toolbarRef.current && selectionPosition?.rawCoords && mainContainerRef.current) {
+    if (showSelectionBar && toolbarRef.current && mainContainerRef.current) {
       const tb = toolbarRef.current
       const container = mainContainerRef.current
       const actualWidth = tb.offsetWidth
       const actualHeight = tb.offsetHeight
       const containerRect = container.getBoundingClientRect()
 
-      const pos = getClampedCoordinates({
-        textCenterX: selectionPosition.rawCoords.textCenterX,
-        textTopY: selectionPosition.rawCoords.textTopY,
-        textBottomY: selectionPosition.rawCoords.textBottomY,
-        containerWidth: containerRect.width,
-        containerHeight: containerRect.height,
-        toolbarWidth: actualWidth,
-        toolbarHeight: actualHeight,
-      })
-
-      if (
-        Math.abs(pos.left - selectionPosition.left) > 1 ||
-        Math.abs(pos.top - selectionPosition.top) > 1 ||
-        Math.abs(pos.arrowX - selectionPosition.arrowX) > 1 ||
-        pos.isFlipped !== selectionPosition.isFlipped
-      ) {
-        setSelectionPosition({
-          ...pos,
-          rawCoords: selectionPosition.rawCoords,
+      setSelectionPosition((prev) => {
+        if (!prev?.rawCoords) return prev
+        const pos = getClampedCoordinates({
+          textCenterX: prev.rawCoords.textCenterX,
+          textTopY: prev.rawCoords.textTopY,
+          textBottomY: prev.rawCoords.textBottomY,
+          containerWidth: containerRect.width,
+          containerHeight: containerRect.height,
+          toolbarWidth: actualWidth,
+          toolbarHeight: actualHeight,
         })
-      }
+
+        if (
+          Math.abs(pos.left - prev.left) > 1 ||
+          Math.abs(pos.top - prev.top) > 1 ||
+          Math.abs(pos.arrowX - prev.arrowX) > 1 ||
+          pos.isFlipped !== prev.isFlipped
+        ) {
+          return {
+            ...pos,
+            rawCoords: prev.rawCoords,
+          }
+        }
+        return prev
+      })
     }
   }, [showSelectionBar, selectedText])
 
@@ -2171,6 +2177,8 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         epubBookRef.current = null
       }
     }
+    // Intentionally scoped to file/book lifecycle; theme and fontSize updates are handled in the effect below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, activeFileUrl, isEpub, currentBook.id])
 
   // Update EPUB theme & font size

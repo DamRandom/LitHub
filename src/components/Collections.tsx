@@ -3,9 +3,7 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import {
-  FolderPlus,
   BookOpen,
-  Plus,
   SlidersHorizontal,
   ArrowLeft,
   ChevronRight,
@@ -15,6 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import SearchInput from './ui/SearchInput'
+import EditorialAddButton from './ui/EditorialAddButton'
 import BookDetailModal from './BookDetailModal'
 import { useApp } from '@/lib/context'
 import { useAuth } from '@/lib/auth-context'
@@ -355,16 +354,11 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
             </div>
           )}
 
-          {/* Discreet inline + New on mobile; standard button on desktop */}
-          <button
-            type="button"
+          {/* Clean editorial Add series action */}
+          <EditorialAddButton
+            label="Add series"
             onClick={() => setShowAdd(!showAdd)}
-            className="min-h-[40px] flex items-center gap-1 text-[#38312B] md:bg-neutral-900 md:hover:bg-neutral-800 md:text-white px-2 md:px-4 py-1.5 md:py-2 rounded-xl text-[13px] font-medium md:font-semibold transition-colors cursor-pointer flex-shrink-0"
-          >
-            <Plus size={15} className="md:hidden text-[#81766D]" />
-            <FolderPlus size={15} className="hidden md:inline" />
-            <span>Add series</span>
-          </button>
+          />
         </div>
 
         {/* Single-row Search + compact Sliders filter popover */}
@@ -552,14 +546,10 @@ export default function Collections({ embeddedInTabs = false }: CollectionsProps
               : 'Create series to organize your books by sagas or themes.'}
           </p>
           {!search.trim() && (
-            <button
-              type="button"
+            <EditorialAddButton
+              label="Create series"
               onClick={() => setShowAdd(true)}
-              className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-sm font-medium transition cursor-pointer"
-            >
-              <FolderPlus size={15} />
-              <span>Create series</span>
-            </button>
+            />
           )}
         </div>
       ) : (

@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, X, Check, Pencil, Trash2, Loader2, AlertCircle } from 'lucide-react'
+import { X, Check, Pencil, Trash2, Loader2, AlertCircle } from 'lucide-react'
+import EditorialAddButton from './ui/EditorialAddButton'
 import { useApp } from '@/lib/context'
 import { resolveAsyncViewState } from '@/lib/ui-state'
 import { Book, LoanRecord } from '@/lib/store'
@@ -218,15 +219,11 @@ export default function LoanRecordsSection() {
                 View all
               </button>
             )}
-            <button
-              type="button"
+            <EditorialAddButton
+              label="New loan"
               onClick={openNewLoanModal}
               disabled={data.books.length === 0}
-              className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#F3EFE8] hover:bg-[#EAE4DE] md:bg-neutral-100 md:hover:bg-neutral-200/80 disabled:opacity-40 text-[#38312B] md:text-neutral-900 border border-[#EAE4DE] md:border-neutral-200 text-[12.5px] font-medium transition-colors cursor-pointer"
-            >
-              <Plus size={13} className="text-[#81766D] md:text-neutral-600" />
-              <span>New loan</span>
-            </button>
+            />
           </div>
         </div>
 
@@ -348,15 +345,11 @@ export default function LoanRecordsSection() {
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
+                  <EditorialAddButton
+                    label="New loan"
                     onClick={openNewLoanModal}
                     disabled={data.books.length === 0}
-                    className="min-h-[38px] inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#38312B] text-[#FBF9F7] text-xs font-medium cursor-pointer"
-                  >
-                    <Plus size={13} />
-                    <span>New loan</span>
-                  </button>
+                  />
                   <button
                     type="button"
                     onClick={() => setHistoryOpen(false)}

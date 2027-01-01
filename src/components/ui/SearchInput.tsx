@@ -18,8 +18,8 @@ export default function SearchInput({
   return (
     <div className="relative group w-full">
       <Search
-        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 group-focus-within:text-neutral-700 transition-colors"
-        size={16}
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A49A91] group-focus-within:text-[#38312B] md:text-neutral-400 md:group-focus-within:text-neutral-800 transition-colors pointer-events-none"
+        size={15}
       />
 
       <input
@@ -28,12 +28,17 @@ export default function SearchInput({
         placeholder={placeholder}
         aria-label={placeholder}
         className="
-          min-h-[42px] pl-10 pr-3.5 py-2 text-sm font-normal md:font-medium
-          border border-[#EAE4DE]/80 md:border-neutral-200/90 rounded-xl
-          bg-[#F4EFEA]/70 md:bg-white
-          focus:outline-none focus:ring-2 focus:ring-[#A49A91] md:focus:ring-neutral-400 focus:bg-white
-          text-[#38312B] md:text-neutral-800 placeholder-[#A49A91] md:placeholder-neutral-400
-          md:shadow-2xs
+          min-h-[42px] pl-9 pr-3 py-2 text-sm font-normal
+          border-0 border-b border-[#DDD5CC] md:border-neutral-200
+          focus:border-[#38312B] md:focus:border-neutral-800
+          rounded-t-lg rounded-b-none
+          bg-[#F7F4EF]/75 md:bg-[#FAF8F5]/85
+          focus:bg-[#F5F1EB] md:focus:bg-[#F7F4EF]
+          shadow-[inset_0_2px_4px_rgba(56,49,43,0.045)]
+          focus:shadow-[inset_0_2px_5px_rgba(56,49,43,0.075)]
+          focus:outline-none
+          text-[#38312B] md:text-neutral-900
+          placeholder:text-[#A49A91] md:placeholder:text-neutral-400
           transition-all
           w-full
         "

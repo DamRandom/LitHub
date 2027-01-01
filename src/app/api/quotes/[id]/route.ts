@@ -2,7 +2,12 @@ import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
 import { deleteOwnedPrivateFile, isOwnedPrivateOrPublicUrl } from '@/lib/storage'
-import { isNonEmptyString, isSafeUrl, parseOptionalPositiveInt } from '@/lib/validation'
+import {
+  isNonEmptyString,
+  isSafeUrl,
+  isValidIsoDateString,
+  parseOptionalPositiveInt,
+} from '@/lib/validation'
 
 export async function PUT(
   req: Request,
@@ -87,6 +92,14 @@ export async function PUT(
       }
     }
 
+    let nextCreatedAt: Date | undefined
+    if (payload.createdAt !== undefined && payload.createdAt !== null && payload.createdAt !== '') {
+      if (!isValidIsoDateString(payload.createdAt)) {
+        return NextResponse.json({ success: false, message: 'Invalid date value.' }, { status: 400 })
+      }
+      nextCreatedAt = new Date(payload.createdAt as string)
+    }
+
     const updated = await prisma.quote.update({
       where: { id },
       data: {
@@ -94,6 +107,7 @@ export async function PUT(
         page: nextPage,
         favorite: payload.favorite !== undefined ? Boolean(payload.favorite) : existing.favorite,
         imageUrl: nextImageUrl,
+        ...(nextCreatedAt ? { createdAt: nextCreatedAt } : {}),
       },
     })
 

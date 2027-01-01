@@ -13,20 +13,12 @@ import { createTestUserAndSignIn } from './helpers/auth-test-helper'
 import { GET as booksGET } from '../src/app/api/books/route'
 import { DELETE as bookDELETE } from '../src/app/api/books/[id]/route'
 import { __resetMockDb, prisma as mockPrisma } from './mocks/prisma-mock'
-import { __clearTestCookies, __getTestCookie, __setTestCookie } from './mocks/next-headers'
+import { __clearTestCookies, __setTestCookie } from './mocks/next-headers'
 import { resetRateLimitStore } from '../src/lib/rate-limit'
 import { AUTH_COOKIE_NAME } from '../src/lib/auth-jwt'
 import type { PrismaClient } from '@prisma/client'
 
 const ROOT = process.cwd()
-
-function jsonReq(url: string, method: string, body: unknown, ip = '10.0.51.1'): Request {
-  return new Request(url, {
-    method,
-    headers: { 'Content-Type': 'application/json', 'x-real-ip': ip },
-    body: JSON.stringify(body),
-  })
-}
 
 async function registerUser(usuario: string, password: string, ip: string) {
   return createTestUserAndSignIn(usuario, password, ip)

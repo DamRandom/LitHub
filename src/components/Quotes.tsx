@@ -21,8 +21,9 @@ import { useApp } from '@/lib/context'
 import { useAuth } from '@/lib/auth-context'
 import { resolveAsyncViewState } from '@/lib/ui-state'
 import { uploadQuoteImage, validateQuoteImageFile } from '@/lib/quote-image-upload'
-import type { Quote } from '@/lib/store'
+import type { Note, Quote } from '@/lib/store'
 import AddNoteModal from './AddNoteModal'
+import EditorialAddButton from './ui/EditorialAddButton'
 
 interface QuotesProps {
   embeddedInTabs?: boolean
@@ -37,6 +38,13 @@ function formatQuoteDate(raw?: string): string {
     day: 'numeric',
     year: 'numeric',
   })
+}
+
+function toDateInputValue(raw?: string): string {
+  if (!raw) return ''
+  const d = new Date(raw)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toISOString().slice(0, 10)
 }
 
 export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
@@ -56,15 +64,27 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
   const { isGuest } = useAuth()
 
   const [sectionTab, setSectionTab] = useState<'quotes' | 'notes'>('quotes')
-  const [addNoteOpen, setAddNoteOpen] = useState(false)
+  const [createModalMode, setCreateModalMode] = useState<'note' | 'quote' | null>(null)
   const [editNoteId, setEditNoteId] = useState<string | null>(null)
   const [editNoteText, setEditNoteText] = useState('')
+  const [editNoteReflection, setEditNoteReflection] = useState('')
+  const [editNoteDate, setEditNoteDate] = useState('')
+  const [editNoteOriginalDate, setEditNoteOriginalDate] = useState('')
   const [editNotePage, setEditNotePage] = useState('')
   const [editNoteChapter, setEditNoteChapter] = useState('')
+  const [editNoteImageUrl, setEditNoteImageUrl] = useState('')
+  const [editNotePendingFile, setEditNotePendingFile] = useState<File | null>(null)
+  const [editNotePreviewUrl, setEditNotePreviewUrl] = useState<string | null>(null)
+  const [editNoteImageRemoved, setEditNoteImageRemoved] = useState(false)
+  const [editNoteSaving, setEditNoteSaving] = useState(false)
+  const [editNoteError, setEditNoteError] = useState<string | null>(null)
+  const editNoteFileInputRef = useRef<HTMLInputElement>(null)
 
-  // Edit state (supports both text and optional image)
+  // Edit state (supports text, optional image, and date)
   const [editId, setEditId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
+  const [editDate, setEditDate] = useState('')
+  const [editOriginalDate, setEditOriginalDate] = useState('')
   const [editImageUrl, setEditImageUrl] = useState<string>('')
   const [editPendingFile, setEditPendingFile] = useState<File | null>(null)
   const [editPreviewUrl, setEditPreviewUrl] = useState<string | null>(null)
@@ -120,8 +140,11 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
   function startEdit(quote: Quote) {
     setMenuOpenId(null)
     setConfirmAction(null)
+    const dateVal = toDateInputValue(quote.createdAt)
     setEditId(quote.id)
     setEditText(quote.text)
+    setEditDate(dateVal)
+    setEditOriginalDate(dateVal)
     setEditImageUrl(quote.imageUrl || '')
     setEditPendingFile(null)
     setEditPreviewUrl(null)
@@ -199,6 +222,9 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
     if (nextImageUrl !== undefined) {
       updates.imageUrl = nextImageUrl
     }
+    if (editDate && editDate !== editOriginalDate) {
+      updates.createdAt = `${editDate}T12:00:00.000Z`
+    }
 
     await updateQuote(quote.id, updates)
     setEditSaving(false)
@@ -245,22 +271,85 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
     itemCount: sectionTab === 'notes' ? notes.length : quotes.length,
   })
 
-  function startGlobalNoteEdit(note: { id: string; text: string; page?: number; chapter?: string }) {
+  function startGlobalNoteEdit(note: Note) {
+    if (editNotePreviewUrl && editNotePreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(editNotePreviewUrl)
+    }
+    const dateVal = toDateInputValue(note.createdAt)
     setEditNoteId(note.id)
     setEditNoteText(note.text)
+    setEditNoteReflection(note.reflection || '')
+    setEditNoteDate(dateVal)
+    setEditNoteOriginalDate(dateVal)
     setEditNotePage(note.page !== undefined && note.page !== null ? String(note.page) : '')
     setEditNoteChapter(note.chapter || '')
+    setEditNoteImageUrl(note.imageUrl || '')
+    setEditNotePendingFile(null)
+    setEditNotePreviewUrl(null)
+    setEditNoteImageRemoved(false)
+    setEditNoteError(null)
   }
 
-  function saveGlobalNoteEdit(id: string) {
-    if (!editNoteText.trim()) return
+  function cancelGlobalNoteEdit() {
+    if (editNotePreviewUrl && editNotePreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(editNotePreviewUrl)
+    }
+    setEditNoteId(null)
+    setEditNotePendingFile(null)
+    setEditNotePreviewUrl(null)
+    setEditNoteImageRemoved(false)
+    setEditNoteError(null)
+  }
+
+  function handleSelectGlobalNoteImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const err = validateQuoteImageFile(file)
+    if (err) {
+      setEditNoteError(err)
+      return
+    }
+    if (editNotePreviewUrl && editNotePreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(editNotePreviewUrl)
+    }
+    setEditNoteError(null)
+    setEditNotePendingFile(file)
+    setEditNotePreviewUrl(URL.createObjectURL(file))
+    setEditNoteImageRemoved(false)
+  }
+
+  async function saveGlobalNoteEdit(id: string) {
+    if (!editNoteText.trim() || editNoteSaving) return
+    setEditNoteSaving(true)
+    setEditNoteError(null)
+
+    let nextImageUrl: string | undefined
+    if (editNotePendingFile) {
+      const uploadRes = await uploadQuoteImage(editNotePendingFile, isGuest)
+      if (!uploadRes.ok || !uploadRes.imageUrl) {
+        setEditNoteError(uploadRes.error || 'Could not upload photo.')
+        setEditNoteSaving(false)
+        return
+      }
+      nextImageUrl = uploadRes.imageUrl
+    } else if (editNoteImageRemoved) {
+      nextImageUrl = ''
+    }
+
     const parsedPage = editNotePage.trim() !== '' ? parseInt(editNotePage.trim(), 10) : undefined
-    updateNote(id, {
+    await updateNote(id, {
       text: editNoteText.trim(),
+      reflection: editNoteReflection.trim() ? editNoteReflection.trim().slice(0, 5000) : null,
       page: parsedPage !== undefined && !Number.isNaN(parsedPage) && parsedPage >= 0 ? parsedPage : undefined,
       chapter: editNoteChapter.trim() || undefined,
+      ...(nextImageUrl !== undefined ? { imageUrl: nextImageUrl } : {}),
+      ...(editNoteDate && editNoteDate !== editNoteOriginalDate
+        ? { createdAt: `${editNoteDate}T12:00:00.000Z` }
+        : {}),
     })
-    setEditNoteId(null)
+    setEditNoteSaving(false)
+    cancelGlobalNoteEdit()
   }
 
   return (
@@ -290,16 +379,11 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
           </header>
         )}
 
-        {sectionTab === 'notes' && (
-          <button
-            type="button"
-            onClick={() => setAddNoteOpen(true)}
-            className="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium transition cursor-pointer shrink-0"
-          >
-            <Plus size={14} />
-            <span>Add note</span>
-          </button>
-        )}
+        <EditorialAddButton
+          label={sectionTab === 'notes' ? 'Add note' : 'Add quote'}
+          onClick={() => setCreateModalMode(sectionTab === 'notes' ? 'note' : 'quote')}
+          className="hidden md:inline-flex"
+        />
       </div>
 
       {/* Editorial Quotes / Notes switcher */}
@@ -388,14 +472,32 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
 
                   {isEditingNote ? (
                     <div className="space-y-2.5">
+                      {editNoteError && (
+                        <p className="text-xs text-red-600 font-medium">{editNoteError}</p>
+                      )}
                       <textarea
                         value={editNoteText}
                         onChange={(e) => setEditNoteText(e.target.value)}
                         rows={3}
+                        placeholder="Write your note..."
                         className="w-full text-sm text-[#38312B] border border-[#EAE4DE] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-none"
                         autoFocus
                       />
-                      <div className="grid grid-cols-2 gap-2">
+                      <textarea
+                        value={editNoteReflection}
+                        onChange={(e) => setEditNoteReflection(e.target.value)}
+                        rows={2}
+                        placeholder="Personal reflection (optional)"
+                        className="w-full text-xs text-[#38312B] border border-[#EAE4DE] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#A49A91] resize-none"
+                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input
+                          type="date"
+                          value={editNoteDate}
+                          onChange={(e) => setEditNoteDate(e.target.value)}
+                          aria-label="Note date"
+                          className="text-xs text-[#38312B] border border-[#EAE4DE] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+                        />
                         <input
                           type="number"
                           min={0}
@@ -412,17 +514,60 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                           className="text-xs text-[#38312B] border border-[#EAE4DE] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
                         />
                       </div>
+                      <div>
+                        <input
+                          ref={editNoteFileInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          onChange={handleSelectGlobalNoteImage}
+                          className="hidden"
+                        />
+                        {(editNotePreviewUrl || (!editNoteImageRemoved ? editNoteImageUrl : '')) ? (
+                          <div className="relative rounded-xl overflow-hidden border border-[#EAE4DE]">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={editNotePreviewUrl || editNoteImageUrl}
+                              alt="Note photo"
+                              className="w-full max-h-48 object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditNotePendingFile(null)
+                                setEditNotePreviewUrl(null)
+                                setEditNoteImageRemoved(true)
+                              }}
+                              aria-label="Remove photo"
+                              className="absolute top-2 right-2 p-1.5 rounded-full bg-neutral-900/75 text-white cursor-pointer"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => editNoteFileInputRef.current?.click()}
+                            className="inline-flex items-center gap-1.5 text-xs text-[#81766D] hover:text-[#38312B] px-3 py-1.5 rounded-lg border border-dashed border-[#D8CFC6] cursor-pointer"
+                          >
+                            <ImagePlus size={13} />
+                            <span>Add photo</span>
+                          </button>
+                        )}
+                      </div>
                       <div className="flex gap-2">
                         <button
                           type="button"
+                          disabled={editNoteSaving || !editNoteText.trim()}
                           onClick={() => saveGlobalNoteEdit(note.id)}
-                          className="flex items-center gap-1 text-xs bg-[#38312B] md:bg-neutral-900 text-white px-3 py-1.5 rounded-lg cursor-pointer"
+                          className="flex items-center gap-1 text-xs bg-[#38312B] md:bg-neutral-900 text-white px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer"
                         >
-                          <Check size={12} /> Save
+                          {editNoteSaving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+                          Save
                         </button>
                         <button
                           type="button"
-                          onClick={() => setEditNoteId(null)}
+                          disabled={editNoteSaving}
+                          onClick={cancelGlobalNoteEdit}
                           className="flex items-center gap-1 text-xs text-[#81766D] hover:text-[#38312B] px-2 py-1.5 cursor-pointer"
                         >
                           <X size={12} /> Cancel
@@ -434,6 +579,28 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                       <p className="text-sm text-[#38312B] md:text-neutral-800 leading-relaxed whitespace-pre-wrap">
                         {note.text}
                       </p>
+                      {note.reflection && note.reflection.trim() !== '' && (
+                        <div className="pl-3 border-l-2 border-[#EAE4DE] space-y-0.5">
+                          <p className="text-[10.5px] font-medium uppercase tracking-wider text-[#A49A91]">
+                            Personal reflection
+                          </p>
+                          <p className="text-xs text-[#81766D] md:text-neutral-600 leading-relaxed whitespace-pre-wrap">
+                            {note.reflection}
+                          </p>
+                        </div>
+                      )}
+                      {note.imageUrl && note.imageUrl.trim() !== '' && (
+                        <div className="rounded-xl overflow-hidden border border-[#EAE4DE]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={note.imageUrl}
+                            alt="Note photo"
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full max-h-64 object-cover"
+                          />
+                        </div>
+                      )}
                       <div className="flex items-center justify-between gap-2 pt-1">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-[#81766D] md:text-neutral-500">
                           {note.page !== undefined && note.page !== null && (
@@ -632,6 +799,18 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
                         autoFocus
                       />
 
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#81766D] mb-1">
+                          Date
+                        </label>
+                        <input
+                          type="date"
+                          value={editDate}
+                          onChange={(e) => setEditDate(e.target.value)}
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DE] text-xs text-[#38312B] focus:outline-none focus:ring-2 focus:ring-[#A49A91]"
+                        />
+                      </div>
+
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
@@ -816,24 +995,23 @@ export default function Quotes({ embeddedInTabs = false }: QuotesProps) {
           </AnimatePresence>
         </div>
       )}
-      {/* Mobile contextual floating Add Note button when viewing Notes */}
-      {sectionTab === 'notes' && (
-        <div className="md:hidden fixed bottom-20 right-4 z-40">
-          <button
-            type="button"
-            onClick={() => setAddNoteOpen(true)}
-            aria-label="Add note"
-            className="inline-flex items-center gap-1.5 min-h-[46px] px-4 py-2.5 rounded-full bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] text-xs font-medium shadow-[0_8px_22px_rgba(56,49,43,0.28)] transition cursor-pointer"
-          >
-            <Plus size={15} />
-            <span>Add note</span>
-          </button>
-        </div>
-      )}
+      {/* Mobile contextual floating creation button for both Quotes and Notes tabs */}
+      <div className="md:hidden fixed bottom-20 right-4 z-40">
+        <button
+          type="button"
+          onClick={() => setCreateModalMode(sectionTab === 'notes' ? 'note' : 'quote')}
+          aria-label={sectionTab === 'notes' ? 'Add note' : 'Add quote'}
+          className="inline-flex items-center gap-1.5 min-h-[46px] px-4 py-2.5 rounded-full bg-[#38312B] active:bg-[#2B2520] text-[#FBF9F7] text-xs font-medium shadow-[0_8px_22px_rgba(56,49,43,0.28)] transition cursor-pointer"
+        >
+          <Plus size={15} />
+          <span>{sectionTab === 'notes' ? 'Add note' : 'Add quote'}</span>
+        </button>
+      </div>
 
       <AddNoteModal
-        open={addNoteOpen}
-        onClose={() => setAddNoteOpen(false)}
+        open={createModalMode !== null}
+        mode={createModalMode ?? 'note'}
+        onClose={() => setCreateModalMode(null)}
       />
     </section>
   )

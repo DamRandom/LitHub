@@ -133,21 +133,23 @@ model Quote {
 }
 
 model Note {
-  id        String    @id @default(cuid())
-  bookId    String
-  content   String
-  page      Int?
-  chapter   String?
-  source    String?   // "manual" | "reader" | null (legacy/unknown historical notes)
-  usuario   String
-  version   Int       @default(1)
-  serverSeq Int       @default(0)
-  deletedAt DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @default(now()) @updatedAt
+  id         String    @id @default(cuid())
+  bookId     String
+  content    String
+  reflection String?
+  imageUrl   String?   @default("")
+  page       Int?
+  chapter    String?
+  source     String?   // "manual" | "reader" | null (legacy/unknown historical notes)
+  usuario    String
+  version    Int       @default(1)
+  serverSeq  Int       @default(0)
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
 
-  user      User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
-  book      Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book       Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@index([usuario])
   @@index([usuario, serverSeq])

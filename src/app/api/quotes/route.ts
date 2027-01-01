@@ -2,7 +2,12 @@ import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
 import { isOwnedPrivateOrPublicUrl } from '@/lib/storage'
-import { isNonEmptyString, isSafeUrl, parseOptionalPositiveInt } from '@/lib/validation'
+import {
+  isNonEmptyString,
+  isSafeUrl,
+  isValidIsoDateString,
+  parseOptionalPositiveInt,
+} from '@/lib/validation'
 
 export async function GET() {
   try {
@@ -45,7 +50,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
     }
 
-    const { bookId, text, page, favorite, imageUrl } = body as Record<string, unknown>
+    const { bookId, text, page, favorite, imageUrl, createdAt } = body as Record<string, unknown>
 
     if (!isNonEmptyString(bookId) || !isNonEmptyString(text)) {
       return NextResponse.json(
@@ -91,6 +96,14 @@ export async function POST(req: Request) {
       safeImageUrl = imageUrl.trim()
     }
 
+    let parsedCreatedAt: Date | undefined
+    if (createdAt !== undefined && createdAt !== null && createdAt !== '') {
+      if (!isValidIsoDateString(createdAt)) {
+        return NextResponse.json({ success: false, message: 'Invalid date value.' }, { status: 400 })
+      }
+      parsedCreatedAt = new Date(createdAt as string)
+    }
+
     const newQuote = await prisma.quote.create({
       data: {
         bookId: ownedBook.id,
@@ -100,6 +113,7 @@ export async function POST(req: Request) {
         imageUrl: safeImageUrl,
         readCount: 0,
         usuario: user.usuario,
+        ...(parsedCreatedAt ? { createdAt: parsedCreatedAt } : {}),
       },
     })
 

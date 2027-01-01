@@ -9,13 +9,13 @@ import {
   ChevronRight,
   BookOpen,
   AlertCircle,
-  Plus,
   X,
   Trash2,
 } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
+import EditorialAddButton from '@/components/ui/EditorialAddButton'
 import BookDetailModal from '@/components/BookDetailModal'
 import { useAuth } from '@/lib/auth-context'
 import { useApp } from '@/lib/context'
@@ -489,17 +489,13 @@ export default function MonthlyStatisticsPage() {
                     </p>
                   </div>
                   {availableToPlan.length > 0 && !addingPlanned && (
-                    <button
-                      type="button"
+                    <EditorialAddButton
+                      label="Add book"
                       onClick={() => {
                         setSelectedPlanBookId(availableToPlan[0]?.id || '')
                         setAddingPlanned(true)
                       }}
-                      className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#F4EFEA] border border-[#EAE4DE] text-xs font-medium text-[#38312B] cursor-pointer shrink-0"
-                    >
-                      <Plus size={13} />
-                      <span>Add book</span>
-                    </button>
+                    />
                   )}
                 </div>
 

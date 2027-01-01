@@ -49,6 +49,16 @@ export function useReadingGoalsAndPlans() {
   const [hasLoaded, setHasLoaded] = useState<boolean>(() => Boolean(initialHit))
   const [error, setError] = useState<string | null>(null)
   const reqSeqRef = useRef(0)
+  const goalsRef = useRef<ReadingGoal[]>(goals)
+  const plannedBooksRef = useRef<MonthlyPlannedBook[]>(plannedBooks)
+
+  useEffect(() => {
+    goalsRef.current = goals
+  }, [goals])
+
+  useEffect(() => {
+    plannedBooksRef.current = plannedBooks
+  }, [plannedBooks])
 
   // Keep all mounted instances synchronized with in-memory mutations
   useEffect(() => {
@@ -186,7 +196,7 @@ export function useReadingGoalsAndPlans() {
             setGoalsMemoryCache({
               usuario: username,
               goals: next,
-              plannedBooks: mem?.usuario === username ? mem.plannedBooks : plannedBooks,
+              plannedBooks: mem?.usuario === username ? mem.plannedBooks : plannedBooksRef.current,
             })
           }
           return next
@@ -226,7 +236,7 @@ export function useReadingGoalsAndPlans() {
             setGoalsMemoryCache({
               usuario: username,
               goals: next,
-              plannedBooks: mem?.usuario === username ? mem.plannedBooks : plannedBooks,
+              plannedBooks: mem?.usuario === username ? mem.plannedBooks : plannedBooksRef.current,
             })
           }
           return next
@@ -271,7 +281,7 @@ export function useReadingGoalsAndPlans() {
             const mem = getGoalsMemoryCache()
             setGoalsMemoryCache({
               usuario: username,
-              goals: mem?.usuario === username ? mem.goals : goals,
+              goals: mem?.usuario === username ? mem.goals : goalsRef.current,
               plannedBooks: next,
             })
           }
@@ -311,7 +321,7 @@ export function useReadingGoalsAndPlans() {
             const mem = getGoalsMemoryCache()
             setGoalsMemoryCache({
               usuario: username,
-              goals: mem?.usuario === username ? mem.goals : goals,
+              goals: mem?.usuario === username ? mem.goals : goalsRef.current,
               plannedBooks: next,
             })
           }

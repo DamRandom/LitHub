@@ -20,7 +20,7 @@ import {
 } from '../src/lib/statistics'
 import type { Book, ReadingSession } from '../src/lib/store'
 import { __resetMockDb } from './mocks/prisma-mock'
-import { __clearTestCookies, __getTestCookie, __setTestCookie } from './mocks/next-headers'
+import { __clearTestCookies, __setTestCookie } from './mocks/next-headers'
 import { resetRateLimitStore } from '../src/lib/rate-limit'
 import { AUTH_COOKIE_NAME } from '../src/lib/auth-jwt'
 import { createTestUserAndSignIn } from './helpers/auth-test-helper'

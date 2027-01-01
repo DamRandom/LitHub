@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { BookOpen } from 'lucide-react'
 import { useApp } from '@/lib/context'
 import { computeReadingStreak } from '@/lib/reading-streak'
 
@@ -12,56 +13,41 @@ export default function ReadingStreakSection() {
   return (
     <section
       aria-labelledby="reading-streak-heading"
-      className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface px-4 py-4 sm:px-5 sm:py-4 flex flex-col justify-between gap-4"
+      className="bg-[#FFFFFF] rounded-2xl border border-[#EAE4DE] lithub-surface px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3"
     >
-      {/* Two-column editorial header: animated Noto Fire left spanning Streak + days right */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div
-            className="w-16 h-16 shrink-0 flex items-center justify-center"
-            aria-hidden="true"
-          >
-            <picture className="w-16 h-16 block">
-              <source
-                srcSet="/assets/noto-fire-static.svg"
-                media="(prefers-reduced-motion: reduce)"
-              />
-              <source srcSet="/assets/noto-fire.webp" type="image/webp" />
-              <img
-                src="/assets/noto-fire.gif"
-                alt=""
-                width={64}
-                height={64}
-                decoding="async"
-                draggable={false}
-                className="w-16 h-16 object-contain select-none pointer-events-none"
-              />
-            </picture>
-          </div>
-
-          <div className="flex flex-col justify-center min-w-0">
+      {/* Compact horizontal editorial header */}
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <BookOpen
+              size={13}
+              className="text-[#81766D] md:text-neutral-500 stroke-[1.8] shrink-0"
+              aria-hidden="true"
+            />
             <h2
               id="reading-streak-heading"
-              className="font-serif text-[30px] sm:text-[32px] font-semibold text-[#38312B] md:text-neutral-900 leading-[1.08] tracking-tight"
+              className="text-[11px] font-medium uppercase tracking-wider text-[#81766D] md:text-neutral-500 leading-none"
             >
-              Streak
+              Reading streak
             </h2>
-            <p className="text-[16px] text-[#81766D] md:text-neutral-500 font-normal leading-snug mt-0.5 tabular-nums">
-              {streak.currentStreak} {streak.currentStreak === 1 ? 'day' : 'days'}
-            </p>
           </div>
+
+          <p className="font-serif text-[22px] sm:text-[24px] font-semibold text-[#38312B] md:text-neutral-900 leading-tight tracking-tight mt-1 tabular-nums">
+            {streak.currentStreak}{' '}
+            <span className="font-sans text-[13px] font-normal text-[#81766D] md:text-neutral-500">
+              {streak.currentStreak === 1 ? 'day' : 'days'}
+            </span>
+          </p>
         </div>
 
-        {streak.bestStreak > 0 && (
-          <p className="text-[11.5px] text-[#A49A91] md:text-neutral-400 tabular-nums pt-1 shrink-0">
-            Best {streak.bestStreak} {streak.bestStreak === 1 ? 'day' : 'days'}
-          </p>
-        )}
+        <p className="text-[11.5px] text-[#A49A91] md:text-neutral-400 tabular-nums shrink-0 pb-0.5">
+          Best {streak.bestStreak} {streak.bestStreak === 1 ? 'day' : 'days'}
+        </p>
       </div>
 
       {/* Compact single-row Monday–Sunday weekly indicators */}
       <div
-        className="grid grid-cols-7 gap-1"
+        className="grid grid-cols-7 gap-1 pt-2.5 border-t border-[#F0EAE4] md:border-neutral-100"
         role="list"
         aria-label="Weekly reading activity, Monday to Sunday"
       >
@@ -83,18 +69,18 @@ export default function ReadingStreakSection() {
             >
               <span
                 aria-hidden="true"
-                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full transition-colors ${
+                className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full transition-colors ${
                   day.completed && day.isToday
-                    ? 'bg-[#38312B] md:bg-neutral-900 ring-2 ring-[#38312B]/25 ring-offset-2 ring-offset-[#FFFFFF]'
+                    ? 'bg-[#38312B] md:bg-neutral-900 ring-1 ring-[#38312B]/35 ring-offset-2 ring-offset-[#FFFFFF]'
                     : day.completed
                     ? 'bg-[#38312B] md:bg-neutral-900'
                     : day.isToday
-                    ? 'bg-[#F3EFE8] md:bg-neutral-100 border-[1.5px] border-[#38312B] md:border-neutral-900'
+                    ? 'bg-[#F3EFE8] md:bg-neutral-100 border-[1.5px] border-[#38312B] md:border-neutral-800'
                     : 'bg-[#F3EFE8] md:bg-neutral-100 border border-[#EAE4DE] md:border-neutral-200/80'
                 }`}
               />
               <span
-                className={`text-[11px] leading-none tracking-tight ${
+                className={`text-[10.5px] leading-none tracking-tight ${
                   day.isToday
                     ? 'font-semibold text-[#38312B] md:text-neutral-900'
                     : 'font-normal text-[#81766D] md:text-neutral-500'

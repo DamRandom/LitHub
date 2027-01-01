@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
+import { isOwnedPrivateOrPublicUrl } from '@/lib/storage'
 import {
   asOptionalString,
   isNonEmptyString,
+  isSafeUrl,
+  isValidIsoDateString,
   parseOptionalPositiveInt,
 } from '@/lib/validation'
 
@@ -26,6 +29,8 @@ export async function GET() {
         id: true,
         bookId: true,
         content: true,
+        reflection: true,
+        imageUrl: true,
         page: true,
         chapter: true,
         source: true,
@@ -39,6 +44,8 @@ export async function GET() {
       id: n.id,
       bookId: n.bookId,
       text: n.content,
+      reflection: n.reflection ?? null,
+      imageUrl: n.imageUrl ?? '',
       page: n.page,
       chapter: n.chapter,
       source: serializeNoteSource(n.source),
@@ -65,7 +72,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
     }
 
-    const { bookId, text, page, chapter, source } = body as Record<string, unknown>
+    const { bookId, text, reflection, imageUrl, page, chapter, source, createdAt } = body as Record<
+      string,
+      unknown
+    >
 
     if (!isNonEmptyString(bookId) || !isNonEmptyString(text)) {
       return NextResponse.json(
@@ -95,6 +105,30 @@ export async function POST(req: Request) {
       )
     }
 
+    let safeImageUrl = ''
+    if (imageUrl !== undefined && imageUrl !== null && imageUrl !== '') {
+      if (
+        typeof imageUrl !== 'string' ||
+        imageUrl.trim().startsWith('data:') ||
+        !isSafeUrl(imageUrl) ||
+        !isOwnedPrivateOrPublicUrl(imageUrl, user.usuario)
+      ) {
+        return NextResponse.json(
+          { success: false, message: 'Invalid or unauthorized note image URL.' },
+          { status: 400 }
+        )
+      }
+      safeImageUrl = imageUrl.trim()
+    }
+
+    let parsedCreatedAt: Date | undefined
+    if (createdAt !== undefined && createdAt !== null && createdAt !== '') {
+      if (!isValidIsoDateString(createdAt)) {
+        return NextResponse.json({ success: false, message: 'Invalid date value.' }, { status: 400 })
+      }
+      parsedCreatedAt = new Date(createdAt as string)
+    }
+
     const normalizedSource: 'manual' | 'reader' | null =
       source === 'reader'
         ? 'reader'
@@ -108,10 +142,13 @@ export async function POST(req: Request) {
       data: {
         bookId: ownedBook.id,
         content: text.trim().slice(0, 10000),
+        reflection: asOptionalString(reflection, 5000) ?? null,
+        imageUrl: safeImageUrl,
         page: parsedPage.value,
         chapter: asOptionalString(chapter, 200) ?? null,
         source: normalizedSource,
         usuario: user.usuario,
+        ...(parsedCreatedAt ? { createdAt: parsedCreatedAt } : {}),
       },
     })
 
@@ -122,6 +159,8 @@ export async function POST(req: Request) {
           id: newNote.id,
           bookId: newNote.bookId,
           text: newNote.content,
+          reflection: newNote.reflection ?? null,
+          imageUrl: newNote.imageUrl ?? '',
           page: newNote.page,
           chapter: newNote.chapter,
           source: serializeNoteSource(newNote.source),

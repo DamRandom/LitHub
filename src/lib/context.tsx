@@ -38,12 +38,12 @@ interface AppContextValue {
   addCollection: (name: string, description?: string, coverColor?: string) => Promise<Collection | null>
   updateCollection: (id: string, updates: Partial<Collection>) => Promise<void>
   deleteCollection: (id: string) => Promise<void>
-  addQuote: (q: Omit<Quote, 'id' | 'createdAt'>) => Promise<Quote | null>
+  addQuote: (q: Omit<Quote, 'id' | 'createdAt'> & { createdAt?: string }) => Promise<Quote | null>
   updateQuote: (id: string, updates: Partial<Quote>) => Promise<void>
   markQuoteAsRead: (id: string) => Promise<void>
   resetQuoteReadCount: (id: string) => Promise<void>
   deleteQuote: (id: string) => Promise<void>
-  addNote: (n: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Note | null>
+  addNote: (n: Omit<Note, 'id' | 'createdAt' | 'updatedAt'> & { createdAt?: string }) => Promise<Note | null>
   updateNote: (id: string, updates: Partial<Note>) => Promise<void>
   deleteNote: (id: string) => Promise<void>
   addSession: (s: Omit<ReadingSession, 'id'>) => Promise<ReadingSession | null>
@@ -582,12 +582,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const addQuote = async (q: Omit<Quote, 'id' | 'createdAt'>): Promise<Quote | null> => {
+  const addQuote = async (
+    q: Omit<Quote, 'id' | 'createdAt'> & { createdAt?: string }
+  ): Promise<Quote | null> => {
     if (isGuest) {
       const quote: Quote = {
         ...q,
         id: `guest-quote-${Date.now()}`,
-        createdAt: new Date().toISOString(),
+        createdAt: q.createdAt || new Date().toISOString(),
       }
       setData((prev) => {
         const updated = { ...prev, quotes: [quote, ...prev.quotes] }
@@ -787,13 +789,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const addNote = async (n: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>): Promise<Note | null> => {
+  const addNote = async (
+    n: Omit<Note, 'id' | 'createdAt' | 'updatedAt'> & { createdAt?: string }
+  ): Promise<Note | null> => {
     if (isGuest) {
+      const nowIso = new Date().toISOString()
       const note: Note = {
         ...n,
         id: `guest-note-${Date.now()}`,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdAt: n.createdAt || nowIso,
+        updatedAt: nowIso,
       }
       setData((prev) => {
         const updated = { ...prev, notes: [note, ...prev.notes] }

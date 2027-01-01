@@ -8,7 +8,7 @@ process.env.JWT_SECRET = 'test_only_jwt_secret_with_at_least_32_characters_12345
 process.env.STORAGE_PROVIDER = 'local'
 
 import { __resetMockDb } from './mocks/prisma-mock'
-import { __clearTestCookies, __getTestCookie, __setTestCookie } from './mocks/next-headers'
+import { __clearTestCookies, __setTestCookie } from './mocks/next-headers'
 import { resetRateLimitStore } from '../src/lib/rate-limit'
 import { AUTH_COOKIE_NAME } from '../src/lib/auth-jwt'
 import { extractPrivateKeyFromUrl, getStorageProvider } from '../src/lib/storage'

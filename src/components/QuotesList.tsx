@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { Plus, Pencil, Trash2, Check, X, Heart, ImagePlus, Loader2 } from 'lucide-react'
+import { Pencil, Trash2, Check, X, Heart, ImagePlus, Loader2 } from 'lucide-react'
+import EditorialAddButton from './ui/EditorialAddButton'
 import { useApp } from '@/lib/context'
 import { useAuth } from '@/lib/auth-context'
 import { uploadQuoteImage, validateQuoteImageFile } from '@/lib/quote-image-upload'
@@ -250,15 +251,12 @@ export default function QuotesList({ bookId }: Props) {
               </button>
             )}
           </div>
-          <button
-            type="button"
+          <EditorialAddButton
+            label={isAdding ? 'Saving…' : 'Add quote'}
             onClick={handleAdd}
-            disabled={!newText.trim() || isAdding}
-            className="flex items-center gap-1.5 bg-[#38312B] md:bg-gray-900 hover:bg-[#2B2520] md:hover:bg-gray-700 disabled:opacity-40 text-[#FBF9F7] md:text-white text-xs font-medium px-3.5 py-2 rounded-xl transition cursor-pointer"
-          >
-            {isAdding ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
-            <span>{isAdding ? 'Saving…' : 'Add quote'}</span>
-          </button>
+            disabled={!newText.trim()}
+            loading={isAdding}
+          />
         </div>
       </div>
 

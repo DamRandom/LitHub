@@ -452,6 +452,8 @@ const prismaModels = {
       const now = new Date()
       const row: Row = {
         id: cuid(),
+        reflection: null,
+        imageUrl: '',
         page: null,
         chapter: null,
         source: null,

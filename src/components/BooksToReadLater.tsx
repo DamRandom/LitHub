@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Plus, ChevronRight, X, BookOpen, Play, AlertCircle } from 'lucide-react'
+import { ChevronRight, X, BookOpen, Play, AlertCircle } from 'lucide-react'
+import EditorialAddButton from './ui/EditorialAddButton'
 import { useApp } from '@/lib/context'
 import { resolveAsyncViewState } from '@/lib/ui-state'
 import { useModalScrollLock } from '@/lib/use-modal-scroll-lock'
@@ -44,14 +45,10 @@ export default function BooksToReadLater() {
                 Books waiting on your reading list
               </p>
             </div>
-            <button
-              type="button"
+            <EditorialAddButton
+              label="Add"
               onClick={() => setAddOpen(true)}
-              className="min-h-[42px] md:min-h-[40px] flex items-center gap-1.5 bg-[#F6F2EE] md:bg-neutral-900 md:hover:bg-neutral-800 active:bg-[#EFE9E2] text-[#38312B] md:text-white border border-[#EAE4DE] md:border-transparent px-3.5 md:px-4 py-2 rounded-xl text-[13px] font-medium md:font-semibold transition-all cursor-pointer flex-shrink-0"
-            >
-              <Plus size={15} className="text-[#81766D] md:text-white" />
-              <span>Add</span>
-            </button>
+            />
           </div>
 
           {(() => {
@@ -98,14 +95,10 @@ export default function BooksToReadLater() {
                   <p className="text-[13px] text-[#81766D] md:text-neutral-500 max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
                     Add physical or digital books you plan to read next.
                   </p>
-                  <button
-                    type="button"
+                  <EditorialAddButton
+                    label="Add book"
                     onClick={() => setAddOpen(true)}
-                    className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 bg-[#38312B] md:bg-neutral-900 text-[#FBF9F7] md:text-white rounded-xl text-sm font-medium md:font-semibold hover:bg-neutral-800 transition cursor-pointer"
-                  >
-                    <Plus size={16} />
-                    <span>Add book</span>
-                  </button>
+                  />
                 </div>
               )
             }

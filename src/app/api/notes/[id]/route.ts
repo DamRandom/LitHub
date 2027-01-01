@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
+import { deleteOwnedPrivateFile, isOwnedPrivateOrPublicUrl } from '@/lib/storage'
 import {
   asOptionalString,
   isNonEmptyString,
+  isSafeUrl,
+  isValidIsoDateString,
   parseOptionalPositiveInt,
 } from '@/lib/validation'
 
@@ -57,14 +60,54 @@ export async function PUT(
         ? asOptionalString(payload.chapter, 200) ?? null
         : existing.chapter
 
+    const nextReflection =
+      payload.reflection !== undefined
+        ? asOptionalString(payload.reflection, 5000) ?? null
+        : existing.reflection ?? null
+
+    let nextImageUrl = existing.imageUrl ?? ''
+    const imageWasChanged = payload.imageUrl !== undefined
+    if (imageWasChanged) {
+      if (payload.imageUrl === null || payload.imageUrl === '') {
+        nextImageUrl = ''
+      } else if (
+        typeof payload.imageUrl === 'string' &&
+        !payload.imageUrl.trim().startsWith('data:') &&
+        isSafeUrl(payload.imageUrl) &&
+        isOwnedPrivateOrPublicUrl(payload.imageUrl, user.usuario)
+      ) {
+        nextImageUrl = payload.imageUrl.trim()
+      } else {
+        return NextResponse.json(
+          { success: false, message: 'Invalid or unauthorized note image URL.' },
+          { status: 400 }
+        )
+      }
+    }
+
+    let nextCreatedAt: Date | undefined
+    if (payload.createdAt !== undefined && payload.createdAt !== null && payload.createdAt !== '') {
+      if (!isValidIsoDateString(payload.createdAt)) {
+        return NextResponse.json({ success: false, message: 'Invalid date value.' }, { status: 400 })
+      }
+      nextCreatedAt = new Date(payload.createdAt as string)
+    }
+
     const updated = await prisma.note.update({
       where: { id },
       data: {
         content: nextContent,
+        reflection: nextReflection,
+        imageUrl: nextImageUrl,
         page: nextPage,
         chapter: nextChapter,
+        ...(nextCreatedAt ? { createdAt: nextCreatedAt } : {}),
       },
     })
+
+    if (imageWasChanged && existing.imageUrl && existing.imageUrl !== nextImageUrl) {
+      await deleteOwnedPrivateFile(existing.imageUrl, user.usuario)
+    }
 
     return NextResponse.json({
       success: true,
@@ -72,6 +115,8 @@ export async function PUT(
         id: updated.id,
         bookId: updated.bookId,
         text: updated.content,
+        reflection: updated.reflection ?? null,
+        imageUrl: updated.imageUrl ?? '',
         page: updated.page,
         chapter: updated.chapter,
         source: updated.source === 'reader' ? 'reader' : updated.source === 'manual' ? 'manual' : null,
@@ -107,6 +152,10 @@ export async function DELETE(
     await prisma.note.delete({
       where: { id },
     })
+
+    if (note.imageUrl) {
+      await deleteOwnedPrivateFile(note.imageUrl, user.usuario)
+    }
 
     return NextResponse.json({ success: true, message: 'Note deleted.' })
   } catch (error) {

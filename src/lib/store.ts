@@ -71,6 +71,8 @@ export interface Note {
   usuario?: string              // User owner (FK to User.usuario)
   bookId: string
   text: string
+  reflection?: string | null
+  imageUrl?: string | null
   page?: number
   chapter?: string
   source?: 'manual' | 'reader' | null
