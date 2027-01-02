@@ -902,9 +902,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addSession = async (s: Omit<ReadingSession, 'id'>): Promise<ReadingSession | null> => {
     const seconds = s.seconds !== undefined ? s.seconds : s.minutes * 60
     if (isGuest) {
-      const session: ReadingSession = { ...s, id: `guest-session-${Date.now()}`, seconds }
+      const deterministicId = s.clientSessionKey
+        ? `guest-session-${s.clientSessionKey}`
+        : `guest-session-${Date.now()}`
+      const session: ReadingSession = { ...s, id: deterministicId, seconds }
       setData((prev) => {
-        const updated = { ...prev, sessions: [session, ...prev.sessions] }
+        const exists = prev.sessions.some((item) => item.id === session.id)
+        const sessions = exists
+          ? prev.sessions.map((item) => (item.id === session.id ? { ...item, ...session } : item))
+          : [session, ...prev.sessions]
+        const updated = { ...prev, sessions }
         persistGuestData(updated)
         return updated
       })
@@ -919,11 +926,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       })
       const result = await res.json().catch(() => ({}))
       if (res.ok && result.success && result.session) {
-        setData((prev) => ({
-          ...prev,
-          sessions: [result.session, ...prev.sessions],
-        }))
-        return result.session
+        const saved: ReadingSession = result.session
+        setData((prev) => {
+          const exists = prev.sessions.some((item) => item.id === saved.id)
+          return {
+            ...prev,
+            sessions: exists
+              ? prev.sessions.map((item) => (item.id === saved.id ? saved : item))
+              : [saved, ...prev.sessions],
+          }
+        })
+        return saved
       }
       reportSaveError(result.message || 'Failed to save reading session.')
       return null

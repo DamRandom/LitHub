@@ -6,11 +6,16 @@ import {
   isValidIsoDateString,
   parseBoundedInt,
 } from '@/lib/validation'
+import {
+  atomicUpsertReadingSession,
+  validateClientSessionKey,
+} from '@/lib/sessions-idempotency'
 
 function serializeSession(s: {
   id: string
   bookId: string
   cycleId?: string | null
+  clientSessionKey?: string | null
   pagesRead: number
   durationMinutes: number
   durationSeconds: number
@@ -24,6 +29,7 @@ function serializeSession(s: {
     usuario: s.usuario,
     bookId: s.bookId,
     cycleId: s.cycleId ?? null,
+    clientSessionKey: s.clientSessionKey ?? null,
     date: s.date,
     minutes: s.durationMinutes,
     seconds: s.durationSeconds > 0 ? s.durationSeconds : s.durationMinutes * 60,
@@ -93,13 +99,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: 'Invalid request body.' }, { status: 400 })
     }
 
-    const { bookId, cycleId, date, minutes, seconds, pagesRead, startedAt, endedAt } = body as Record<
-      string,
-      unknown
-    >
+    const {
+      bookId,
+      cycleId,
+      clientSessionKey,
+      date,
+      minutes,
+      seconds,
+      pagesRead,
+      startedAt,
+      endedAt,
+    } = body as Record<string, unknown>
 
     if (!isNonEmptyString(bookId)) {
       return NextResponse.json({ success: false, message: 'bookId is required.' }, { status: 400 })
+    }
+
+    const validatedKey = validateClientSessionKey(clientSessionKey)
+    if (!validatedKey.valid) {
+      return NextResponse.json({ success: false, message: validatedKey.message }, { status: 400 })
     }
 
     // IDOR protection: verify the book belongs to the authenticated user
@@ -177,7 +195,7 @@ export async function POST(req: Request) {
       parsedEndedAt = new Date(endedAt as string)
     }
 
-    // Resolve ReadingCycle association: use explicit owned cycleId if provided,
+    // Resolve ReadingCycle association: verify cycleId belongs to both bookId and user.usuario,
     // otherwise automatically bind to the book's active (unfinished) ReadingCycle.
     let resolvedCycleId: string | null = null
     if (typeof cycleId === 'string' && cycleId.trim()) {
@@ -201,10 +219,46 @@ export async function POST(req: Request) {
       resolvedCycleId = activeCycle?.id ?? null
     }
 
+    if (validatedKey.value) {
+      const result = await atomicUpsertReadingSession({
+        bookId: ownedBook.id,
+        cycleId: resolvedCycleId,
+        clientSessionKey: validatedKey.value,
+        date: finalDate,
+        durationMinutes,
+        durationSeconds,
+        pagesRead: finalPagesRead,
+        startedAt: parsedStartedAt,
+        endedAt: parsedEndedAt,
+        usuario: user.usuario,
+      })
+
+      if (result.status === 'conflict') {
+        return NextResponse.json(
+          {
+            success: false,
+            message: 'clientSessionKey already belongs to another book or reading cycle.',
+          },
+          { status: 409 }
+        )
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          session: serializeSession(result.session),
+          ...(result.status === 'merged' ? { deduplicated: true } : {}),
+        },
+        { status: result.status === 'created' ? 201 : 200 }
+      )
+    }
+
+    // Standard non-idempotent path for manual sessions / legacy clients without clientSessionKey
     const created = await prisma.readingSession.create({
       data: {
         bookId: ownedBook.id,
         cycleId: resolvedCycleId,
+        clientSessionKey: null,
         date: finalDate,
         durationMinutes,
         durationSeconds,

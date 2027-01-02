@@ -527,6 +527,7 @@ const prismaModels = {
       const row: Row = {
         id: cuid(),
         cycleId: null,
+        clientSessionKey: null,
         pagesRead: 0,
         durationMinutes: 0,
         durationSeconds: 0,
@@ -537,6 +538,16 @@ const prismaModels = {
         deletedAt: null,
         createdAt: new Date(),
         ...data,
+      }
+      if (row.clientSessionKey !== null && row.clientSessionKey !== undefined) {
+        const dup = db.sessions.find(
+          (s) => s.usuario === row.usuario && s.clientSessionKey === row.clientSessionKey
+        )
+        if (dup) {
+          const err = new Error('Unique constraint failed on (usuario, clientSessionKey)') as Error & { code?: string }
+          err.code = 'P2002'
+          throw err
+        }
       }
       db.sessions.push(row)
       return { ...row }

@@ -2,10 +2,13 @@ import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth-jwt'
 import { prisma } from '@/lib/prisma'
 import { isValidIsoDateString, parseBoundedInt } from '@/lib/validation'
+import { atomicMonotonicUpdateReadingSession } from '@/lib/sessions-idempotency'
 
 function serializeSession(s: {
   id: string
   bookId: string
+  cycleId?: string | null
+  clientSessionKey?: string | null
   pagesRead: number
   durationMinutes: number
   durationSeconds: number
@@ -18,6 +21,8 @@ function serializeSession(s: {
     id: s.id,
     usuario: s.usuario,
     bookId: s.bookId,
+    cycleId: s.cycleId ?? null,
+    clientSessionKey: s.clientSessionKey ?? null,
     date: s.date,
     minutes: s.durationMinutes,
     seconds: s.durationSeconds > 0 ? s.durationSeconds : s.durationMinutes * 60,
@@ -52,7 +57,10 @@ export async function PUT(
     }
 
     const payload = body as Record<string, unknown>
-    const updateData: Record<string, unknown> = {}
+    let parsedSeconds: number | undefined
+    let parsedMinutes: number | undefined
+    let parsedPages: number | undefined
+    let parsedEndedAt: Date | null | undefined
 
     if (payload.seconds !== undefined) {
       const parsedSec = parseBoundedInt(payload.seconds, 0, 86400)
@@ -62,8 +70,8 @@ export async function PUT(
           { status: 400 }
         )
       }
-      updateData.durationSeconds = parsedSec.value
-      updateData.durationMinutes = Math.floor(parsedSec.value / 60)
+      parsedSeconds = parsedSec.value
+      parsedMinutes = Math.floor(parsedSec.value / 60)
     } else if (payload.minutes !== undefined) {
       const parsedMin = parseBoundedInt(payload.minutes, 0, 1440)
       if (!parsedMin.valid) {
@@ -72,36 +80,65 @@ export async function PUT(
           { status: 400 }
         )
       }
-      updateData.durationMinutes = parsedMin.value
-      updateData.durationSeconds = parsedMin.value * 60
+      parsedMinutes = parsedMin.value
+      parsedSeconds = parsedMin.value * 60
     }
 
     if (payload.pagesRead !== undefined) {
-      const parsedPages = parseBoundedInt(payload.pagesRead, 0, 10000)
-      if (!parsedPages.valid) {
+      const parsedPg = parseBoundedInt(payload.pagesRead, 0, 10000)
+      if (!parsedPg.valid) {
         return NextResponse.json(
           { success: false, message: 'pagesRead must be an integer between 0 and 10000.' },
           { status: 400 }
         )
       }
-      updateData.pagesRead = parsedPages.value
-    }
-
-    if (payload.date !== undefined) {
-      if (!isValidIsoDateString(payload.date)) {
-        return NextResponse.json({ success: false, message: 'Invalid date.' }, { status: 400 })
-      }
-      updateData.date = (payload.date as string).slice(0, 10)
+      parsedPages = parsedPg.value
     }
 
     if (payload.endedAt !== undefined) {
       if (payload.endedAt === null) {
-        updateData.endedAt = null
+        parsedEndedAt = null
       } else if (isValidIsoDateString(payload.endedAt)) {
-        updateData.endedAt = new Date(payload.endedAt as string)
+        parsedEndedAt = new Date(payload.endedAt as string)
       } else {
         return NextResponse.json({ success: false, message: 'Invalid endedAt timestamp.' }, { status: 400 })
       }
+    }
+
+    // Automatic tracked sessions (identified by clientSessionKey) use atomic monotonic updates
+    // so delayed PUT requests can never reduce persisted seconds, pagesRead, or endedAt,
+    // and never modify startedAt, date, or cycleId.
+    if (existing.clientSessionKey) {
+      const updated = await atomicMonotonicUpdateReadingSession({
+        id,
+        usuario: user.usuario,
+        durationSeconds: parsedSeconds,
+        pagesRead: parsedPages,
+        endedAt: parsedEndedAt,
+      })
+
+      if (!updated) {
+        return NextResponse.json({ success: false, message: 'Session not found.' }, { status: 404 })
+      }
+
+      return NextResponse.json({
+        success: true,
+        session: serializeSession(updated),
+      })
+    }
+
+    // Manual / historical sessions without clientSessionKey preserve direct edit semantics
+    // while never accidentally mutating startedAt, date, or cycleId.
+    const updateData: Record<string, unknown> = {}
+    if (parsedSeconds !== undefined && parsedMinutes !== undefined) {
+      updateData.durationSeconds = parsedSeconds
+      updateData.durationMinutes = parsedMinutes
+    }
+    if (parsedPages !== undefined) {
+      updateData.pagesRead = parsedPages
+    }
+    if (parsedEndedAt !== undefined) {
+      updateData.endedAt = parsedEndedAt
     }
 
     const updated = await prisma.readingSession.update({

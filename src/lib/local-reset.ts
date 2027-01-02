@@ -25,6 +25,8 @@ export async function clearLocalPersonalData(usuario?: string): Promise<void> {
         k.startsWith('lithub_offline_') ||
         k === 'lithub_pending_reading_session_v1' ||
         k === 'lithub_guest_data' ||
+        k === 'lithub_guest_reading_goals' ||
+        k === 'lithub_guest_planned_books' ||
         k === 'lithub_guest_reading_goals_v1' ||
         k === 'lithub_guest_planned_books_v1'
       ) {

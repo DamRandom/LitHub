@@ -34,6 +34,10 @@ import {
   type ReadingSessionSnapshot,
   type TrackedBookFormat,
 } from '@/lib/reading-tracker'
+import {
+  ReadingSessionFlushCoordinator,
+  resolveTtsPostPageTurnAction,
+} from '@/lib/reading-session-flush'
 import TTSPlayer from './tts/TTSPlayer'
 import { useSpeechSynthesis } from './tts/useSpeechSynthesis'
 import { extractSegmentsFromRendition } from './tts/epubTextExtractor'
@@ -162,8 +166,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
   const trackerRef = useRef<ReadingTrackerEngine>(new ReadingTrackerEngine())
   const currentBookIdRef = useRef<string>(book.id)
   const lastNavDirectionRef = useRef<'forward' | 'backward' | 'jump' | undefined>(undefined)
-  const lastPersistedRef = useRef<{ seconds: number; pagesRead: number }>({ seconds: 0, pagesRead: 0 })
-  const flushQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const sessionFlushCoordinatorRef = useRef<ReadingSessionFlushCoordinator>(new ReadingSessionFlushCoordinator())
   const isClosingRef = useRef<boolean>(false)
   const latestCfiRef = useRef<string | null>(currentBook.lastCfi || null)
   const pendingProgressSaveRef = useRef<{ bookId: string; updates: Partial<Book>; seq: number } | null>(null)
@@ -598,9 +601,12 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     flushPendingProgressRef.current = flushPendingProgress
   }, [flushPendingProgress])
 
-  // When modal opens, sync book state if not already marked as reading
+  // When modal opens, sync book state if not already marked as reading (never revert finished books)
   useEffect(() => {
     if (open && currentBook) {
+      if (currentBook.status === 'finished') {
+        return
+      }
       if (currentBook.status === 'reading' && currentBook.lastOpenedAt) {
         return
       }
@@ -639,7 +645,7 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         initialProgress: currentBook.progress || 0,
       })
       setSecondsRead(0)
-      lastPersistedRef.current = { seconds: 0, pagesRead: 0 }
+      sessionFlushCoordinatorRef.current.reset()
       setInactivityModalOpen(false)
       setConfirmationSeconds(30)
       ttsWasPlayingOnInactivityRef.current = false
@@ -776,8 +782,10 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
   const isPageTransitioningRef = useRef<boolean>(false)
 
   const handleTtsPageComplete = useCallback(async () => {
-    // Only advance if TTS is actively open and playing
-    if (!ttsOpenRef.current || ttsRef.current.status !== 'playing') {
+    // Allow both 'playing' and 'loading' because useSpeechSynthesis transitions to 'loading'
+    // immediately before invoking onPageComplete for continuous multi-page playback.
+    const isTtsActiveForPageTurn = (status: string) => status === 'playing' || status === 'loading'
+    if (!ttsOpenRef.current || !isTtsActiveForPageTurn(ttsRef.current.status)) {
       return
     }
 
@@ -788,8 +796,18 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
         await epubRenditionRef.current.next()
         await new Promise((resolve) => setTimeout(resolve, 140))
 
-        // Check again after async page turn to prevent race condition if user stopped TTS
-        if (!ttsOpenRef.current || ttsRef.current.status !== 'playing') {
+        // Check again after async page turn to prevent race condition if user paused/stopped TTS
+        // or if the viewer unmounted during the transition (avoid stuck 'loading' state).
+        const postTurnAction = resolveTtsPostPageTurnAction({
+          ttsOpen: ttsOpenRef.current,
+          status: ttsRef.current.status,
+          hasViewer: Boolean(viewerRef.current),
+        })
+        if (postTurnAction === 'abort_preserve_state') {
+          return
+        }
+        if (postTurnAction === 'stop') {
+          ttsStopRef.current?.()
           return
         }
 
@@ -932,12 +950,22 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     ttsOpenRef.current = false
   }, [tts])
 
-  // Start automatic reading session tracking immediately when modal opens
+  // Keep latest book metadata & totalPages in refs so auto-save updates never restart the reading tracker
+  const currentBookFormatRef = useRef(currentBook.format)
+  const currentBookProgressRef = useRef(currentBook.progress || 0)
+  const totalPagesRef = useRef(totalPages)
+  useEffect(() => {
+    currentBookFormatRef.current = currentBook.format
+    currentBookProgressRef.current = currentBook.progress || 0
+    totalPagesRef.current = totalPages
+  }, [currentBook.format, currentBook.progress, totalPages])
+
+  // Start automatic reading session tracking strictly when modal opens or book changes
   useEffect(() => {
     if (!open) return
     currentBookIdRef.current = currentBook.id
     isClosingRef.current = false
-    lastPersistedRef.current = { seconds: 0, pagesRead: 0 }
+    sessionFlushCoordinatorRef.current.reset()
     lastNavDirectionRef.current = undefined
     setSecondsRead(0)
     setInactivityModalOpen(false)
@@ -945,107 +973,37 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
     ttsWasPlayingOnInactivityRef.current = false
 
     const fmt: TrackedBookFormat =
-      currentBook.format === 'epub' || currentBook.format === 'pdf'
-        ? currentBook.format
+      currentBookFormatRef.current === 'epub' || currentBookFormatRef.current === 'pdf'
+        ? currentBookFormatRef.current
         : 'physical'
 
     trackerRef.current.start({
       bookId: currentBook.id,
       format: fmt,
       initialPage: currentPageRef.current,
-      totalPages,
+      totalPages: totalPagesRef.current,
       initialCfi: latestCfiRef.current,
-      initialProgress: currentBook.progress || 0,
+      initialProgress: currentBookProgressRef.current,
     })
 
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
       trackerRef.current.setVisibility(false, false)
     }
-  }, [open, currentBook.id, currentBook.format, currentBook.progress, totalPages])
+  }, [open, currentBook.id])
 
-  // Single-flight serialized reading session persistence (guarantees zero duplicate sessions)
+  // Coordinated reading session persistence (prevents duplicate POSTs across visibilitychange/pagehide/unmount)
   const flushReadingSession = useCallback(
     (options?: { isFinal?: boolean; useKeepalive?: boolean; snapshot?: ReadingSessionSnapshot | null }) => {
-      const isFinal = Boolean(options?.isFinal)
-      const useKeepalive = Boolean(options?.useKeepalive)
-      const explicitSnapshot = options?.snapshot ?? null
-
-      // Immediate keepalive path for pagehide / beforeunload / backgrounding
-      if (useKeepalive) {
-        const snap = explicitSnapshot || trackerRef.current.getSnapshot()
-        if (!snap.bookId || (snap.seconds <= 0 && snap.pagesRead <= 0)) {
-          return Promise.resolve()
-        }
-        const isGuestBook = snap.bookId.startsWith('guest-')
-        if (!isGuestBook && typeof fetch === 'function') {
-          try {
-            const url = snap.sessionId ? `/api/sessions/${snap.sessionId}` : '/api/sessions'
-            const method = snap.sessionId ? 'PUT' : 'POST'
-            fetch(url, {
-              method,
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                bookId: snap.bookId,
-                date: snap.date,
-                minutes: snap.minutes,
-                seconds: snap.seconds,
-                pagesRead: snap.pagesRead,
-                startedAt: snap.startedAt,
-                endedAt: snap.endedAt,
-              }),
-              keepalive: true,
-            }).catch(() => {})
-          } catch {
-            /* best-effort keepalive on tab unload */
-          }
-        }
-        return Promise.resolve()
-      }
-
-      // Enqueue onto serialized promise chain so concurrent checkpoint + close NEVER race
-      const task = flushQueueRef.current.then(async () => {
-        const snap = explicitSnapshot || trackerRef.current.getSnapshot()
-        if (!snap.bookId) return
-        if (snap.seconds <= 0 && snap.pagesRead <= 0) return
-
-        const existingSessionId = trackerRef.current.getSessionId() || snap.sessionId
-        const secondsDelta = snap.seconds - lastPersistedRef.current.seconds
-        const pagesChanged = snap.pagesRead !== lastPersistedRef.current.pagesRead
-        const unchangedOrInsignificant =
-          existingSessionId !== null && !pagesChanged && secondsDelta < 15
-        if (unchangedOrInsignificant && !isFinal) return
-
-        try {
-          if (!existingSessionId) {
-            const created = await addSession({
-              bookId: snap.bookId,
-              date: snap.date,
-              minutes: snap.minutes,
-              seconds: snap.seconds,
-              pagesRead: snap.pagesRead,
-              startedAt: snap.startedAt,
-              endedAt: snap.endedAt,
-            })
-            if (created?.id) {
-              trackerRef.current.setSessionId(created.id)
-              lastPersistedRef.current = { seconds: snap.seconds, pagesRead: snap.pagesRead }
-            }
-          } else {
-            await updateSession(existingSessionId, {
-              minutes: snap.minutes,
-              seconds: snap.seconds,
-              pagesRead: snap.pagesRead,
-              endedAt: snap.endedAt,
-            })
-            lastPersistedRef.current = { seconds: snap.seconds, pagesRead: snap.pagesRead }
-          }
-        } catch (err) {
-          console.warn('Error flushing reading session:', err)
-        }
-      })
-
-      flushQueueRef.current = task.catch(() => {})
-      return flushQueueRef.current
+      return sessionFlushCoordinatorRef.current.flush(
+        {
+          getSnapshot: () => trackerRef.current.getSnapshot(),
+          getSessionId: () => trackerRef.current.getSessionId(),
+          setSessionId: (id) => trackerRef.current.setSessionId(id),
+          addSession,
+          updateSession,
+        },
+        options
+      )
     },
     [addSession, updateSession]
   )
@@ -1130,7 +1088,8 @@ export default function BookReaderModal({ book, open, onClose }: Props) {
       tracker.setVisibility(visible, ttsRef.current.status === 'playing')
       if (!visible) {
         flushPendingProgressRef.current?.(true)
-        flushReadingSessionRef.current?.({ isFinal: false, useKeepalive: true })
+        // Use serialized flush on tab switch so created sessionId is captured and never duplicated
+        flushReadingSessionRef.current?.({ isFinal: false })
       } else {
         // Sync countdown immediately upon returning to foreground
         if (tracker.getState() === 'awaiting_confirmation') {

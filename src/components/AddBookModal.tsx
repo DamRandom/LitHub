@@ -458,7 +458,7 @@ export default function AddBookModal({ open, onClose }: Props) {
       fileUrl: uploadedUrl,
       dateStarted: resolvedStartedDate,
       dateFinished: resolvedFinishedDate,
-      rating: isFinished ? 5 : null,
+      rating: null,
       favorite: false,
       lastOpenedAt: shouldOpenNow ? now : null,
     })

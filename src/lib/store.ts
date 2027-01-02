@@ -85,6 +85,7 @@ export interface ReadingSession {
   usuario?: string              // User owner (FK to User.usuario)
   bookId: string
   cycleId?: string | null
+  clientSessionKey?: string | null
   date: string                  // ISO date string YYYY-MM-DD
   minutes: number
   seconds?: number              // Exact duration in seconds

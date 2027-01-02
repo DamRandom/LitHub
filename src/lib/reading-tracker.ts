@@ -46,6 +46,7 @@ export interface TrackerTickResult {
 
 export interface ReadingSessionSnapshot {
   sessionId: string | null
+  clientSessionKey?: string | null
   bookId: string
   date: string
   startedAt: string
@@ -87,6 +88,18 @@ export function normalizeLocationKey(
  *    counted pages read, and total book progress; backward re-reading accumulates time without
  *    duplicating already-counted pages.
  */
+function generateClientSessionKey(nowMs: number): string {
+  try {
+    if (typeof globalThis !== 'undefined' && globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
+      return `rs_${globalThis.crypto.randomUUID().replace(/-/g, '')}`
+    }
+  } catch {
+    /* fall through to deterministic-safe random fallback */
+  }
+  const rand = Math.random().toString(36).slice(2, 12)
+  return `rs_${nowMs.toString(36)}_${rand}`
+}
+
 export class ReadingTrackerEngine {
   private readonly nowFn: () => number
 
@@ -98,6 +111,7 @@ export class ReadingTrackerEngine {
   private currentProgress = 0
   private currentCfi: string | null = null
   private sessionId: string | null = null
+  private clientSessionKey: string | null = null
 
   private startedAtMs = 0
   private lastTickMs = 0
@@ -129,6 +143,7 @@ export class ReadingTrackerEngine {
     this.currentProgress = Math.max(0, Math.min(100, Math.round(options.initialProgress || 0)))
     this.currentCfi = options.initialCfi || null
     this.sessionId = null
+    this.clientSessionKey = generateClientSessionKey(now)
 
     this.startedAtMs = now
     this.lastTickMs = now
@@ -167,6 +182,10 @@ export class ReadingTrackerEngine {
 
   getSessionId(): string | null {
     return this.sessionId
+  }
+
+  getClientSessionKey(): string | null {
+    return this.clientSessionKey
   }
 
   setSessionId(id: string | null): void {
@@ -456,6 +475,7 @@ export class ReadingTrackerEngine {
     const startDate = new Date(this.startedAtMs || now)
     return {
       sessionId: this.sessionId,
+      clientSessionKey: this.clientSessionKey,
       bookId: this.bookId,
       date: formatLocalDateKey(startDate),
       startedAt: startDate.toISOString(),

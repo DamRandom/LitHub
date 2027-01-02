@@ -179,25 +179,27 @@ model Highlight {
 }
 
 model ReadingSession {
-  id              String        @id @default(cuid())
-  bookId          String
-  cycleId         String?
-  pagesRead       Int           @default(0)
-  durationMinutes Int           @default(0)
-  durationSeconds Int           @default(0)
-  date            String
-  startedAt       DateTime?
-  endedAt         DateTime?
-  usuario         String
-  version         Int           @default(1)
-  serverSeq       Int           @default(0)
-  deletedAt       DateTime?
-  createdAt       DateTime      @default(now())
+  id               String        @id @default(cuid())
+  bookId           String
+  cycleId          String?
+  clientSessionKey String?
+  pagesRead        Int           @default(0)
+  durationMinutes  Int           @default(0)
+  durationSeconds  Int           @default(0)
+  date             String
+  startedAt        DateTime?
+  endedAt          DateTime?
+  usuario          String
+  version          Int           @default(1)
+  serverSeq        Int           @default(0)
+  deletedAt        DateTime?
+  createdAt        DateTime      @default(now())
 
-  user            User          @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
-  book            Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  cycle           ReadingCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  user             User          @relation(fields: [usuario], references: [usuario], onDelete: Cascade)
+  book             Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  cycle            ReadingCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
 
+  @@unique([usuario, clientSessionKey])
   @@index([usuario])
   @@index([bookId])
   @@index([cycleId])
